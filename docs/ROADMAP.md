@@ -350,67 +350,67 @@ Hình dưới đây là mockup tĩnh được dựng riêng từ định hướn
 
 #### 01 — Trang chủ công khai
 
-![Trang chủ InternDN](docs/ui/01-home.png)
+![Trang chủ InternDN](ui/01-home.png)
 
 Header, hero, CTA tìm cơ hội, lối vào doanh nghiệp, thanh tìm kiếm, thẻ cơ hội. Bản triển khai có thể bổ sung khối doanh nghiệp xác minh, hướng dẫn sử dụng và footer. Gia Bảo phụ trách layout chung, Huy cung cấp dữ liệu cơ hội. Không hiển thị điểm cá nhân hóa khi chưa có đủ hồ sơ.
 
 #### 02 — Tìm kiếm và chi tiết cơ hội
 
-![Tìm kiếm và chi tiết cơ hội](docs/ui/02-search.png)
+![Tìm kiếm và chi tiết cơ hội](ui/02-search.png)
 
 Bộ lọc theo kỹ năng, lĩnh vực, thời gian, hình thức, địa điểm; danh sách trái, chi tiết phải; CTA ứng tuyển, lưu yêu thích; điểm phù hợp và phân rã khi đủ dữ liệu. Huy MD046–051, MD058; Văn Bảo MD052–057; Gia Bảo MD059; Thu An MD060. Mobile chuyển danh sách/chi tiết thành hai màn hình, bộ lọc dạng drawer.
 
 #### 03 — Đăng nhập, đăng ký và xác thực
 
-![Đăng nhập InternDN](docs/ui/03-login.png)
+![Đăng nhập InternDN](ui/03-login.png)
 
 Tách luồng sinh viên/doanh nghiệp ở cấp giao diện, dùng xác thực chung. Có form đăng ký, OTP, quên/đổi mật khẩu và trạng thái lỗi. Admin đăng nhập riêng, không tự đăng ký công khai. Minh Hiếu MD001–003, MD006, MD015, MD019.
 
 #### 04 — Không gian sinh viên
 
-![Dashboard sinh viên](docs/ui/04-student.png)
+![Dashboard sinh viên](ui/04-student.png)
 
 Tổng quan hồ sơ, gợi ý, ứng tuyển và lịch sắp tới. Các số liệu tổng hợp phải lấy từ service của app sở hữu. Dashboard sinh viên là đề xuất bố cục tổng hợp, không tạo thêm mã MD mới; Gia Bảo điều phối layout, phối hợp Bảo và An.
 
 #### 05 — Thời khóa biểu và đối chiếu lịch
 
-![Thời khóa biểu](docs/ui/05-schedule.png)
+![Thời khóa biểu](ui/05-schedule.png)
 
 Lịch tuần, import Excel/ICS, xem trước trước khi lưu, thêm/sửa/xóa, giờ bận/rảnh, số giờ học việc và cảnh báo trùng lịch. Văn Bảo MD032–045. Các số giờ và kết quả hình chỉ minh họa; không dùng làm dữ liệu kiểm thử chuẩn.
 
 #### 06 — Hồ sơ sinh viên
 
-![Hồ sơ sinh viên](docs/ui/06-profile.png)
+![Hồ sơ sinh viên](ui/06-profile.png)
 
 Thông tin cá nhân, kỹ năng, CV, nguyện vọng, bằng cấp/chứng chỉ và minh chứng. Gia Bảo MD004–005, MD007–014; Hiếu MD076 xác minh. Quản lý CV được nhắc trong mục 1 và FR-35; Gia Bảo quản lý CV trong hồ sơ, Thu An sử dụng bản snapshot khi nộp đơn MD060, không tạo mã MD mới.
 
 #### 07 — Theo dõi ứng tuyển
 
-![Theo dõi ứng tuyển](docs/ui/07-applications.png)
+![Theo dõi ứng tuyển](ui/07-applications.png)
 
 Danh sách đơn, bộ lọc trạng thái, tiến trình, xác nhận lịch phỏng vấn, thông báo, hủy đơn theo điều kiện. Thu An MD060–074; mở rộng sang hội thoại và nhật ký trong cùng layout. Trạng thái minh họa không thay cho quy tắc trạng thái ở mục 6.
 
 #### 08 — Dashboard doanh nghiệp
 
-![Dashboard doanh nghiệp](docs/ui/08-employer.png)
+![Dashboard doanh nghiệp](ui/08-employer.png)
 
 Tin đang đăng, ứng viên, lịch tiếp nhận, phỏng vấn và học việc; bảng ứng viên có điểm phù hợp, CTA xem hồ sơ. Huy cung cấp dữ liệu tin, An ứng tuyển/phỏng vấn/tiến độ, Văn Bảo điểm phù hợp và lịch; Gia Bảo điều phối layout doanh nghiệp. Dashboard tổng hợp là đề xuất UI, chưa có mã riêng trong báo cáo.
 
 #### 09 — Dashboard Admin
 
-![Dashboard Admin](docs/ui/09-admin.png)
+![Dashboard Admin](ui/09-admin.png)
 
 Quản lý người dùng, doanh nghiệp, kiểm duyệt, vi phạm, danh mục, phân quyền, thống kê. Dùng danh sách ưu tiên và bảng dữ liệu; không công khai giấy tờ pháp lý hay thông tin nhạy cảm. Hiếu MD031, MD075–087, MD091–093; Gia Bảo MD088–090.
 
 #### 10 — Hồ sơ doanh nghiệp công khai
 
-![Hồ sơ doanh nghiệp](docs/ui/10-company.png)
+![Hồ sơ doanh nghiệp](ui/10-company.png)
 
 Hiển thị thông tin được phép công khai, trạng thái xác minh, lĩnh vực, địa điểm, cơ hội đang tuyển. Gia Bảo MD016–018, MD059; Huy cung cấp tin. Ảnh văn phòng thật là hướng mở rộng từ Welcome to the Jungle, không mặc định bổ sung album/video ngoài phạm vi hiện tại.
 
 #### 11 — Tạo tin học việc
 
-![Tạo tin học việc](docs/ui/11-create-job.png)
+![Tạo tin học việc](ui/11-create-job.png)
 
 Wizard gồm thông tin, yêu cầu, lịch, xem trước; lưu nháp và gửi kiểm duyệt. Huy MD020–030; Bảo MD041–042; Hiếu MD083–085. Chỉ công khai tin đáp ứng điều kiện kiểm duyệt và trạng thái.
 
