@@ -40,6 +40,7 @@ INSTALLED_APPS = [
 
     # App nghiệp vụ của Minh Huy
     "apps.opportunities.apps.OpportunitiesConfig",
+    "apps.search.apps.SearchConfig",
 ]
 
 MIDDLEWARE = [

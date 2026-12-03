@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm kiếm cơ hội học việc | InternDN</title>
+
+    <style>
+        body {
+            max-width: 1000px;
+            margin: 36px auto;
+            padding: 0 20px;
+            font-family: Arial, sans-serif;
+            color: #1f2937;
+            background: #f8fafc;
+        }
+
+        h1 {
+            color: #2563eb;
+        }
+
+        form.search-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            padding: 20px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+        }
+
+        input, select, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        button {
+            color: white;
+            background: #2563eb;
+            border: none;
+            cursor: pointer;
+        }
+
+        .opportunity {
+            margin-top: 16px;
+            padding: 20px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+        }
+
+        .meta {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .tag {
+            display: inline-block;
+            margin: 4px 4px 4px 0;
+            padding: 5px 9px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .pagination a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>InternDN</h1>
+        <p>Tìm cơ hội học việc phù hợp với bạn tại Đà Nẵng.</p>
+    </header>
+
+    <main>
+        <h2>Tìm kiếm cơ hội học việc</h2>
+
+        <form class="search-form" method="get">
+            <input
+                type="search"
+                name="q"
+                placeholder="Tên vị trí, công ty, kỹ năng..."
+                value="{{ keyword }}"
+            >
+
+            <input
+                type="text"
+                name="location"
+                placeholder="Địa điểm"
+                value="{{ location }}"
+            >
+
+            <input
+                type="text"
+                name="skill"
+                placeholder="Kỹ năng, ví dụ Python"
+                value="{{ skill }}"
+            >
+
+            <select name="mode">
+                <option value="">Tất cả hình thức</option>
+                <option value="ONSITE"
+                    {% if mode == "ONSITE" %}selected{% endif %}>
+                    Tại văn phòng
+                </option>
+                <option value="REMOTE"
+                    {% if mode == "REMOTE" %}selected{% endif %}>
+                    Từ xa
+                </option>
+                <option value="HYBRID"
+                    {% if mode == "HYBRID" %}selected{% endif %}>
+                    Kết hợp
+                </option>
+            </select>
+
+            <button type="submit">Tìm kiếm</button>
+        </form>
+
+        <p>
+            Tìm thấy <strong>{{ total_results }}</strong> cơ hội.
+        </p>
+
+        {% for item in page_obj %}
+            <article class="opportunity">
+                <h3>{{ item.title }}</h3>
+
+                <p class="meta">
+                    {{ item.company }} · {{ item.position }}
+                </p>
+
+                <p>
+                    <strong>Địa điểm:</strong> {{ item.location }}
+                </p>
+
+                <p>
+                    <strong>Hình thức:</strong>
+                    {% if item.mode == "ONSITE" %}
+                        Tại văn phòng
+                    {% elif item.mode == "REMOTE" %}
+                        Từ xa
+                    {% else %}
+                        Kết hợp
+                    {% endif %}
+                </p>
+
+                <p>{{ item.description }}</p>
+
+                <div>
+                    {% for skill_name in item.skills %}
+                        <span class="tag">{{ skill_name }}</span>
+                    {% endfor %}
+                </div>
+            </article>
+        {% empty %}
+            <p>Không tìm thấy cơ hội phù hợp. Hãy thử thay đổi tiêu chí tìm kiếm.</p>
+        {% endfor %}
+
+        <nav class="pagination" aria-label="Phân trang">
+            {% if page_obj.has_previous %}
+                <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&mode={{ mode|urlencode }}&page={{ page_obj.previous_page_number }}">
+                    ← Trang trước
+                </a>
+            {% endif %}
+
+            <span>
+                Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&mode={{ mode|urlencode }}&page={{ page_obj.next_page_number }}">
+                    Trang sau →
+                </a>
+            {% endif %}
+        </nav>
+    </main>
+</body>
+</html>
