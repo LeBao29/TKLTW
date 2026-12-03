@@ -1,0 +1,37 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Nhật ký hệ thống{% endblock %}
+{% block breadcrumb %}Admin / Nhật ký kiểm duyệt{% endblock %}
+
+{% block content %}
+<h1 class="admin-page-title">Nhật ký kiểm duyệt & Bảo mật (Audit Log)</h1>
+<p class="admin-page-subtitle">Ghi nhận mọi thao tác nhạy cảm của quản trị viên và người dùng (append-only).</p>
+
+<section class="admin-panel">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Thời điểm</th>
+          <th>Người thực hiện</th>
+          <th>Hành động</th>
+          <th>Đối tượng</th>
+          <th>Lý do / Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="text-nowrap">{{ log.created_at|date:"d/m/Y H:i:s" }}</td>
+          <td>{{ log.actor.email|default:"Hệ thống" }}</td>
+          <td><code>{{ log.action }}</code></td>
+          <td>{{ log.target_type }} #{{ log.target_id|default:"—" }}</td>
+          <td>{{ log.reason|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Chưa có bản ghi nhật ký nào.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

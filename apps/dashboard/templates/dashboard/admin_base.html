@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Quản trị hệ thống{% endblock %} · InternDN</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'dashboard/admin.css' %}">
+</head>
+<body class="admin-body">
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <a href="{% url 'dashboard:overview' %}" class="admin-brand">internDN.</a>
+    <div class="admin-role-label">ADMIN</div>
+    <ul class="admin-nav">
+      <li><a href="{% url 'dashboard:overview' %}" class="{% if request.resolver_match.url_name == 'overview' %}active{% endif %}">Tổng quan</a></li>
+      <li><a href="{% url 'moderation:student-list' %}" class="{% if request.resolver_match.url_name in 'student-list,certificate-list' %}active{% endif %}">Sinh viên</a></li>
+      <li><a href="{% url 'moderation:company-list' %}" class="{% if request.resolver_match.url_name == 'company-list' %}active{% endif %}">Doanh nghiệp</a></li>
+      <li><a href="{% url 'moderation:opportunity-list' %}" class="{% if request.resolver_match.url_name == 'opportunity-list' %}active{% endif %}">Kiểm duyệt tin</a></li>
+      <li><a href="{% url 'moderation:report-list' %}" class="{% if request.resolver_match.url_name == 'report-list' %}active{% endif %}">Báo cáo vi phạm</a></li>
+      <li><a href="#catalogs-link" title="Phân hệ danh mục do Gia Bảo phụ trách (MD088-MD090)">Danh mục</a></li>
+      <li><a href="{% url 'moderation:role-list' %}" class="{% if request.resolver_match.url_name in 'role-list,role-edit' %}active{% endif %}">Phân quyền</a></li>
+      <li><a href="{% url 'dashboard:statistics' %}" class="{% if request.resolver_match.url_name == 'statistics' %}active{% endif %}">Thống kê</a></li>
+      <li><a href="{% url 'moderation:audit-list' %}" class="{% if request.resolver_match.url_name == 'audit-list' %}active{% endif %}">Nhật ký hệ thống</a></li>
+    </ul>
+    <form method="post" action="{% url 'accounts:logout' %}" class="mt-4">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-link text-light text-decoration-none p-0">Đăng xuất</button>
+    </form>
+  </aside>
+
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <div>{% block breadcrumb %}Admin / Tổng quan{% endblock %}</div>
+      <div>{{ request.user.email }} · <a href="{% url 'accounts:change-password' %}" class="text-decoration-none text-secondary">Đổi mật khẩu</a></div>
+    </header>
+
+    {% if messages %}
+      {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="admin-footer">
+      INTERNDN / HỆ THỐNG QUẢN TRỊ VẬN HÀNH
+    </footer>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

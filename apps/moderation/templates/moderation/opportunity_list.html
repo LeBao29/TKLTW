@@ -1,0 +1,81 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Kiểm duyệt tin học việc{% endblock %}
+{% block breadcrumb %}Admin / Kiểm duyệt tin{% endblock %}
+
+{% block content %}
+<h1 class="admin-page-title">Kiểm duyệt tin học việc (MD031, MD083–MD085)</h1>
+<p class="admin-page-subtitle">Theo dõi trạng thái tin toàn hệ thống, duyệt đăng công khai, từ chối hoặc gỡ tin vi phạm.</p>
+
+<section class="admin-panel">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Tiêu đề tin, doanh nghiệp...">
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="">-- Tất cả trạng thái --</option>
+        <option value="PENDING" {% if current_status == 'PENDING' %}selected{% endif %}>Chờ kiểm duyệt (PENDING)</option>
+        <option value="PUBLISHED" {% if current_status == 'PUBLISHED' %}selected{% endif %}>Đang đăng (PUBLISHED)</option>
+        <option value="REJECTED" {% if current_status == 'REJECTED' %}selected{% endif %}>Từ chối (REJECTED)</option>
+        <option value="REMOVED" {% if current_status == 'REMOVED' %}selected{% endif %}>Đã gỡ vi phạm (REMOVED)</option>
+        <option value="CLOSED" {% if current_status == 'CLOSED' %}selected{% endif %}>Đã đóng (CLOSED)</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control" title="Từ ngày">
+    </div>
+    <div class="col-md-2">
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control" title="Đến ngày">
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn-emerald w-100">Lọc</button>
+    </div>
+  </form>
+
+  {% if model_missing %}
+    <div class="alert alert-warning mb-0">App <code>opportunities</code> chưa được tích hợp vào dự án.</div>
+  {% else %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Tiêu đề tin</th>
+            <th>Doanh nghiệp</th>
+            <th>Trạng thái</th>
+            <th>Ngày tạo</th>
+            <th class="text-end">Kiểm duyệt / Gỡ tin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for opp in page_obj %}
+          <tr>
+            <td>#{{ opp.id }}</td>
+            <td class="fw-semibold">{{ opp.title }}</td>
+            <td>{{ opp.company.name }}</td>
+            <td><span class="badge-status badge-{{ opp.status|lower }}">{{ opp.status }}</span></td>
+            <td>{{ opp.created_at|date:"d/m/Y" }}</td>
+            <td class="text-end">
+              <form method="post" action="{% url 'moderation:opportunity-moderate' opp.id %}" class="d-inline-flex gap-1 align-items-center">
+                {% csrf_token %}
+                <select name="decision" class="form-select form-select-sm" style="width: 145px;">
+                  {% if opp.status == 'PENDING' %}
+                    <option value="PUBLISHED">Duyệt đăng</option>
+                    <option value="REJECTED">Từ chối duyệt</option>
+                  {% endif %}
+                  <option value="REMOVED">Gỡ tin vi phạm</option>
+                </select>
+                <input type="text" name="reason" placeholder="Lý do (nếu từ chối/gỡ)..." class="form-control form-control-sm" style="width: 170px;">
+                <button type="submit" class="btn-emerald btn-sm">Xử lý</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Không có tin học việc nào phù hợp bộ lọc.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

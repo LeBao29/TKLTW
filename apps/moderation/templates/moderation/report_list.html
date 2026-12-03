@@ -1,0 +1,63 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Xử lý báo cáo vi phạm{% endblock %}
+{% block breadcrumb %}Admin / Báo cáo vi phạm{% endblock %}
+
+{% block content %}
+<h1 class="admin-page-title">Tiếp nhận & Xử lý báo cáo vi phạm (MD086, MD087)</h1>
+<p class="admin-page-subtitle">Xem xét báo cáo từ sinh viên/doanh nghiệp và gửi phản hồi kết quả xử lý.</p>
+
+<section class="admin-panel">
+  <div class="mb-3 d-flex gap-2">
+    <a href="{% url 'moderation:report-list' %}" class="btn-outline-clean">Tất cả</a>
+    {% for val, label in status_choices %}
+      <a href="?status={{ val }}" class="btn-outline-clean {% if current_status == val %}border-success text-success{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Mã</th>
+          <th>Người gửi</th>
+          <th>Đối tượng bị báo cáo</th>
+          <th>Nội dung & Minh chứng</th>
+          <th>Trạng thái</th>
+          <th class="text-end">Xử lý & Phản hồi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rep in reports %}
+        <tr>
+          <td class="fw-bold">#{{ rep.id }}</td>
+          <td>{{ rep.reporter.email }}</td>
+          <td>{{ rep.target_label }}</td>
+          <td>
+            <div class="fw-semibold">{{ rep.title }}</div>
+            <div class="small text-muted">{{ rep.reason|truncatechars:120 }}</div>
+            {% if rep.evidence %}
+              <a href="{{ rep.evidence.url }}" target="_blank" class="small">Xem minh chứng</a>
+            {% endif %}
+          </td>
+          <td><span class="badge-status badge-{{ rep.status|lower }}">{{ rep.get_status_display }}</span></td>
+          <td class="text-end">
+            <form method="post" action="{% url 'moderation:report-resolve' rep.id %}" class="d-inline-flex gap-1 align-items-center">
+              {% csrf_token %}
+              <select name="status" class="form-select form-select-sm" style="width: 145px;">
+                <option value="IN_REVIEW" {% if rep.status == 'IN_REVIEW' %}selected{% endif %}>Đang xem xét</option>
+                <option value="RESOLVED" {% if rep.status == 'RESOLVED' %}selected{% endif %}>Đã xử lý</option>
+                <option value="REJECTED" {% if rep.status == 'REJECTED' %}selected{% endif %}>Từ chối</option>
+              </select>
+              <input type="text" name="resolution" value="{{ rep.resolution }}" required placeholder="Nội dung phản hồi..." class="form-control form-control-sm" style="width: 180px;">
+              <button type="submit" class="btn-emerald btn-sm">Lưu</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Chưa có báo cáo vi phạm nào.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
