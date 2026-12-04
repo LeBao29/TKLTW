@@ -1,0 +1,32 @@
+{% extends "accounts/auth_base.html" %}
+{% block auth_title %}Đăng nhập{% endblock %}
+{% block auth_head %}
+<h1 id="auth-heading" class="auth-title">Chào mừng trở lại.</h1>
+<p class="auth-muted">Tiếp tục hành trình học việc của bạn.</p>
+<nav class="role-tabs" aria-label="Loại tài khoản">
+  <a href="?role=STUDENT{% if next %}&next={{ next|urlencode }}{% endif %}" {% if active_role == "STUDENT" %}aria-current="page"{% endif %}>Sinh viên</a>
+  <a href="?role=EMPLOYER{% if next %}&next={{ next|urlencode }}{% endif %}" {% if active_role == "EMPLOYER" %}aria-current="page"{% endif %}>Doanh nghiệp</a>
+</nav>
+{% endblock %}
+{% block auth_body %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "accounts/_form_errors.html" %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% for field in form %}
+    {% if field.name == "password" %}
+      {% include "accounts/_field.html" with field=field %}
+      <p class="text-end"><a class="auth-link" href="{% url 'accounts:forgot-password' %}">Quên mật khẩu?</a></p>
+    {% else %}
+      {% include "accounts/_field.html" with field=field %}
+    {% endif %}
+  {% endfor %}
+  {% if form.blocked_user and form.blocked_user.status == "PENDING" %}
+    <p><a class="auth-link" href="{% url 'accounts:verify-email' %}">Nhập mã xác thực →</a></p>
+  {% endif %}
+  <button type="submit" class="btn btn-primary-cta w-100">Đăng nhập</button>
+</form>
+<p class="mt-4">Chưa có tài khoản?
+  <a class="auth-link" href="{% if active_role == 'EMPLOYER' %}{% url 'accounts:register-employer' %}{% else %}{% url 'accounts:register-student' %}{% endif %}">Đăng ký</a>
+</p>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "layouts/public.html" %}
+{% load static %}
+{% comment %}
+Khung hai cột cho các trang xác thực (mockup 03-login). Yêu cầu layouts/public.html (Gia Bảo)
+có block `title` và `content`. Nếu layout chung đã hiển thị `messages`, bỏ include _messages ở đây.
+{% endcomment %}
+{% block title %}{% block auth_title %}Xác thực{% endblock %} · InternDN{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">
+<div class="container auth-shell">
+  <section class="auth-card" aria-labelledby="auth-heading">
+    {% block auth_head %}{% endblock %}
+    {% include "accounts/_messages.html" %}
+    {% block auth_body %}{% endblock %}
+  </section>
+  <aside class="auth-aside d-none d-lg-block" aria-hidden="true">
+    <h2 class="display-6 fw-bold mb-0">Cơ hội hôm nay.</h2>
+    <p class="display-6 fw-bold accent">Sự nghiệp ngày mai.</p>
+    <div class="auth-journey">
+      <h3 class="h5 fw-bold">Hành trình của bạn</h3>
+      <ol><li><span>01</span>Tạo hồ sơ</li><li><span>02</span>Ghép phù hợp</li><li><span>03</span>Ứng tuyển</li></ol>
+    </div>
+  </aside>
+</div>
+{% endblock %}

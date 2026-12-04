@@ -1,0 +1,33 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Tài khoản {{ kind_label }} · InternDN{% endblock %}
+{% block content %}
+{% include "accounts/admin/_page_head.html" %}
+<h1 class="h3 fw-bold">Tài khoản {{ kind_label }}</h1>
+<p class="text-muted">
+  Đang hoạt động: {{ status_counts.ACTIVE|default:0 }} · Chờ xác thực: {{ status_counts.PENDING|default:0 }} · Bị khóa: {{ status_counts.LOCKED|default:0 }}
+</p>
+<form method="get" class="row g-2 align-items-end mb-3">
+  {% for field in filter_form %}<div class="col-auto">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+  <div class="col-auto"><button class="btn btn-primary-cta" type="submit">Lọc</button></div>
+</form>
+{% if accounts %}
+<div class="table-responsive">
+<table class="table align-middle">
+  <thead><tr><th scope="col">Email</th><th scope="col">Số điện thoại</th><th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <tbody>
+  {% for a in accounts %}
+    <tr>
+      <td>{{ a.email }}</td><td>{{ a.phone|default:"—" }}</td>
+      <td>{% include "accounts/admin/_status_badge.html" with status=a.status %}</td>
+      <td>{{ a.created_at|date:"d/m/Y H:i" }}</td>
+      <td class="text-end"><a class="auth-link" href="{% if kind == 'student' %}{% url 'accounts_admin:student-detail' a.pk %}{% else %}{% url 'accounts_admin:employer-detail' a.pk %}{% endif %}">Xem chi tiết →</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "accounts/admin/_pagination.html" %}
+{% else %}
+<div class="alert alert-light border" role="status">Không có tài khoản nào phù hợp bộ lọc.</div>
+{% endif %}
+{% endblock %}

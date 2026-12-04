@@ -1,0 +1,5 @@
+{# Nhóm radio: truyền field=... #}
+<fieldset class="mb-3"><legend class="form-label fw-semibold">{{ field.label }}</legend>
+  {% for choice in field %}<div class="form-check">{{ choice.tag }}<label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label></div>{% endfor %}
+  {% for e in field.errors %}<div class="invalid-feedback d-block" role="alert">{{ e }}</div>{% endfor %}
+</fieldset>

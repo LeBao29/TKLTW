@@ -1,0 +1,11 @@
+{% extends "layouts/public.html" %}
+{% block title %}Đã gửi báo cáo · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Đã ghi nhận báo cáo</h1>
+  <p>Mã báo cáo của bạn: <strong>{{ report.code }}</strong></p>
+  <p class="text-muted">Chúng tôi sẽ xem xét và phản hồi kết quả xử lý.</p>
+  <p><a class="auth-link" href="{% url 'moderation:my-reports' %}">Xem báo cáo của tôi</a></p>
+</div>
+{% endblock %}

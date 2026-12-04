@@ -1,0 +1,16 @@
+{% extends "accounts/auth_base.html" %}
+{% block auth_title %}Đăng nhập quản trị{% endblock %}
+{% block auth_head %}
+<h1 id="auth-heading" class="auth-title">Đăng nhập quản trị</h1>
+<p class="auth-muted">Khu vực dành riêng cho quản trị viên InternDN.</p>
+{% endblock %}
+{% block auth_body %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "accounts/_form_errors.html" %}
+  <input type="hidden" name="next" value="{{ request.GET.next }}">
+  {% for field in form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
+  <p class="text-end"><a class="auth-link" href="{% url 'accounts:forgot-password' %}">Quên mật khẩu?</a></p>
+  <button type="submit" class="btn btn-primary-cta w-100">Đăng nhập</button>
+</form>
+{% endblock %}

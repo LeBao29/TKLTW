@@ -1,0 +1,19 @@
+{% extends "accounts/auth_base.html" %}
+{% block auth_title %}{{ heading }}{% endblock %}
+{% block auth_head %}
+<h1 id="auth-heading" class="auth-title">{{ heading }}</h1>
+<p class="auth-muted">{{ lead }}</p>
+{% endblock %}
+{% block auth_body %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "accounts/_form_errors.html" %}
+  {% for field in form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
+  <button type="submit" class="btn btn-primary-cta w-100">Xác nhận</button>
+</form>
+{% if resend_url %}
+  <p class="mt-4"><a class="auth-link" href="{{ resend_url }}">Gửi lại mã</a></p>
+{% elif resend_post %}
+  <form method="post" class="mt-4">{% csrf_token %}<button type="submit" name="resend" value="1" class="btn btn-link auth-link p-0">Gửi lại mã</button></form>
+{% endif %}
+{% endblock %}
