@@ -30,3 +30,7 @@ htmlcov/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Integration test database
+db_integration_test.sqlite3
+db_integration_test.sqlite3-*
