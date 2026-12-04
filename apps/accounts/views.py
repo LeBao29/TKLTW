@@ -331,7 +331,7 @@ class AdminLoginOtpView(AuthPageMixin, FormView):
             next_url = self.request.session.get(SESSION_2FA_NEXT) or get_role_home_url(user)
             self._reset()
             start_session(self.request, user)
-            log_event("admin_login_success", actor=user, target=user, request=self.request, otp=True)
+            log_event("admin_login_success", actor=user, target=user, request=self.request, second_factor=True)
             return HttpResponseRedirect(next_url)
         log_event("admin_login_otp_failed", target=user, request=self.request, level=logging.WARNING, result=result.status.value)
         if result.status in (VerifyStatus.EXHAUSTED, VerifyStatus.EXPIRED, VerifyStatus.NOT_FOUND):

@@ -1,0 +1,47 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ opp.title }} · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<p><a class="auth-link" href="{% url 'moderation:opportunity-list' %}">← Danh sách tin</a></p>
+<h1 class="h3 fw-bold">{{ opp.title }}</h1>
+<dl class="row">
+  <dt class="col-sm-3">Doanh nghiệp</dt><dd class="col-sm-9">{{ opp.company.name }} ({{ opp.company.status }})</dd>
+  <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ opp.status_label }}{% if is_public %} · đang công khai{% endif %}</dd>
+  <dt class="col-sm-3">Địa điểm / hình thức</dt><dd class="col-sm-9">{{ opp.location|default:"—" }} · {{ opp.mode|default:"—" }}</dd>
+  <dt class="col-sm-3">Hạn đăng</dt><dd class="col-sm-9">{{ opp.deadline|date:"d/m/Y"|default:"—" }}</dd>
+  <dt class="col-sm-3">Mô tả</dt><dd class="col-sm-9" style="white-space: pre-line">{{ opp.description|default:"—" }}</dd>
+  <dt class="col-sm-3">Quyền lợi</dt><dd class="col-sm-9" style="white-space: pre-line">{{ opp.benefits|default:"—" }}</dd>
+  <dt class="col-sm-3">Điều kiện</dt><dd class="col-sm-9" style="white-space: pre-line">{{ opp.conditions|default:"—" }}</dd>
+</dl>
+
+{% if problems %}<div class="alert alert-warning" role="alert"><strong>Chưa đủ điều kiện công khai:</strong><ul class="mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
+{% if flags %}<div class="alert alert-warning" role="status"><strong>Dấu hiệu tự động (chỉ để tham khảo, cần người xác nhận):</strong>
+  <ul class="mb-0">{% for f in flags %}<li>{{ f.label }}: “…{{ f.excerpt }}…”</li>{% endfor %}</ul></div>{% endif %}
+
+{% if can_review %}
+<section class="mb-4" aria-labelledby="h-review"><h2 id="h-review" class="h5">Duyệt tin</h2>
+  <form method="post" action="{% url 'moderation:opportunity-review' opp.pk %}" novalidate class="auth-card">{% csrf_token %}
+    {% include "moderation/_radio.html" with field=review_form.decision %}{% include "accounts/_field.html" with field=review_form.reason %}
+    <button class="btn btn-primary-cta" type="submit">Ghi nhận quyết định</button></form></section>
+{% endif %}
+{% if can_check %}
+<section class="mb-4" aria-labelledby="h-check"><h2 id="h-check" class="h5">Kiểm duyệt nội dung</h2>
+  <form method="post" action="{% url 'moderation:opportunity-content-check' opp.pk %}" novalidate class="auth-card">{% csrf_token %}
+    {% include "moderation/_radio.html" with field=check_form.outcome %}{% include "accounts/_field.html" with field=check_form.reason %}
+    <button class="btn btn-primary-cta" type="submit">Ghi nhận kết luận</button></form></section>
+{% endif %}
+{% if can_remove %}
+<section class="mb-4" aria-labelledby="h-remove"><h2 id="h-remove" class="h5">Gỡ tin vi phạm</h2>
+  <form method="post" action="{% url 'moderation:opportunity-remove' opp.pk %}" novalidate class="auth-card">{% csrf_token %}
+    {% include "accounts/_field.html" with field=remove_form.reason %}
+    <button class="btn btn-danger" type="submit">Gỡ tin</button></form></section>
+{% endif %}
+
+{% if related_reports %}<h2 class="h5">Báo cáo liên quan</h2>
+  {% for r in related_reports %}<div><a class="auth-link" href="{% url 'moderation:report-detail' r.pk %}">{{ r.code }}</a> · {{ r.get_status_display }} · {{ r.title }}</div>{% endfor %}{% endif %}
+
+<h2 class="h5 mt-4">Lịch sử kiểm duyệt</h2>
+{% for r in records %}
+  <div class="border-bottom py-2"><strong>{{ r.get_outcome_display }}</strong> ({{ r.get_kind_display }}) · {{ r.from_status }} → {{ r.to_status }} · {{ r.created_at|date:"d/m/Y H:i" }} · {{ r.actor.email|default:"—" }}{% if r.reason %}<br><span class="text-muted">{{ r.reason }}</span>{% endif %}</div>
+{% empty %}<p class="text-muted">Chưa có thao tác kiểm duyệt.</p>{% endfor %}
+{% endblock %}

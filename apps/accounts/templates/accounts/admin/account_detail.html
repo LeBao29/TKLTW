@@ -1,0 +1,28 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ account.email }} · InternDN{% endblock %}
+{% block content %}
+{% include "accounts/admin/_page_head.html" %}
+<p><a class="auth-link" href="{{ list_url }}">← Danh sách {{ kind_label }}</a></p>
+<h1 class="h3 fw-bold">{{ account.email }}</h1>
+<dl class="row">
+  <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{% include "accounts/admin/_status_badge.html" with status=account.status %}</dd>
+  <dt class="col-sm-3">Số điện thoại</dt><dd class="col-sm-9">{{ account.phone|default:"—" }}</dd>
+  <dt class="col-sm-3">Xác thực lúc</dt><dd class="col-sm-9">{{ account.verified_at|date:"d/m/Y H:i"|default:"Chưa xác thực" }}</dd>
+  <dt class="col-sm-3">Đăng nhập gần nhất</dt><dd class="col-sm-9">{{ account.last_login|date:"d/m/Y H:i"|default:"Chưa từng" }}</dd>
+  <dt class="col-sm-3">Ngày tạo</dt><dd class="col-sm-9">{{ account.created_at|date:"d/m/Y H:i" }}</dd>
+</dl>
+<section aria-labelledby="status-form" class="mb-4">
+  <h2 id="status-form" class="h5">{% if account.status == "LOCKED" %}Mở khóa tài khoản{% else %}Khóa tài khoản{% endif %}</h2>
+  <form method="post" action="{{ status_url }}" novalidate>
+    {% csrf_token %}
+    {% for field in status_form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
+    <button type="submit" class="btn {% if account.status == 'LOCKED' %}btn-primary-cta{% else %}btn-danger{% endif %}">{% if account.status == "LOCKED" %}Mở khóa{% else %}Khóa tài khoản{% endif %}</button>
+  </form>
+</section>
+<section aria-labelledby="history">
+  <h2 id="history" class="h5">Lịch sử thao tác</h2>
+  {% for h in history %}
+    <div class="border-bottom py-2"><strong>{{ h.action }}</strong> · {{ h.created_at|date:"d/m/Y H:i" }} · {{ h.actor.email|default:"hệ thống" }}{% if h.reason %}<br><span class="text-muted">{{ h.reason }}</span>{% endif %}</div>
+  {% empty %}<p class="text-muted">Chưa có thao tác nào được ghi nhận.</p>{% endfor %}
+</section>
+{% endblock %}

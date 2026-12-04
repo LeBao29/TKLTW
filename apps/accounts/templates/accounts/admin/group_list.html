@@ -1,0 +1,13 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Nhóm quyền · InternDN{% endblock %}
+{% block content %}
+{% include "accounts/admin/_page_head.html" %}
+<h1 class="h3 fw-bold">Nhóm quyền</h1>
+{% for item in groups %}
+  <div class="border rounded p-3 mb-2 d-flex justify-content-between gap-3">
+    <div><strong>{{ item.group.name }}</strong>{% if not item.managed %} <span class="badge text-bg-secondary">Có quyền ngoài danh sách quản lý</span>{% endif %}
+      <div class="text-muted">{{ item.labels|join:" · "|default:"Chưa có quyền" }}</div></div>
+    <a class="auth-link" href="{% url 'accounts_admin:group-edit' item.group.pk %}">Sửa quyền →</a>
+  </div>
+{% empty %}<div class="alert alert-light border" role="status">Chưa có nhóm. Chạy <code>python manage.py seed_admin_groups</code>.</div>{% endfor %}
+{% endblock %}

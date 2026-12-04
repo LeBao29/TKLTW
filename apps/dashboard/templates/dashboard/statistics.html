@@ -1,0 +1,27 @@
+{% extends "layouts/admin.html" %}
+{% load static dashboard_extras %}
+{% block title %}{{ titles|get_item:slug|default:"Thống kê" }} · InternDN{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">
+<link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
+{% include "accounts/_messages.html" %}
+<h1 class="h3 fw-bold">Thống kê</h1>
+<nav class="stat-tabs" aria-label="Loại thống kê">
+  {% for key, title, url in tabs %}<a href="{{ url }}" {% if key == slug %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}
+</nav>
+<form method="get" class="row g-2 align-items-end mb-3">
+  {% for field in form %}<div class="col-auto">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+  <div class="col-auto"><button class="btn btn-primary-cta" type="submit">Áp dụng</button></div>
+</form>
+{% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% for field in form %}{% for e in field.errors %}<div class="alert alert-danger" role="alert">{{ field.label }}: {{ e }}</div>{% endfor %}{% endfor %}
+{% if error %}<div class="alert alert-danger" role="alert">Không thể tổng hợp số liệu lúc này. Vui lòng thử lại sau.</div>{% endif %}
+{% if report %}
+  <p class="text-muted">Khoảng thời gian: <strong>{{ report.period.label }}</strong> (giờ Việt Nam)
+    {% if can_export %} · Xuất:
+      <a class="auth-link" href="{% url 'dashboard:export' slug 'csv' %}?{{ export_query }}">CSV</a> ·
+      <a class="auth-link" href="{% url 'dashboard:export' slug 'xlsx' %}?{{ export_query }}">Excel (.xlsx)</a>{% endif %}</p>
+  {% if not report.has_period_data %}<div class="alert alert-light border" role="status">Không có dữ liệu phát sinh trong khoảng thời gian đã chọn.</div>{% endif %}
+  {% for table in report.tables %}{% include "dashboard/_table.html" %}{% endfor %}
+{% endif %}
+{% endblock %}

@@ -5,6 +5,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 
+from apps.accounts import rbac
 from apps.accounts.models import User, UserRole, UserStatus
 
 STUB_TEMPLATES = Path(__file__).resolve().parent / "templates"
@@ -49,3 +50,22 @@ class AccountsTestCase(TestCase):
 
     def is_logged_in(self) -> bool:
         return "_auth_user_id" in self.client.session
+
+    BACKEND = "apps.accounts.backends.EmailOrPhoneBackend"
+
+    def make_admin(self, email="ad@example.com", codes=(), groups=(), superuser=False):
+        user = User.objects.create_user(
+            email, PASSWORD, role=UserRole.ADMIN, status=UserStatus.ACTIVE, is_staff=True, is_superuser=superuser
+        )
+        if codes:
+            user.user_permissions.set(rbac.permissions_for(codes))
+        if groups:
+            user.groups.set(groups)
+        return User.objects.get(pk=user.pk)  # bỏ cache quyền
+
+    def login_as(self, user):
+        self.client.force_login(user, backend=self.BACKEND)
+        return user
+
+    def fresh(self, user):
+        return User.objects.get(pk=user.pk)

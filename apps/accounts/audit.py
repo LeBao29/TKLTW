@@ -13,11 +13,16 @@ from .throttle import client_ip
 
 security_logger = logging.getLogger("accounts.security")
 
-_FORBIDDEN_FRAGMENTS = ("password", "otp", "code", "token", "secret", "hash")
+_FORBIDDEN_FRAGMENTS = ("password", "otp", "token", "secret", "hash")
+_FORBIDDEN_EXACT = {"code"}
 
 
 def _clean(metadata: dict) -> dict:
-    return {k: v for k, v in metadata.items() if not any(f in k.lower() for f in _FORBIDDEN_FRAGMENTS)}
+    return {
+        k: v
+        for k, v in metadata.items()
+        if k.lower() not in _FORBIDDEN_EXACT and not any(f in k.lower() for f in _FORBIDDEN_FRAGMENTS)
+    }
 
 
 def log_event(action: str, *, actor=None, target=None, request=None, reason: str = "", level=logging.INFO, **metadata):
@@ -43,7 +48,7 @@ def log_event(action: str, *, actor=None, target=None, request=None, reason: str
             audit_model.objects.create(
                 actor=actor if getattr(actor, "pk", None) else None,
                 action=action,
-                target_type="accounts.User" if target is not None else "",
+                target_type=target._meta.label if target is not None else "",
                 target_id=target_id,
                 reason=reason,
                 metadata=meta,

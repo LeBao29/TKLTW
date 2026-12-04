@@ -1,0 +1,18 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Báo cáo vi phạm · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<h1 class="h3 fw-bold">Báo cáo vi phạm</h1>
+{% include "moderation/_review_filters.html" %}
+{% if items %}
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th scope="col">Mã</th><th scope="col">Lý do</th><th scope="col">Đối tượng</th><th scope="col">Người gửi</th><th scope="col">Trạng thái</th><th scope="col">Người xử lý</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <tbody>{% for r in items %}
+    <tr><td>{{ r.code }}</td><td>{{ r.title }}</td>
+      <td>{% if r.target_opportunity %}Tin: {{ r.target_opportunity.title }}{% else %}Tài khoản #{{ r.target_user_id }}{% endif %}</td>
+      <td>{{ r.reporter.email }}</td><td>{{ r.get_status_display }}</td><td>{{ r.assigned_to.email|default:"—" }}</td>
+      <td class="text-end"><a class="auth-link" href="{% url 'moderation:report-detail' r.pk %}">Xử lý →</a></td></tr>
+  {% endfor %}</tbody></table></div>
+{% include "accounts/admin/_pagination.html" %}
+{% else %}<div class="alert alert-light border" role="status">Không có báo cáo nào phù hợp.</div>{% endif %}
+{% endblock %}

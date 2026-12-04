@@ -1,0 +1,33 @@
+{% extends "layouts/admin.html" %}
+{% load static %}
+{% block title %}Tổng quan hệ thống · InternDN{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">
+<link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
+{% include "accounts/_messages.html" %}
+<h1 class="h3 fw-bold">Tổng quan hệ thống</h1>
+<p class="text-muted">Quản trị người dùng, nội dung và hoạt động học việc.</p>
+{% if empty %}
+  <div class="alert alert-light border" role="status">Tài khoản của bạn chưa được cấp quyền xem mục nào. Hãy liên hệ quản trị hệ thống.</div>
+{% endif %}
+{% if cards %}
+<div class="row g-3 mb-4">
+  {% for c in cards %}
+    <div class="col-12 col-md-6"><div class="dash-card"><div class="dash-label">{{ c.label }}</div><div class="dash-value">{{ c.display }}</div><div class="dash-caption">{{ c.caption }}</div></div></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% if tasks %}
+<section class="dash-card mb-4" aria-labelledby="h-tasks">
+  <h2 id="h-tasks" class="h5 fw-bold">Công việc cần xử lý</h2>
+  <p class="dash-caption">Ưu tiên các hồ sơ đang chờ xác minh và kiểm duyệt</p>
+  {% for t in tasks %}
+    <div class="dash-task"><span class="fw-semibold">{{ t.label }}</span><span class="dash-count">{{ t.display }}</span>
+      <a class="btn btn-outline-secondary" href="{{ t.url }}">Xem danh sách<span class="visually-hidden"> {{ t.label }}</span></a></div>
+  {% endfor %}
+</section>
+{% endif %}
+{% if can_view_stats %}
+  <p><a class="auth-link" href="{% url 'dashboard:users' %}">Xem thống kê chi tiết →</a></p>
+{% endif %}
+{% endblock %}

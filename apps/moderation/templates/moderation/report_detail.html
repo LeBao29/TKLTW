@@ -1,0 +1,32 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ report.code }} · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<p><a class="auth-link" href="{% url 'moderation:report-list' %}">← Danh sách báo cáo</a></p>
+<h1 class="h3 fw-bold">{{ report.code }} · {{ report.title }}</h1>
+<dl class="row">
+  <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ report.get_status_display }}</dd>
+  <dt class="col-sm-3">Người gửi</dt><dd class="col-sm-9">{{ report.reporter.email }} ({{ report.reporter.get_role_display }})</dd>
+  <dt class="col-sm-3">Đối tượng</dt><dd class="col-sm-9">{% if report.target_opportunity %}Tin <a class="auth-link" href="{% url 'moderation:opportunity-detail' report.target_opportunity_id %}">{{ report.target_opportunity.title }}</a>{% else %}Tài khoản {{ report.target_user.email }} ({{ report.target_user.get_role_display }}, {{ report.target_user.get_status_display }}){% endif %}</dd>
+  <dt class="col-sm-3">Mô tả</dt><dd class="col-sm-9" style="white-space: pre-line">{{ report.reason }}</dd>
+  <dt class="col-sm-3">Minh chứng</dt><dd class="col-sm-9">{% if report.evidence %}<a class="auth-link" target="_blank" rel="noopener" href="{% url 'moderation:report-evidence' report.pk %}">Mở tệp minh chứng</a>{% else %}Không có{% endif %}</dd>
+  <dt class="col-sm-3">Người xử lý</dt><dd class="col-sm-9">{{ report.assigned_to.email|default:"Chưa có" }}</dd>
+  {% if report.resolution %}<dt class="col-sm-3">Ghi chú xử lý (nội bộ)</dt><dd class="col-sm-9" style="white-space: pre-line">{{ report.resolution }}</dd>{% endif %}
+</dl>
+{% if can_take %}<form method="post" action="{% url 'moderation:report-take' report.pk %}">{% csrf_token %}<button class="btn btn-primary-cta" type="submit">Tiếp nhận xử lý</button></form>{% endif %}
+{% if can_resolve %}
+<section class="mt-4" aria-labelledby="h-res"><h2 id="h-res" class="h5">Kết luận</h2>
+  <form method="post" action="{% url 'moderation:report-resolve' report.pk %}" novalidate class="auth-card">{% csrf_token %}
+    {% include "moderation/_radio.html" with field=resolve_form.decision %}
+    {% include "accounts/_field.html" with field=resolve_form.resolution %}
+    {% include "accounts/_field.html" with field=resolve_form.action %}
+    {% include "accounts/_field.html" with field=resolve_form.reply %}
+    <button class="btn btn-primary-cta" type="submit">Ghi nhận kết luận</button></form></section>
+{% elif report.status == "IN_REVIEW" %}<div class="alert alert-secondary mt-3" role="status">Báo cáo đang do {{ report.assigned_to.email }} xử lý.</div>{% endif %}
+<h2 class="h5 mt-4">Phản hồi đã gửi</h2>
+{% for r in replies %}<div class="border-bottom py-2">{{ r.created_at|date:"d/m/Y H:i" }} · {{ r.author.email|default:"—" }}<br>{{ r.body }}</div>{% empty %}<p class="text-muted">Chưa có phản hồi.</p>{% endfor %}
+{% if can_reply %}
+<form method="post" action="{% url 'moderation:report-reply' report.pk %}" novalidate class="auth-card mt-3">{% csrf_token %}
+  {% include "accounts/_field.html" with field=reply_form.body %}<button class="btn btn-outline-secondary" type="submit">Gửi phản hồi</button></form>
+{% endif %}
+{% endblock %}

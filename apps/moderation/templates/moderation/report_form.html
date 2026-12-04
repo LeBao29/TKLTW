@@ -1,0 +1,15 @@
+{% extends "layouts/public.html" %}
+{% block title %}Báo cáo vi phạm · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Báo cáo vi phạm</h1>
+  <p class="text-muted">Đối tượng: <strong>{{ target_label }}</strong>. Báo cáo được quản trị viên xem xét và phản hồi.</p>
+  <form method="post" enctype="multipart/form-data" novalidate class="auth-card">
+    {% csrf_token %}
+    {% include "accounts/_form_errors.html" %}
+    {% for field in form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
+    <button class="btn btn-primary-cta" type="submit">Gửi báo cáo</button>
+  </form>
+</div>
+{% endblock %}

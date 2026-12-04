@@ -1,0 +1,16 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Xác minh bằng cấp, chứng chỉ · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<h1 class="h3 fw-bold">Xác minh bằng cấp, chứng chỉ</h1>
+{% include "moderation/_review_filters.html" %}
+{% if items %}
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th scope="col">Sinh viên</th><th scope="col">Chứng chỉ</th><th scope="col">Đơn vị cấp</th><th scope="col">Trạng thái</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <tbody>{% for c in items %}
+    <tr><td>{{ c.student.full_name }}</td><td>{{ c.name }}</td><td>{{ c.issuer }}</td><td>{{ c.status }}</td>
+      <td class="text-end"><a class="auth-link" href="{% url 'moderation:certificate-detail' c.pk %}">Xem →</a></td></tr>
+  {% endfor %}</tbody></table></div>
+{% include "accounts/admin/_pagination.html" %}
+{% else %}<div class="alert alert-light border" role="status">Không có hồ sơ nào phù hợp.</div>{% endif %}
+{% endblock %}

@@ -91,6 +91,12 @@ class User(AbstractBaseUser, PermissionsMixin, BaseModel):
     class Meta:
         verbose_name = "Người dùng"
         verbose_name_plural = "Người dùng"
+        permissions = [
+            ("manage_students", "Xem, khóa/mở khóa tài khoản sinh viên"),
+            ("manage_companies", "Xem, khóa/mở khóa tài khoản doanh nghiệp"),
+            ("create_admin_account", "Tạo tài khoản quản trị"),
+            ("manage_permissions", "Phân quyền người dùng và nhóm quản trị"),
+        ]
         constraints = [
             models.CheckConstraint(condition=Q(role__in=UserRole.values), name="accounts_user_role_valid"),
             models.CheckConstraint(condition=Q(status__in=UserStatus.values), name="accounts_user_status_valid"),

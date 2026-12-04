@@ -1,0 +1,10 @@
+Xin chào,
+
+Bạn vừa được tạo tài khoản quản trị InternDN với các nhóm quyền: {{ groups|join:", " }}.
+
+Để đặt mật khẩu lần đầu, hãy mở {{ url }}, nhập email này và làm theo hướng dẫn (mã OTP sẽ được gửi tới email).
+Sau đó đăng nhập tại trang đăng nhập quản trị.
+
+Không chia sẻ mã OTP hoặc mật khẩu với bất kỳ ai.
+
+InternDN
