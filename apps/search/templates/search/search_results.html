@@ -852,8 +852,25 @@
         </nav>
 
         <div class="header-actions">
-            <a class="login-link" href="#login">Đăng nhập</a>
-            <a class="button button-primary" href="#register">Đăng ký</a>
+            {% url 'accounts:login' as account_login_url %}
+            {% url 'accounts:register-student' as student_register_url %}
+            {% url 'accounts:register-employer' as employer_register_url %}
+            {% url 'accounts:logout' as account_logout_url %}
+            {% if user.is_authenticated %}
+                <span class="login-link">{{ user.email }}</span>
+                {% if account_logout_url %}
+                    <form method="post" action="{{ account_logout_url }}">
+                        {% csrf_token %}
+                        <button type="submit" class="button button-outline">Đăng xuất</button>
+                    </form>
+                {% endif %}
+            {% elif account_login_url %}
+                <a class="login-link" href="{{ account_login_url }}?next={{ request.get_full_path|urlencode }}">Đăng nhập</a>
+                <a class="button button-primary" href="{{ student_register_url }}">Đăng ký</a>
+                <a class="login-link" href="{{ employer_register_url }}">Đăng ký doanh nghiệp</a>
+            {% else %}
+                <span class="login-link">Tài khoản chưa được tích hợp</span>
+            {% endif %}
         </div>
     </div>
 </header>
