@@ -100,7 +100,9 @@ class CompaniesAppTest(TestCase):
         # Employer 1 can download own legal document
         resp_own = self.client.get(reverse("companies:legal-download", args=[doc.pk]))
         self.assertEqual(resp_own.status_code, 200)
-        resp_own.close()
+        self.assertEqual(b"".join(resp_own.streaming_content), VALID_PDF)
+        if getattr(resp_own, "file_to_stream", None):
+            resp_own.file_to_stream.close()
 
         # Employer 2 cannot download Employer 1's legal document
         self.client.force_login(self.emp2)
