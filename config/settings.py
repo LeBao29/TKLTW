@@ -38,6 +38,9 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
 
+    # App nghiệp vụ của Gia Bảo
+    "apps.catalogs.apps.CatalogsConfig",
+
     # App nghiệp vụ của Minh Huy
     "apps.opportunities.apps.OpportunitiesConfig",
     "apps.search.apps.SearchConfig",
