@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     # App nghiệp vụ của Gia Bảo
     "apps.catalogs.apps.CatalogsConfig",
     "apps.students.apps.StudentsConfig",
+    "apps.companies.apps.CompaniesConfig",
 
     # App nghiệp vụ của Minh Huy
     "apps.opportunities.apps.OpportunitiesConfig",
