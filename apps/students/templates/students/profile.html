@@ -1,0 +1,186 @@
+{% extends "layouts/student.html" %}
+
+{% block title %}Hồ sơ của tôi — InternDN{% endblock %}
+{% block breadcrumb %}Sinh viên / Hồ sơ của tôi{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div>
+    <h1 class="idn-page-title">Hồ sơ của tôi</h1>
+  </div>
+  <a class="idn-btn idn-btn--primary" href="{% url 'students:profile-edit' %}">Chỉnh sửa hồ sơ</a>
+</div>
+
+{# Thông tin cá nhân (MD004, MD005) #}
+<div class="idn-card mb-4">
+  <div class="d-flex flex-wrap align-items-center gap-4">
+    {% if profile.avatar %}
+      <img src="{{ profile.avatar.url }}" alt="Ảnh đại diện {{ profile.full_name }}" class="idn-avatar">
+    {% else %}
+      <div class="idn-avatar">{{ profile.full_name|slice:":1"|upper }}</div>
+    {% endif %}
+    <div class="flex-grow-1">
+      <h2 class="idn-card-title mb-1">{{ profile.full_name }}</h2>
+      <div class="idn-muted mb-2">
+        {% if profile.major %}{{ profile.major.name }} · {{ profile.major.school.name }}{% else %}Chưa cập nhật ngành học{% endif %}
+        {% if profile.year %} · Năm {{ profile.year }}{% endif %}
+      </div>
+      {% if profile.bio %}
+        <p class="mb-0">{{ profile.bio }}</p>
+      {% else %}
+        <p class="mb-0 idn-muted">Chưa có giới thiệu bản thân.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  {# Kỹ năng chuyên môn (MD010, MD011) #}
+  <div class="col-lg-7">
+    <div class="idn-card h-100">
+      <div class="idn-card-header">
+        <h2 class="idn-card-title">Kỹ năng chuyên môn</h2>
+        <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:skill-create' %}">+ Thêm kỹ năng</a>
+      </div>
+      {% if skills %}
+        <div class="d-flex flex-column gap-3">
+          {% for item in skills %}
+            <div>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <div>
+                  <strong>{{ item.skill.name }}</strong>
+                  <span class="idn-muted small">· {{ item.get_level_display }}</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="fw-semibold small" style="color: var(--color-primary);">{{ item.percent }}%</span>
+                  <a class="small" href="{% url 'students:skill-edit' item.pk %}">Sửa</a>
+                  <form method="post" action="{% url 'students:skill-delete' item.pk %}" class="m-0" onsubmit="return confirm('Xóa kỹ năng này?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link btn-sm p-0 text-danger">Xóa</button>
+                  </form>
+                </div>
+              </div>
+              <div class="idn-progress">
+                <div class="idn-progress-bar" style="width: {{ item.percent }}%;"></div>
+              </div>
+              {% if item.evidence %}
+                <div class="idn-muted small mt-1">{{ item.evidence }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% url 'students:skill-create' as add_skill_url %}
+        {% include "components/empty_state.html" with title="Chưa có kỹ năng nào" description="Thêm kỹ năng chuyên môn để hệ thống tính điểm phù hợp." action_url=add_skill_url action_label="Thêm kỹ năng" %}
+      {% endif %}
+    </div>
+  </div>
+
+  {# CV và nguyện vọng (MD012-014 + StudentCV) #}
+  <div class="col-lg-5">
+    <div class="idn-card h-100 d-flex flex-column gap-4">
+      <div>
+        <div class="idn-card-header">
+          <h2 class="idn-card-title">CV của tôi</h2>
+          <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:cv-upload' %}">Cập nhật CV</a>
+        </div>
+        {% if cvs %}
+          <div class="d-flex flex-column gap-2">
+            {% for cv in cvs %}
+              <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded" style="background: var(--color-bg);">
+                <div>
+                  <div class="fw-semibold small">{{ cv.title }}</div>
+                  {% if cv.is_current %}
+                    <span class="idn-badge idn-badge--success">CV hiện hành</span>
+                  {% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <a class="small" href="{% url 'students:cv-download' cv.pk %}">Tải</a>
+                  {% if not cv.is_current %}
+                    <form method="post" action="{% url 'students:cv-set-current' cv.pk %}" class="m-0">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-link btn-sm p-0">Đặt chính</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{% url 'students:cv-delete' cv.pk %}" class="m-0" onsubmit="return confirm('Xóa bản CV này?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link btn-sm p-0 text-danger">Xóa</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="idn-muted small mb-0">Chưa có tệp CV nào. Hãy tải lên CV định dạng PDF.</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <div class="idn-card-header">
+          <h2 class="idn-card-title">Nguyện vọng học việc</h2>
+          <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:preference-create' %}">+ Thêm</a>
+        </div>
+        {% if preferences %}
+          <div class="d-flex flex-column gap-2">
+            {% for pref in preferences %}
+              <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded" style="background: var(--color-bg);">
+                <div class="small">{{ pref }}</div>
+                <div class="d-flex gap-2">
+                  <a class="small" href="{% url 'students:preference-edit' pref.pk %}">Sửa</a>
+                  <form method="post" action="{% url 'students:preference-delete' pref.pk %}" class="m-0" onsubmit="return confirm('Xóa nguyện vọng này?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link btn-sm p-0 text-danger">Xóa</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="idn-muted small mb-0">Chưa khai báo nguyện vọng học việc.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Bằng cấp và chứng chỉ (MD007-009) #}
+<div class="idn-card">
+  <div class="idn-card-header">
+    <h2 class="idn-card-title">Bằng cấp và chứng chỉ</h2>
+    <a class="idn-btn idn-btn--primary idn-btn--sm" href="{% url 'students:certificate-create' %}">+ Thêm chứng chỉ</a>
+  </div>
+  {% if certificates %}
+    <div class="d-flex flex-column gap-3">
+      {% for cert in certificates %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 border-bottom">
+          <div>
+            <div class="fw-semibold">{{ cert.name }}</div>
+            <div class="idn-muted small mb-2">
+              {{ cert.issuer }}{% if cert.issue_date %} · Cấp ngày {{ cert.issue_date|date:"d/m/Y" }}{% endif %}{% if cert.serial %} · Mã: {{ cert.serial }}{% endif %}
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              {% include "components/status_badge.html" with status=cert.status label=cert.get_status_display %}
+              {% if cert.evidence %}
+                <a class="small" href="{% url 'students:certificate-evidence' cert.pk %}">Tải tệp minh chứng</a>
+              {% endif %}
+            </div>
+            {% if cert.review_note %}
+              <div class="idn-muted small mt-1">Ghi chú duyệt: {{ cert.review_note }}</div>
+            {% endif %}
+          </div>
+          <div class="d-flex gap-2">
+            <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:certificate-edit' cert.pk %}">Sửa</a>
+            <form method="post" action="{% url 'students:certificate-delete' cert.pk %}" class="m-0" onsubmit="return confirm('Xóa chứng chỉ này?');">
+              {% csrf_token %}
+              <button type="submit" class="idn-btn idn-btn--danger idn-btn--sm">Xóa</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% url 'students:certificate-create' as add_cert_url %}
+    {% include "components/empty_state.html" with title="Chưa có bằng cấp hoặc chứng chỉ" description="Bổ sung chứng chỉ CNTT hoặc ngoại ngữ kèm tệp minh chứng để Admin xác minh." action_url=add_cert_url action_label="Thêm chứng chỉ" %}
+  {% endif %}
+</div>
+{% endblock %}

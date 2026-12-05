@@ -1,0 +1,45 @@
+from django.db import transaction
+
+from .models import Certificate, CertificateStatus, StudentCV, StudentProfile
+
+
+def get_or_create_student_profile(user) -> StudentProfile:
+    profile, _ = StudentProfile.objects.get_or_create(
+        user=user,
+        defaults={"full_name": user.email.split("@")[0]},
+    )
+    return profile
+
+
+@transaction.atomic
+def upload_student_cv(student: StudentProfile, title: str, file_obj) -> StudentCV:
+    """Tải lên CV mới và đặt làm CV hiện hành (tối đa 1 CV hiện hành/sinh viên)."""
+    StudentCV.objects.filter(student=student, is_current=True).update(is_current=False)
+    return StudentCV.objects.create(
+        student=student,
+        title=title.strip(),
+        file=file_obj,
+        is_current=True,
+    )
+
+
+@transaction.atomic
+def set_current_cv(student: StudentProfile, cv: StudentCV) -> StudentCV:
+    StudentCV.objects.filter(student=student, is_current=True).exclude(pk=cv.pk).update(
+        is_current=False
+    )
+    cv.is_current = True
+    cv.save(update_fields=["is_current", "updated_at"])
+    return cv
+
+
+@transaction.atomic
+def save_certificate(certificate: Certificate, is_update: bool = False) -> Certificate:
+    """Khi sinh viên sửa/nộp lại chứng chỉ, đưa trạng thái về PENDING để Admin duyệt lại."""
+    if is_update and certificate.status != CertificateStatus.PENDING:
+        certificate.status = CertificateStatus.PENDING
+        certificate.reviewed_by = None
+        certificate.reviewed_at = None
+        certificate.review_note = ""
+    certificate.save()
+    return certificate

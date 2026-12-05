@@ -40,6 +40,7 @@ INSTALLED_APPS = [
 
     # App nghiệp vụ của Gia Bảo
     "apps.catalogs.apps.CatalogsConfig",
+    "apps.students.apps.StudentsConfig",
 
     # App nghiệp vụ của Minh Huy
     "apps.opportunities.apps.OpportunitiesConfig",
@@ -123,6 +124,9 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
