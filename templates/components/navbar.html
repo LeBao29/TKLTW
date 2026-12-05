@@ -1,0 +1,42 @@
+<header class="idn-navbar">
+  <div class="idn-container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
+    <a class="idn-brand" href="/">internDN.</a>
+
+    {% url 'search:opportunity_search' as url_search %}
+    {% url 'companies:public-list' as url_companies %}
+    {% url 'accounts:login' as url_login %}
+    {% url 'accounts:register-student' as url_register %}
+    {% url 'accounts:logout' as url_logout %}
+    {% url 'accounts:home' as url_home %}
+
+    <nav class="d-flex flex-wrap align-items-center gap-1" aria-label="Điều hướng chính">
+      {% if url_search %}
+      <a class="idn-nav-link {% if request.resolver_match.app_name == 'search' %}is-active{% endif %}" href="{{ url_search }}">Cơ hội học việc</a>
+      {% endif %}
+      {% if url_companies %}
+      <a class="idn-nav-link {% if request.resolver_match.app_name == 'companies' %}is-active{% endif %}" href="{{ url_companies }}">Doanh nghiệp</a>
+      {% endif %}
+    </nav>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if user.is_authenticated %}
+        {% if url_home %}
+        <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ url_home }}">Không gian của tôi</a>
+        {% endif %}
+        {% if url_logout %}
+        <form method="post" action="{{ url_logout }}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="idn-btn idn-btn--primary idn-btn--sm">Đăng xuất</button>
+        </form>
+        {% endif %}
+      {% else %}
+        {% if url_login %}
+        <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ url_login }}">Đăng nhập</a>
+        {% endif %}
+        {% if url_register %}
+        <a class="idn-btn idn-btn--primary idn-btn--sm" href="{{ url_register }}">Đăng ký</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</header>

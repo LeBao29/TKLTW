@@ -1,0 +1,12 @@
+{% comment %}
+Usage: {% include "components/empty_state.html" with title="..." description="..." action_url="..." action_label="..." %}
+{% endcomment %}
+<div class="idn-empty">
+  <div class="idn-empty-title">{{ title|default:"Chưa có dữ liệu" }}</div>
+  {% if description %}
+    <p class="idn-empty-desc">{{ description }}</p>
+  {% endif %}
+  {% if action_url and action_label %}
+    <a class="idn-btn idn-btn--primary idn-btn--sm" href="{{ action_url }}">{{ action_label }}</a>
+  {% endif %}
+</div>

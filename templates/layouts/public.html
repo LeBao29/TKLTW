@@ -1,0 +1,12 @@
+{% extends "layouts/base.html" %}
+
+{% block body %}
+  {% include "components/navbar.html" %}
+  <main class="idn-public-main">
+    <div class="idn-container">
+      {% include "components/messages.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+  {% include "components/footer.html" %}
+{% endblock %}
