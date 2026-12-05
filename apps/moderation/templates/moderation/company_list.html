@@ -1,0 +1,16 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Xác thực doanh nghiệp · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<h1 class="h3 fw-bold">Xác thực doanh nghiệp</h1>
+{% include "moderation/_review_filters.html" %}
+{% if items %}
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th scope="col">Doanh nghiệp</th><th scope="col">Mã số thuế</th><th scope="col">Người liên hệ</th><th scope="col">Trạng thái</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <tbody>{% for c in items %}
+    <tr><td>{{ c.name }}</td><td>{{ c.tax_code }}</td><td>{{ c.contact_name }}</td><td>{{ c.status }}</td>
+      <td class="text-end"><a class="auth-link" href="{% url 'moderation:company-detail' c.pk %}">Xem →</a></td></tr>
+  {% endfor %}</tbody></table></div>
+{% include "accounts/admin/_pagination.html" %}
+{% else %}<div class="alert alert-light border" role="status">Không có doanh nghiệp nào phù hợp.</div>{% endif %}
+{% endblock %}

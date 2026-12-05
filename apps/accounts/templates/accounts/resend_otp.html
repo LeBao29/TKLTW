@@ -1,0 +1,14 @@
+{% extends "accounts/auth_base.html" %}
+{% block auth_title %}Gửi lại mã xác thực{% endblock %}
+{% block auth_head %}
+<h1 id="auth-heading" class="auth-title">Gửi lại mã xác thực</h1>
+<p class="auth-muted">Nhập email đã đăng ký. Bạn chỉ có thể yêu cầu mã mới sau mỗi 60 giây.</p>
+{% endblock %}
+{% block auth_body %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "accounts/_form_errors.html" %}
+  {% for field in form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
+  <button type="submit" class="btn btn-primary-cta w-100">Gửi mã</button>
+</form>
+{% endblock %}

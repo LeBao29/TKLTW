@@ -1,0 +1,16 @@
+{% comment %}
+Usage: {% include "components/form_field.html" with field=form.full_name %}
+{% endcomment %}
+<div class="idn-field">
+  <label class="idn-label" for="{{ field.id_for_label }}">
+    {{ field.label }}
+    {% if field.field.required %}<span style="color: var(--color-danger);">*</span>{% endif %}
+  </label>
+  {{ field }}
+  {% if field.help_text %}
+    <span class="idn-help">{{ field.help_text }}</span>
+  {% endif %}
+  {% for error in field.errors %}
+    <div class="idn-error-text">{{ error }}</div>
+  {% endfor %}
+</div>

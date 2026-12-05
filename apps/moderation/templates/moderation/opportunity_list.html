@@ -1,0 +1,26 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Tin học việc toàn hệ thống · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<h1 class="h3 fw-bold">Tin học việc toàn hệ thống</h1>
+<div class="row g-2 mb-3">
+  {% for code, label, n in status_cards %}
+    <div class="col-6 col-md-3 col-xl-auto"><a class="text-decoration-none" href="?status={{ code }}"><div class="border rounded p-2 text-center"><div class="small text-muted">{{ label }}</div><div class="fs-5 fw-bold auth-link">{{ n }}</div></div></a></div>
+  {% endfor %}
+</div>
+{% if filter_form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ filter_form.non_field_errors|join:" " }}</div>{% endif %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  {% for field in filter_form %}<div class="col-auto">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+  <div class="col-auto"><button class="btn btn-primary-cta" type="submit">Lọc</button></div>
+</form>
+{% if items %}
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th scope="col">Tin</th><th scope="col">Doanh nghiệp</th><th scope="col">Trạng thái</th><th scope="col">Công khai</th><th scope="col">Ngày tạo</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <tbody>{% for o in items %}
+    <tr><td>{{ o.title }}</td><td>{{ o.company.name }}</td><td>{{ o.status_label }}</td>
+      <td>{% if o.is_public %}Có{% else %}Không{% endif %}</td><td>{{ o.created_at|date:"d/m/Y" }}</td>
+      <td class="text-end"><a class="auth-link" href="{% url 'moderation:opportunity-detail' o.pk %}">Xem →</a></td></tr>
+  {% endfor %}</tbody></table></div>
+{% include "accounts/admin/_pagination.html" %}
+{% else %}<div class="alert alert-light border" role="status">Không có tin nào phù hợp bộ lọc.</div>{% endif %}
+{% endblock %}

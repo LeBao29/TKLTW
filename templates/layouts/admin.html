@@ -1,0 +1,126 @@
+{% extends "layouts/base.html" %}
+
+{% block body %}
+<div class="idn-shell">
+  <div class="idn-sidebar-backdrop" data-sidebar-backdrop></div>
+  <aside class="idn-sidebar" data-sidebar aria-label="Điều hướng quản trị">
+    <a class="idn-brand idn-brand--light px-2" href="/">internDN.</a>
+    <div class="idn-sidebar-role">Admin</div>
+
+    {% url 'dashboard:overview' as url_overview %}
+    {% url 'accounts_admin:student-list' as url_students %}
+    {% url 'accounts_admin:employer-list' as url_employers %}
+    {% url 'accounts_admin:admin-list' as url_admins %}
+    {% url 'accounts_admin:group-list' as url_groups %}
+    {% url 'moderation:certificate-list' as url_mod_certs %}
+    {% url 'moderation:company-list' as url_mod_companies %}
+    {% url 'moderation:opportunity-list' as url_mod_opps %}
+    {% url 'moderation:report-list' as url_mod_reports %}
+    {% url 'catalogs:index' as url_catalogs %}
+
+    <ul class="idn-sidebar-nav">
+      {% if url_overview %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'dashboard' %}is-active{% endif %}" href="{{ url_overview }}">
+          <i data-lucide="layout-dashboard"></i><span>Tổng quan</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_students %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'student-list' %}is-active{% endif %}" href="{{ url_students }}">
+          <i data-lucide="graduation-cap"></i><span>Sinh viên</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_employers %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'employer-list' %}is-active{% endif %}" href="{{ url_employers }}">
+          <i data-lucide="building-2"></i><span>Doanh nghiệp</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_mod_companies %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'company-list' %}is-active{% endif %}" href="{{ url_mod_companies }}">
+          <i data-lucide="shield-check"></i><span>Xác minh doanh nghiệp</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_mod_certs %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'certificate-list' %}is-active{% endif %}" href="{{ url_mod_certs }}">
+          <i data-lucide="award"></i><span>Xác minh chứng chỉ</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_mod_opps %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'opportunity-list' %}is-active{% endif %}" href="{{ url_mod_opps }}?status=PENDING">
+          <i data-lucide="briefcase"></i><span>Kiểm duyệt tin</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_mod_reports %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'report-list' %}is-active{% endif %}" href="{{ url_mod_reports }}">
+          <i data-lucide="flag"></i><span>Báo cáo vi phạm</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_catalogs %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'catalogs' %}is-active{% endif %}" href="{{ url_catalogs }}">
+          <i data-lucide="folder-tree"></i><span>Danh mục</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_admins %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'admin-list' %}is-active{% endif %}" href="{{ url_admins }}">
+          <i data-lucide="user-cog"></i><span>Quản trị viên</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_groups %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'group-list' %}is-active{% endif %}" href="{{ url_groups }}">
+          <i data-lucide="key-round"></i><span>Phân quyền</span>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+
+    <div class="idn-sidebar-footer">
+      {% url 'accounts:logout' as url_logout %}
+      {% if url_logout %}
+      <form method="post" action="{{ url_logout }}">
+        {% csrf_token %}
+        <button type="submit" class="idn-btn idn-btn--ghost">
+          <i data-lucide="log-out"></i><span>Đăng xuất</span>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </aside>
+
+  <div class="idn-shell-main">
+    <header class="idn-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="idn-btn idn-btn--secondary idn-btn--sm idn-mobile-toggle" data-sidebar-toggle aria-label="Mở menu">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="idn-muted small">{% block breadcrumb %}Admin{% endblock %}</div>
+      </div>
+      <div class="d-flex align-items-center gap-3 small">
+        <span class="idn-muted">{{ request.user.email }}</span>
+      </div>
+    </header>
+
+    <main class="idn-shell-content">
+      {% include "components/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

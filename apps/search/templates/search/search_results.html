@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Tìm kiếm cơ hội học việc | InternDN</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        :root {
+            --color-ink: #111827;
+            --color-primary: #047857;
+            --color-primary-hover: #065f46;
+            --color-surface: #ffffff;
+            --color-bg: #F7F8F5;
+            --color-muted: #64748b;
+            --color-border: #E2E8F0;
+            --color-success: #15803d;
+            --color-warning: #B45309;
+            --color-danger: #B91C1C;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--color-bg);
+            color: var(--color-ink);
+            font-family: "Be Vietnam Pro", sans-serif;
+            font-size: 15px;
+            line-height: 1.65;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button,
+        a,
+        input,
+        select {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
+            outline: 3px solid #6ee7b7;
+            outline-offset: 3px;
+        }
+
+        .container {
+            width: min(1280px, calc(100% - 48px));
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+
+        .site-header {
+            background: var(--color-surface);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .header-inner {
+            min-height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -1.1px;
+            white-space: nowrap;
+        }
+
+        .brand-name {
+            color: var(--color-primary);
+        }
+
+        .brand-dot {
+            color: var(--color-ink);
+        }
+
+        .main-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .main-nav a {
+            color: #475569;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 180ms ease;
+        }
+
+        .main-nav a:hover,
+        .main-nav a.active {
+            color: var(--color-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .login-link {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .button {
+            min-height: 46px;
+            padding: 11px 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition:
+                background 180ms ease,
+                border-color 180ms ease,
+                color 180ms ease;
+        }
+
+        .button-primary {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .button-primary:hover {
+            background: var(--color-primary-hover);
+        }
+
+        .button-outline {
+            background: white;
+            border-color: var(--color-border);
+            color: var(--color-ink);
+        }
+
+        .button-outline:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        /* PAGE INTRODUCTION */
+
+        .page-intro {
+            padding: 42px 0 24px;
+        }
+
+        .eyebrow {
+            color: var(--color-primary);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+        }
+
+        .page-intro h1 {
+            margin: 8px 0;
+            font-size: clamp(28px, 3vw, 38px);
+            line-height: 1.3;
+            letter-spacing: -1.1px;
+        }
+
+        .page-intro p {
+            margin: 0;
+            max-width: 720px;
+            color: var(--color-muted);
+        }
+
+        /* SEARCH AND FILTERS */
+
+        .search-panel {
+            padding: 22px;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgb(17 24 39 / 3%);
+        }
+
+        .search-main {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 190px auto;
+            align-items: end;
+            gap: 14px;
+        }
+
+        .field {
+            min-width: 0;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 48px;
+            padding: 0 13px;
+            background: white;
+            border: 1px solid var(--color-border);
+            border-radius: 9px;
+        }
+
+        .input-icon {
+            color: var(--color-muted);
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .input-wrap input {
+            width: 100%;
+            min-width: 0;
+            padding: 11px 0;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: var(--color-ink);
+            font-size: 13px;
+        }
+
+        .input-wrap:focus-within {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgb(4 120 87 / 8%);
+        }
+
+        .search-main .button {
+            min-width: 132px;
+            min-height: 48px;
+        }
+
+        .filter-heading {
+            margin: 22px 0 11px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .filter-grid select {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            background: white;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            color: #475569;
+            font-size: 13px;
+        }
+
+        .filter-grid select:focus {
+            border-color: var(--color-primary);
+        }
+
+        .filter-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 14px;
+        }
+
+        .reset-link {
+            padding: 8px 0;
+            color: var(--color-muted);
+            font-size: 13px;
+        }
+
+        .reset-link:hover {
+            color: var(--color-primary);
+        }
+
+        /* RESULTS LAYOUT */
+
+        .results-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 28px 0 16px;
+        }
+
+        .results-heading h2 {
+            margin: 0;
+            font-size: 21px;
+            letter-spacing: -0.4px;
+        }
+
+        .results-count {
+            color: var(--color-muted);
+            font-size: 13px;
+        }
+
+        .results-count strong {
+            color: var(--color-ink);
+        }
+
+        .results-layout {
+            display: grid;
+            grid-template-columns: minmax(310px, 0.88fr) minmax(0, 1.12fr);
+            align-items: start;
+            gap: 22px;
+            padding-bottom: 48px;
+        }
+
+        .results-list {
+            min-width: 0;
+        }
+
+        .list-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            color: var(--color-muted);
+            font-size: 12px;
+        }
+
+        .opportunity-card {
+            display: block;
+            margin-bottom: 12px;
+            padding: 19px;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            transition:
+                border-color 180ms ease,
+                box-shadow 180ms ease,
+                transform 180ms ease;
+        }
+
+        .opportunity-card:hover {
+            border-color: #86bba7;
+            box-shadow: 0 5px 16px rgb(17 24 39 / 5%);
+            transform: translateY(-1px);
+        }
+
+        .opportunity-card.selected {
+            border: 2px solid var(--color-primary);
+            padding: 18px;
+            background: #fbfefc;
+        }
+
+        .company-row {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+
+        .company-logo {
+            width: 43px;
+            height: 43px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ecfdf5;
+            border: 1px solid #d1fae5;
+            border-radius: 10px;
+            color: var(--color-primary);
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .company-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .company-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .verified {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--color-success);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .opportunity-card h3 {
+            margin: 13px 0 6px;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .card-location {
+            color: var(--color-muted);
+            font-size: 12px;
+        }
+
+        .tag-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 13px;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 9px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            background: white;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .tag-primary {
+            background: #ecfdf5;
+            border-color: #d1fae5;
+            color: var(--color-primary);
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 13px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .match-mini {
+            color: var(--color-primary);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .work-hours {
+            color: var(--color-muted);
+            font-size: 11px;
+        }
+
+        /* DETAIL PANEL */
+
+        .detail-panel {
+            position: sticky;
+            top: 16px;
+            min-width: 0;
+            overflow: hidden;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 14px;
+        }
+
+        .detail-top {
+            padding: 25px;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .detail-company {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .detail-company .company-logo {
+            width: 54px;
+            height: 54px;
+            border-radius: 12px;
+            font-size: 19px;
+        }
+
+        .detail-company-name {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .detail-top h2 {
+            margin: 21px 0 10px;
+            font-size: 25px;
+            line-height: 1.4;
+            letter-spacing: -0.6px;
+        }
+
+        .detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            color: var(--color-muted);
+            font-size: 12px;
+        }
+
+        .detail-tags {
+            margin-top: 17px;
+        }
+
+        .detail-body {
+            padding: 24px 25px;
+        }
+
+        .detail-section + .detail-section {
+            margin-top: 25px;
+            padding-top: 22px;
+            border-top: 1px solid var(--color-border);
+        }
+
+        .section-title {
+            margin: 0 0 13px;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .detail-description {
+            color: #475569;
+            font-size: 13px;
+        }
+
+        .detail-description p {
+            margin: 0;
+        }
+
+        /* MATCH SCORE: DEMO ONLY */
+
+        .match-box {
+            padding: 18px;
+            background: #f0fdf4;
+            border: 1px solid #dcfce7;
+            border-radius: 11px;
+        }
+
+        .match-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .match-heading strong {
+            font-size: 13px;
+        }
+
+        .score {
+            color: var(--color-primary);
+            font-size: 29px;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .score small {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .demo-note {
+            margin: 9px 0 14px;
+            color: #64748b;
+            font-size: 10px;
+        }
+
+        .score-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 12px;
+            color: #475569;
+            font-size: 11px;
+        }
+
+        .score-row strong {
+            color: var(--color-ink);
+        }
+
+        .progress {
+            height: 5px;
+            overflow: hidden;
+            margin-top: 5px;
+            background: #dcefe5;
+            border-radius: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--color-primary);
+            border-radius: 10px;
+        }
+
+        .schedule-note {
+            margin-top: 15px;
+            color: var(--color-success);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 23px;
+        }
+
+        .detail-actions .button {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .detail-actions .button:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .empty-state {
+            padding: 35px 20px;
+            background: white;
+            border: 1px dashed var(--color-border);
+            border-radius: 12px;
+            color: var(--color-muted);
+            text-align: center;
+        }
+
+        .empty-state strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--color-ink);
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 17px;
+            margin: 22px 0;
+            font-size: 12px;
+        }
+
+        .pagination a {
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .pagination a:hover {
+            text-decoration: underline;
+        }
+
+        .pagination span {
+            color: var(--color-muted);
+        }
+
+        /* FOOTER */
+
+        .site-footer {
+            padding: 22px 0;
+            background: var(--color-surface);
+            border-top: 1px solid var(--color-border);
+            color: var(--color-muted);
+            font-size: 12px;
+        }
+
+        .footer-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1000px) {
+            .main-nav {
+                gap: 16px;
+            }
+
+            .search-main {
+                grid-template-columns: minmax(0, 1fr) minmax(150px, 0.7fr);
+            }
+
+            .search-main .button {
+                grid-column: 1 / -1;
+                width: 100%;
+            }
+
+            .results-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .detail-panel {
+                position: static;
+            }
+
+            .results-list {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: start;
+                gap: 12px;
+            }
+
+            .list-summary,
+            .results-list .empty-state,
+            .results-list .pagination {
+                grid-column: 1 / -1;
+            }
+
+            .opportunity-card {
+                margin-bottom: 0;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                width: calc(100% - 28px);
+            }
+
+            .header-inner {
+                min-height: 66px;
+                flex-wrap: wrap;
+                padding: 12px 0;
+                gap: 12px;
+            }
+
+            .brand {
+                font-size: 23px;
+            }
+
+            .main-nav {
+                order: 3;
+                width: 100%;
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding: 3px 0;
+                gap: 21px;
+            }
+
+            .main-nav a {
+                white-space: nowrap;
+                font-size: 12px;
+            }
+
+            .header-actions {
+                gap: 10px;
+            }
+
+            .header-actions .button {
+                min-height: 39px;
+                padding: 7px 11px;
+                font-size: 12px;
+            }
+
+            .login-link {
+                font-size: 12px;
+            }
+
+            .page-intro {
+                padding-top: 29px;
+            }
+
+            .page-intro h1 {
+                font-size: 28px;
+            }
+
+            .search-panel {
+                padding: 15px;
+            }
+
+            .search-main,
+            .filter-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .search-main .button {
+                grid-column: auto;
+            }
+
+            .results-heading h2 {
+                font-size: 18px;
+            }
+
+            .results-list {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .detail-top,
+            .detail-body {
+                padding: 19px;
+            }
+
+            .detail-top h2 {
+                font-size: 22px;
+            }
+
+            .detail-actions {
+                flex-direction: column;
+            }
+
+            .footer-inner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="/opportunities/" aria-label="InternDN">
+            <span class="brand-name">internDN</span><span class="brand-dot">.</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Điều hướng chính">
+            <a class="active" href="/opportunities/">Cơ hội học việc</a>
+            <a href="#companies">Doanh nghiệp</a>
+            <a href="#about">Giới thiệu</a>
+        </nav>
+
+        <div class="header-actions">
+            {% url 'accounts:login' as account_login_url %}
+            {% url 'accounts:register-student' as student_register_url %}
+            {% url 'accounts:register-employer' as employer_register_url %}
+            {% url 'accounts:logout' as account_logout_url %}
+            {% if user.is_authenticated %}
+                <span class="login-link">{{ user.email }}</span>
+                {% if account_logout_url %}
+                    <form method="post" action="{{ account_logout_url }}">
+                        {% csrf_token %}
+                        <button type="submit" class="button button-outline">Đăng xuất</button>
+                    </form>
+                {% endif %}
+            {% elif account_login_url %}
+                <a class="login-link" href="{{ account_login_url }}?next={{ request.get_full_path|urlencode }}">Đăng nhập</a>
+                <a class="button button-primary" href="{{ student_register_url }}">Đăng ký</a>
+                <a class="login-link" href="{{ employer_register_url }}">Đăng ký doanh nghiệp</a>
+            {% else %}
+                <span class="login-link">Tài khoản chưa được tích hợp</span>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="page-intro">
+        <div class="eyebrow">INTERNDN · OPPORTUNITIES</div>
+        <h1>Tìm cơ hội học việc phù hợp</h1>
+        <p>
+            Khám phá cơ hội học việc CNTT tại Đà Nẵng.
+            Tìm vị trí phù hợp với kỹ năng, nguyện vọng và lịch học của bạn.
+        </p>
+    </section>
+
+    <section class="search-panel" aria-label="Tìm kiếm và lọc cơ hội">
+        <form method="get">
+            <div class="search-main">
+                <div class="field">
+                    <label for="keyword">Bạn muốn tìm cơ hội nào?</label>
+                    <div class="input-wrap">
+                        <span class="input-icon" aria-hidden="true">⌕</span>
+                        <input
+                            type="search"
+                            id="keyword"
+                            name="q"
+                            placeholder="Vị trí, công ty hoặc kỹ năng..."
+                            value="{{ keyword }}"
+                        >
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="location">Địa điểm</label>
+                    <div class="input-wrap">
+                        <span class="input-icon" aria-hidden="true">⌖</span>
+                        <input
+                            type="text"
+                            id="location"
+                            name="location"
+                            placeholder="Đà Nẵng"
+                            value="{{ location }}"
+                        >
+                    </div>
+                </div>
+
+                <button class="button button-primary" type="submit">
+                    <span aria-hidden="true">⌕</span>
+                    Tìm kiếm
+                </button>
+            </div>
+
+            <div class="filter-heading">Lọc theo tiêu chí</div>
+
+            <div class="filter-grid">
+                <div class="field">
+                    <label for="field">Lĩnh vực</label>
+                    <select name="field" id="field">
+                        <option value="">Tất cả lĩnh vực</option>
+                        <option value="Backend"
+                            {% if field == "Backend" %}selected{% endif %}>
+                            Backend
+                        </option>
+                        <option value="Frontend"
+                            {% if field == "Frontend" %}selected{% endif %}>
+                            Front-end
+                        </option>
+                        <option value="Data"
+                            {% if field == "Data" %}selected{% endif %}>
+                            Data
+                        </option>
+                        <option value="QA"
+                            {% if field == "QA" %}selected{% endif %}>
+                            Kiểm thử phần mềm
+                        </option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="skill">Kỹ năng</label>
+                    <input
+                        class="input-wrap"
+                        style="width:100%; height:44px;"
+                        type="text"
+                        id="skill"
+                        name="skill"
+                        placeholder="Ví dụ: Python"
+                        value="{{ skill }}"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="mode">Hình thức làm việc</label>
+                    <select name="mode" id="mode">
+                        <option value="">Tất cả hình thức</option>
+                        <option value="ONSITE"
+                            {% if mode == "ONSITE" %}selected{% endif %}>
+                            Tại văn phòng
+                        </option>
+                        <option value="REMOTE"
+                            {% if mode == "REMOTE" %}selected{% endif %}>
+                            Từ xa
+                        </option>
+                        <option value="HYBRID"
+                            {% if mode == "HYBRID" %}selected{% endif %}>
+                            Kết hợp
+                        </option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="schedule">Lịch học</label>
+                    <select name="schedule" id="schedule">
+                        <option value="">Tất cả lịch</option>
+                        <option value="compatible"
+                            {% if schedule == "compatible" %}selected{% endif %}>
+                            Phù hợp lịch học
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <a class="reset-link" href="/opportunities/">
+                    ↺ Xóa bộ lọc
+                </a>
+            </div>
+        </form>
+    </section>
+
+    <section>
+        <div class="results-heading">
+            <h2>Cơ hội dành cho bạn</h2>
+            <div class="results-count">
+                Tìm thấy <strong>{{ total_results }}</strong> cơ hội
+            </div>
+        </div>
+
+        <div class="results-layout">
+            <section class="results-list" aria-label="Danh sách cơ hội">
+                <div class="list-summary">
+                    <span>Các vị trí học việc</span>
+                    <span>{{ total_results }} kết quả</span>
+                </div>
+
+                {% for item in page_obj %}
+                    <a
+                        class="opportunity-card {% if item.id == selected_id %}selected{% endif %}"
+                        href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}&page={{ page_obj.number }}&selected={{ item.id }}"
+                        {% if item.id == selected_id %}aria-current="true"{% endif %}
+                    >
+                        <div class="company-row">
+                            <div class="company-logo" aria-hidden="true">
+                                {{ item.company|slice:":1" }}
+                            </div>
+
+                            <div class="company-info">
+                                <div class="company-name">
+                                    {{ item.company }}
+                                </div>
+
+                                {% if item.verified %}
+                                    <div class="verified">
+                                        ✓ Doanh nghiệp xác minh
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <h3>{{ item.title }}</h3>
+
+                        <div class="card-location">
+                            {{ item.position }} · {{ item.location }}
+                        </div>
+
+                        <div class="tag-row">
+                            {% for skill_name in item.skills|slice:":3" %}
+                                <span class="tag">{{ skill_name }}</span>
+                            {% endfor %}
+
+                            {% if item.mode == "REMOTE" %}
+                                <span class="tag">Từ xa</span>
+                            {% elif item.mode == "HYBRID" %}
+                                <span class="tag">Kết hợp</span>
+                            {% else %}
+                                <span class="tag">Tại văn phòng</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="card-footer">
+                            <span class="match-mini">
+                                ✦ {{ item.match_score }}% phù hợp*
+                            </span>
+
+                            <span class="work-hours">
+                                {{ item.hours_per_week }} giờ/tuần
+                            </span>
+                        </div>
+                    </a>
+                {% empty %}
+                    <div class="empty-state">
+                        <strong>Chưa tìm thấy cơ hội phù hợp</strong>
+                        Hãy thử thay đổi từ khóa hoặc bỏ bớt bộ lọc.
+                    </div>
+                {% endfor %}
+
+                {% if page_obj.paginator.num_pages > 1 %}
+                    <nav class="pagination" aria-label="Phân trang">
+                        {% if page_obj.has_previous %}
+                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}&page={{ page_obj.previous_page_number }}">
+                                ← Trước
+                            </a>
+                        {% endif %}
+
+                        <span>
+                            Trang {{ page_obj.number }}
+                            / {{ page_obj.paginator.num_pages }}
+                        </span>
+
+                        {% if page_obj.has_next %}
+                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}&page={{ page_obj.next_page_number }}">
+                                Tiếp →
+                            </a>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            </section>
+
+            <aside class="detail-panel" aria-label="Chi tiết cơ hội">
+                {% if selected_opportunity %}
+                    <div class="detail-top">
+                        <div class="detail-company">
+                            <div class="company-logo" aria-hidden="true">
+                                {{ selected_opportunity.company|slice:":1" }}
+                            </div>
+
+                            <div>
+                                <div class="detail-company-name">
+                                    {{ selected_opportunity.company }}
+                                </div>
+
+                                {% if selected_opportunity.verified %}
+                                    <div class="verified">
+                                        ✓ Doanh nghiệp đã xác minh
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <h2>{{ selected_opportunity.title }}</h2>
+
+                        <div class="detail-meta">
+                            <span>⌖ {{ selected_opportunity.location }}</span>
+                            <span>
+                                {% if selected_opportunity.mode == "REMOTE" %}
+                                    Từ xa
+                                {% elif selected_opportunity.mode == "HYBRID" %}
+                                    Kết hợp
+                                {% else %}
+                                    Tại văn phòng
+                                {% endif %}
+                            </span>
+                            <span>
+                                {{ selected_opportunity.hours_per_week }} giờ/tuần
+                            </span>
+                        </div>
+
+                        <div class="tag-row detail-tags">
+                            {% for skill_name in selected_opportunity.skills %}
+                                <span class="tag tag-primary">
+                                    {{ skill_name }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="detail-body">
+                        <section class="detail-section">
+                            <h3 class="section-title">
+                                Mức độ phù hợp
+                            </h3>
+
+                            <div class="match-box">
+                                <div class="match-heading">
+                                    <strong>Điểm phù hợp tổng thể*</strong>
+                                    <div class="score">
+                                        {{ selected_opportunity.match_score }}<small>/100</small>
+                                    </div>
+                                </div>
+
+                                <p class="demo-note">
+                                    * Điểm minh họa, chưa phải kết quả matching thực tế.
+                                </p>
+
+                                <div class="score-row">
+                                    <span>Kỹ năng</span>
+                                    <strong>{{ selected_opportunity.skill_score }}%</strong>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-fill"
+                                         style="width: {{ selected_opportunity.skill_score }}%">
+                                    </div>
+                                </div>
+
+                                <div class="score-row">
+                                    <span>Lịch học</span>
+                                    <strong>{{ selected_opportunity.schedule_score }}%</strong>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-fill"
+                                         style="width: {{ selected_opportunity.schedule_score }}%">
+                                    </div>
+                                </div>
+
+                                <div class="score-row">
+                                    <span>Nguyện vọng</span>
+                                    <strong>{{ selected_opportunity.preference_score }}%</strong>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-fill"
+                                         style="width: {{ selected_opportunity.preference_score }}%">
+                                    </div>
+                                </div>
+
+                                {% if selected_opportunity.schedule_compatible %}
+                                    <div class="schedule-note">
+                                        ✓ Lịch học minh họa phù hợp
+                                    </div>
+                                {% else %}
+                                    <div class="schedule-note"
+                                         style="color:var(--color-warning)">
+                                        ! Cần kiểm tra lại lịch học
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3 class="section-title">
+                                Về cơ hội học việc
+                            </h3>
+
+                            <div class="detail-description">
+                                <p>{{ selected_opportunity.description }}</p>
+                            </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3 class="section-title">
+                                Thông tin vị trí
+                            </h3>
+
+                            <div class="detail-description">
+                                <p>
+                                    <strong>Vị trí:</strong>
+                                    {{ selected_opportunity.position }}
+                                </p>
+                                <p>
+                                    <strong>Lĩnh vực:</strong>
+                                    {{ selected_opportunity.field }}
+                                </p>
+                                <p>
+                                    <strong>Thời lượng dự kiến:</strong>
+                                    {{ selected_opportunity.hours_per_week }} giờ/tuần
+                                </p>
+                            </div>
+                        </section>
+
+                        <div class="detail-actions">
+                            <button class="button button-outline"
+                                    type="button"
+                                    disabled
+                                    title="Chức năng yêu thích sẽ được kết nối ở bước sau">
+                                ♡ Lưu yêu thích
+                            </button>
+
+                            <button class="button button-primary"
+                                    type="button"
+                                    disabled
+                                    title="Chức năng ứng tuyển do module ứng tuyển đảm nhiệm">
+                                Ứng tuyển →
+                            </button>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="empty-state" style="margin:20px">
+                        <strong>Chọn một cơ hội học việc</strong>
+                        Chi tiết cơ hội được hiển thị tại đây.
+                    </div>
+                {% endif %}
+            </aside>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <a class="brand" href="/opportunities/">
+            <span class="brand-name">internDN</span><span class="brand-dot">.</span>
+        </a>
+
+        <span>Khởi đầu đúng hướng. Vươn xa sự nghiệp.</span>
+    </div>
+</footer>
+
+</body>
+</html>

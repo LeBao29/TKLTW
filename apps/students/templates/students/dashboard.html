@@ -1,0 +1,47 @@
+{% extends "layouts/student.html" %}
+
+{% block title %}Tổng quan sinh viên — InternDN{% endblock %}
+{% block breadcrumb %}Sinh viên / Tổng quan{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div>
+    <h1 class="idn-page-title">Xin chào, {{ profile.full_name }}</h1>
+    <p class="idn-page-subtitle">Hoàn thiện hồ sơ kỹ năng, CV và nguyện vọng để nhận gợi ý học việc chính xác hơn.</p>
+  </div>
+  <a class="idn-btn idn-btn--primary" href="{% url 'students:profile' %}">Quản lý hồ sơ</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="idn-card h-100">
+      <div class="idn-muted small fw-semibold mb-1">Kỹ năng đã khai báo</div>
+      <div class="display-6 fw-bold" style="color: var(--color-primary);">{{ skills_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="idn-card h-100">
+      <div class="idn-muted small fw-semibold mb-1">Bằng cấp & Chứng chỉ</div>
+      <div class="display-6 fw-bold" style="color: var(--color-primary);">{{ certificates_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="idn-card h-100">
+      <div class="idn-muted small fw-semibold mb-1">Nguyện vọng học việc</div>
+      <div class="display-6 fw-bold" style="color: var(--color-primary);">{{ preferences_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="idn-card mt-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+  <div>
+    <h2 class="idn-card-title mb-1">CV hiện hành</h2>
+    {% if current_cv %}
+      <div class="idn-muted">{{ current_cv.title }}</div>
+    {% else %}
+      <div class="idn-muted">Bạn chưa tải lên CV PDF nào.</div>
+    {% endif %}
+  </div>
+  <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:cv-upload' %}">Tải lên CV mới</a>
+</div>
+{% endblock %}

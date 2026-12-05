@@ -1,0 +1,13 @@
+/* Dùng token của Design System; giá trị sau dấu phẩy là dự phòng. */
+.dash-card { background: #fff; border: 1px solid var(--color-border, #E2E8F0); border-radius: 12px; padding: 1.25rem 1.5rem; height: 100%; }
+.dash-card .dash-label { font-weight: 700; color: var(--color-ink, #111827); }
+.dash-card .dash-value { font-size: 2rem; font-weight: 700; color: var(--color-primary, #047857); line-height: 1.2; }
+.dash-card .dash-caption { color: var(--color-muted, #64748B); font-size: .875rem; }
+.dash-task { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--color-border, #E2E8F0); }
+.dash-task:first-child { border-top: 0; }
+.dash-task .dash-count { font-size: 1.25rem; font-weight: 700; color: var(--color-primary, #047857); min-width: 3rem; text-align: right; }
+.stat-bar { height: .5rem; background: var(--color-primary, #047857); border-radius: 4px; min-width: 2px; }
+.stat-table caption { font-weight: 700; color: var(--color-ink, #111827); caption-side: top; padding-bottom: .5rem; }
+.stat-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.stat-tabs a { padding: .5rem 1rem; min-height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--color-border, #E2E8F0); border-radius: 8px; text-decoration: none; color: var(--color-ink, #111827); font-weight: 600; background: #fff; }
+.stat-tabs a[aria-current="page"] { background: var(--color-primary, #047857); border-color: var(--color-primary, #047857); color: #fff; }

@@ -1,0 +1,16 @@
+{% comment %}Hiển thị một trường form (Bootstrap 5). Lỗi có chữ + role="alert", không chỉ dựa vào màu.{% endcomment %}
+{% if field.is_hidden %}{{ field }}{% else %}
+<div class="mb-3 auth-field">
+  {% if field.field.widget.input_type == "checkbox" %}
+    <div class="form-check">
+      {{ field }}
+      <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    </div>
+  {% else %}
+    <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="auth-muted fw-normal">(không bắt buộc)</span>{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+  {% for error in field.errors %}<div class="invalid-feedback" role="alert"><span class="auth-alert-icon" aria-hidden="true">!</span>{{ error }}</div>{% endfor %}
+</div>
+{% endif %}

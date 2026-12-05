@@ -1,0 +1,22 @@
+/* Chỉ dùng token của Design System (static/tokens.css); giá trị sau dấu phẩy là dự phòng. */
+.auth-shell { display: grid; gap: 2rem; grid-template-columns: 1fr; align-items: stretch; padding-block: 3rem; }
+@media (min-width: 992px) { .auth-shell { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.auth-card { max-width: 30rem; width: 100%; }
+.auth-title { font-size: clamp(2rem, 4vw, 2.5rem); font-weight: 700; color: var(--color-ink, #111827); }
+.auth-muted { color: var(--color-muted, #64748B); }
+.auth-aside { background: var(--color-ink, #111827); color: #fff; border-radius: 16px; padding: 3rem 2.5rem; }
+.auth-aside .accent { color: #a7f3d0; }
+.auth-journey { background: #17503f; border-radius: 12px; padding: 1.5rem; margin-top: 2rem; }
+.auth-journey ol { list-style: none; margin: 0; padding: 0; }
+.auth-journey li { padding: .35rem 0; }
+.auth-journey li span { opacity: .8; margin-right: .75rem; }
+.role-tabs { display: flex; gap: .75rem; margin: 1.5rem 0; }
+.role-tabs a { flex: 1; text-align: center; padding: .7rem 1rem; min-height: 48px; border-radius: 8px;
+  border: 1px solid var(--color-border, #E2E8F0); background: #fff; color: var(--color-ink, #111827);
+  font-weight: 600; text-decoration: none; }
+.role-tabs a[aria-current="page"] { background: var(--color-primary, #047857); border-color: var(--color-primary, #047857); color: #fff; }
+.btn-primary-cta { background: var(--color-primary, #047857); border-color: var(--color-primary, #047857); color: #fff; min-height: 48px; font-weight: 600; }
+.btn-primary-cta:hover, .btn-primary-cta:focus-visible { background: #065f46; border-color: #065f46; color: #fff; }
+.auth-link { color: var(--color-primary, #047857); }
+.auth-field .invalid-feedback, .auth-field .form-text { display: block; }
+.auth-alert-icon { font-weight: 700; margin-right: .35rem; }

@@ -1,0 +1,80 @@
+{% extends "layouts/base.html" %}
+
+{% block body %}
+<div class="idn-shell">
+  <div class="idn-sidebar-backdrop" data-sidebar-backdrop></div>
+  <aside class="idn-sidebar" data-sidebar aria-label="Điều hướng doanh nghiệp">
+    <a class="idn-brand idn-brand--light px-2" href="/">internDN.</a>
+    <div class="idn-sidebar-role">Doanh nghiệp</div>
+
+    {% url 'companies:dashboard' as url_company_home %}
+    {% url 'companies:profile-edit' as url_company_profile %}
+    {% url 'companies:legal-document' as url_company_legal %}
+    {% url 'companies:contact-edit' as url_company_contact %}
+    {% url 'accounts:change-password' as url_change_pw %}
+
+    <ul class="idn-sidebar-nav">
+      {% if url_company_home %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{{ url_company_home }}">
+          <i data-lucide="layout-dashboard"></i><span>Tổng quan</span>
+        </a>
+      </li>
+      {% endif %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'profile-edit' %}is-active{% endif %}" href="{{ url_company_profile|default:'#' }}">
+          <i data-lucide="building-2"></i><span>Hồ sơ doanh nghiệp</span>
+        </a>
+      </li>
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'legal-document' %}is-active{% endif %}" href="{{ url_company_legal|default:'#' }}">
+          <i data-lucide="file-check-2"></i><span>Thông tin pháp lý</span>
+        </a>
+      </li>
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'contact-edit' %}is-active{% endif %}" href="{{ url_company_contact|default:'#' }}">
+          <i data-lucide="contact"></i><span>Người liên hệ</span>
+        </a>
+      </li>
+      {% if url_change_pw %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'change-password' %}is-active{% endif %}" href="{{ url_change_pw }}">
+          <i data-lucide="settings"></i><span>Đổi mật khẩu</span>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+
+    <div class="idn-sidebar-footer">
+      {% url 'accounts:logout' as url_logout %}
+      {% if url_logout %}
+      <form method="post" action="{{ url_logout }}">
+        {% csrf_token %}
+        <button type="submit" class="idn-btn idn-btn--ghost">
+          <i data-lucide="log-out"></i><span>Đăng xuất</span>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </aside>
+
+  <div class="idn-shell-main">
+    <header class="idn-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="idn-btn idn-btn--secondary idn-btn--sm idn-mobile-toggle" data-sidebar-toggle aria-label="Mở menu">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="idn-muted small">{% block breadcrumb %}Doanh nghiệp{% endblock %}</div>
+      </div>
+      <div class="d-flex align-items-center gap-3 small">
+        <span class="idn-muted">{{ request.user.email }}</span>
+      </div>
+    </header>
+
+    <main class="idn-shell-content">
+      {% include "components/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}{{ page_title }} — InternDN{% endblock %}
+{% block breadcrumb %}Admin / <a href="{% url 'catalogs:index' %}">Danh mục</a> / {{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div>
+    <h1 class="idn-page-title">{{ page_title }}</h1>
+  </div>
+  <a class="idn-btn idn-btn--secondary" href="{% url back_url_name %}">Quay lại</a>
+</div>
+
+<div class="idn-card" style="max-width: 640px;">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="idn-alert idn-alert--danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      {% include "components/form_field.html" with field=field %}
+    {% endfor %}
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="idn-btn idn-btn--primary">{{ submit_label }}</button>
+      <a class="idn-btn idn-btn--secondary" href="{% url back_url_name %}">Hủy</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

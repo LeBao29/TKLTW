@@ -1,0 +1,25 @@
+{% if page_obj and page_obj.has_other_pages %}
+<nav aria-label="Phân trang" class="mt-4">
+  <ul class="pagination justify-content-center mb-0 gap-1">
+    {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Trước</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Trước</span></li>
+    {% endif %}
+
+    <li class="page-item disabled">
+      <span class="page-link">Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    </li>
+
+    {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Sau</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Sau</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

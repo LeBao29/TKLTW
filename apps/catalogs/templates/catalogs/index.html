@@ -1,0 +1,59 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Quản lý danh mục — InternDN{% endblock %}
+{% block breadcrumb %}Admin / Danh mục dùng chung{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div>
+    <h1 class="idn-page-title">Danh mục dùng chung</h1>
+    <p class="idn-page-subtitle">Quản lý dữ liệu chuẩn hóa cho hồ sơ sinh viên, doanh nghiệp và tin học việc.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="idn-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="idn-muted small fw-semibold mb-1">MD088</div>
+        <h2 class="idn-card-title mb-2">Lĩnh vực & Vị trí học việc</h2>
+        <div class="display-6 fw-bold mb-3" style="color: var(--color-primary);">{{ counts.positions }}</div>
+      </div>
+      <a class="idn-btn idn-btn--secondary idn-btn--sm align-self-start" href="{% url 'catalogs:position-list' %}">Quản lý vị trí</a>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="idn-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="idn-muted small fw-semibold mb-1">MD089</div>
+        <h2 class="idn-card-title mb-2">Kỹ năng chuyên môn</h2>
+        <div class="display-6 fw-bold mb-3" style="color: var(--color-primary);">{{ counts.skills }}</div>
+      </div>
+      <a class="idn-btn idn-btn--secondary idn-btn--sm align-self-start" href="{% url 'catalogs:skill-list' %}">Quản lý kỹ năng</a>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="idn-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="idn-muted small fw-semibold mb-1">MD090</div>
+        <h2 class="idn-card-title mb-2">Trường đại học / cao đẳng</h2>
+        <div class="display-6 fw-bold mb-3" style="color: var(--color-primary);">{{ counts.schools }}</div>
+      </div>
+      <a class="idn-btn idn-btn--secondary idn-btn--sm align-self-start" href="{% url 'catalogs:school-list' %}">Quản lý trường học</a>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="idn-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="idn-muted small fw-semibold mb-1">MD090</div>
+        <h2 class="idn-card-title mb-2">Ngành đào tạo</h2>
+        <div class="display-6 fw-bold mb-3" style="color: var(--color-primary);">{{ counts.majors }}</div>
+      </div>
+      <a class="idn-btn idn-btn--secondary idn-btn--sm align-self-start" href="{% url 'catalogs:major-list' %}">Quản lý ngành học</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

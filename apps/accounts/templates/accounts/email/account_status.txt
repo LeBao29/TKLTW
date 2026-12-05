@@ -1,0 +1,9 @@
+Xin chào,
+
+{% if action == "lock" %}Tài khoản InternDN của bạn đã bị khóa bởi quản trị viên.{% else %}Tài khoản InternDN của bạn đã được mở khóa. Bạn có thể đăng nhập trở lại.{% endif %}
+
+Lý do: {{ reason }}
+
+Nếu cần hỗ trợ, hãy phản hồi email này hoặc liên hệ quản trị viên InternDN.
+
+InternDN
