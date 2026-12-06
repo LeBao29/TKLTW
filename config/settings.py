@@ -30,6 +30,7 @@ ALLOWED_HOSTS = []
 
 # Application definition
 
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -37,6 +38,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+
+    # App tài khoản và xác thực của Minh Hiếu
+    "apps.accounts.apps.AccountsConfig",
 
     # App nghiệp vụ của Gia Bảo
     "apps.catalogs.apps.CatalogsConfig",
@@ -46,7 +50,12 @@ INSTALLED_APPS = [
     # App nghiệp vụ của Minh Huy
     "apps.opportunities.apps.OpportunitiesConfig",
     "apps.search.apps.SearchConfig",
+
+    # App kiểm duyệt và dashboard của Minh Hiếu
+    "apps.moderation.apps.ModerationConfig",
+    "apps.dashboard.apps.DashboardConfig",
 ]
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -59,6 +68,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'config.urls'
+AUTH_USER_MODEL = "accounts.User"
 
 TEMPLATES = [
     {
