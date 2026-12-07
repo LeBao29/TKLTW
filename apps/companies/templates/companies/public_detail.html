@@ -10,7 +10,7 @@
 <div class="idn-card mb-4">
   <div class="d-flex flex-wrap align-items-center gap-4">
     {% if company.logo %}
-      <img src="{{ company.logo.url }}" alt="Logo {{ company.name }}" class="idn-logo">
+      <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="idn-logo">
     {% else %}
       <div class="idn-logo">{{ company.name|slice:":1"|upper }}</div>
     {% endif %}
