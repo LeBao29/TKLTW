@@ -54,8 +54,14 @@ INSTALLED_APPS = [
     # App kiểm duyệt và dashboard của Minh Hiếu
     "apps.moderation.apps.ModerationConfig",
     "apps.dashboard.apps.DashboardConfig",
-]
 
+    # App ứng tuyển và theo dõi học việc của Thu An
+    "apps.applications.apps.ApplicationsConfig",
+    "apps.notifications.apps.NotificationsConfig",
+    "apps.messaging.apps.MessagingConfig",
+    "apps.interviews.apps.InterviewsConfig",
+    "apps.progress.apps.ProgressConfig",
+]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
