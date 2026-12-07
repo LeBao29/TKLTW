@@ -6,6 +6,7 @@ from django.db import transaction
 from apps.accounts.models import UserStatus
 
 from .models import CompanyProfile, CompanyStatus, LegalDocument
+from apps.students.validators import validate_evidence_file
 
 TAX_CODE_RE = re.compile(r"^\d{10}(-\d{3})?$")
 
@@ -44,6 +45,8 @@ def submit_legal_document(
     file_obj,
 ) -> LegalDocument:
     """Cập nhật MST và nộp hồ sơ pháp lý mới; đưa trạng thái công ty về PENDING để Admin duyệt (MD016)."""
+    validate_evidence_file(file_obj)
+    company = CompanyProfile.objects.select_for_update().get(pk=company.pk)
     clean_tax = validate_tax_code_format(tax_code)
     if CompanyProfile.objects.filter(tax_code=clean_tax).exclude(pk=company.pk).exists():
         raise ValidationError("Mã số thuế này đã thuộc về doanh nghiệp khác.")
