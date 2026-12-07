@@ -4,3 +4,5 @@ sqlparse==0.6.1
 tzdata==2026.6
 psycopg[binary]>=3.2,<4
 python-dotenv>=1.0,<2
+Pillow>=12,<13
+openpyxl==3.1.5
