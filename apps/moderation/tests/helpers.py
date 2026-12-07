@@ -1,7 +1,7 @@
 import itertools
 import shutil
 import tempfile
-from datetime import time, timedelta
+from datetime import timedelta
 
 from django.apps import apps
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -62,7 +62,16 @@ class ModerationTestCase(AccountsTestCase):
         return user, company, doc
 
     def make_opportunity(self, company, title="Python Developer Intern", status="PUBLISHED", **extra):
-        return apps.get_model("opportunities", "Opportunity").objects.create(company=company, title=title, status=status, **extra)
+        today = timezone.localdate()
+        fields = dict(description="Phát triển backend với Python và Django.",
+                      location="Hải Châu, Đà Nẵng", mode="HYBRID", slots=2,
+                      hours_per_week=4, deadline=today + timedelta(days=30))
+        if "position" not in extra and "position_id" not in extra:
+            fields["position"], _ = apps.get_model("catalogs", "Position").objects.get_or_create(
+                name="Backend Developer", field="Phần mềm")
+        fields.update(extra)
+        return apps.get_model("opportunities", "Opportunity").objects.create(
+            company=company, title=title, status=status, **fields)
 
     def make_ready_opportunity(self, status="PENDING", title="Python Developer Intern", company_status="VERIFIED",
                                account_status=UserStatus.ACTIVE, requirement=True, schedule=True, **extra):
@@ -72,15 +81,18 @@ class ModerationTestCase(AccountsTestCase):
                                                 account_status=account_status)
         company.status = company_status
         company.save(update_fields=["status"])
-        fields = dict(description="Phát triển backend với Python và Django.", location="Hải Châu, Đà Nẵng", mode="Hybrid",
+        fields = dict(description="Phát triển backend với Python và Django.", location="Hải Châu, Đà Nẵng", mode="HYBRID",
                       deadline=timezone.localdate() + timedelta(days=30))
         fields.update(extra)
         opp = self.make_opportunity(company, title=title, status=status, **fields)
         if requirement:
-            apps.get_model("opportunities", "OpportunityRequirement").objects.create(opportunity=opp)
+            skill, _ = apps.get_model("catalogs", "Skill").objects.get_or_create(name="Python", category="Programming")
+            apps.get_model("opportunities", "OpportunityRequirement").objects.create(
+                opportunity=opp, skill=skill, min_level=2)
         if schedule:
             apps.get_model("schedules", "WorkSchedule").objects.create(
-                opportunity=opp, weekday=1, start_time=time(13), end_time=time(17))
+                opportunity=opp, weekday=1, start_time=780, end_time=1020,
+                valid_from=timezone.localdate(), valid_to=timezone.localdate() + timedelta(days=30))
         return opp
 
     def reload(self, obj):

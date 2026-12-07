@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.apps import apps
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -40,13 +41,10 @@ class OpportunityServiceTests(ModerationTestCase):
         cases = {
             "doanh nghiệp chưa xác thực": dict(company_status="PENDING"),
             "tài khoản bị khóa": dict(account_status=UserStatus.LOCKED),
-            "thiếu hạn đăng": dict(deadline=None),
             "hạn đăng đã qua": dict(deadline=timezone.localdate() - timedelta(days=1)),
             "thiếu yêu cầu": dict(requirement=False),
             "thiếu lịch": dict(schedule=False),
             "thiếu mô tả": dict(description="  "),
-            "thiếu địa điểm": dict(location=""),
-            "thiếu hình thức": dict(mode=""),
         }
         for label, kwargs in cases.items():
             opp = self.make_ready_opportunity(title=label, **kwargs)
@@ -58,9 +56,19 @@ class OpportunityServiceTests(ModerationTestCase):
         self.assertEqual(NOTIFICATIONS, [])  # lỗi thì không phát thông báo
 
     def test_incomplete_listing_can_still_be_rejected(self):
-        opp = self.make_ready_opportunity(deadline=None)
-        self.review(opp, "REJECTED", "Thiếu hạn đăng, vui lòng bổ sung")
+        # PD03: thiếu trường bắt buộc không thể tồn tại ở PENDING;
+        # thiếu lịch vẫn có thể bị từ chối bởi moderator.
+        opp = self.make_ready_opportunity(schedule=False)
+        self.review(opp, "REJECTED", "Thiếu lịch học việc, vui lòng bổ sung")
         self.assertEqual(self.reload(opp).status, "REJECTED")
+
+    def test_nondraft_missing_fields_rejected_by_database(self):
+        for fields in (dict(deadline=None), dict(location=""), dict(mode=None),
+                       dict(description=""), dict(slots=None), dict(hours_per_week=None)):
+            with self.subTest(fields=fields), self.assertRaises(IntegrityError), transaction.atomic():
+                self.make_ready_opportunity(**fields)
+        self.assertFalse(ModerationRecord.objects.exists())
+        self.assertEqual(NOTIFICATIONS, [])
 
     def test_reject_needs_reason_and_tells_company(self):
         opp = self.make_ready_opportunity()
@@ -201,7 +209,7 @@ class OpportunityServiceTests(ModerationTestCase):
                  for st in ("PUBLISHED", "PAUSED", "PENDING")
                  for cs in ("VERIFIED", "PENDING")
                  for ac in (UserStatus.ACTIVE, UserStatus.LOCKED)
-                 for dl in (timezone.localdate() + timedelta(days=3), timezone.localdate(), timezone.localdate() - timedelta(days=1), None)]
+                 for dl in (timezone.localdate() + timedelta(days=3), timezone.localdate(), timezone.localdate() - timedelta(days=1))]
         made = [self.make_ready_opportunity(**c) for c in cases]
         expected = {o.pk for o in made if svc.is_publicly_visible(self.reload(o))}
         self.assertEqual(set(svc.public_queryset().values_list("pk", flat=True)), expected)

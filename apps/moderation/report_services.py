@@ -31,7 +31,7 @@ def _text(value, *, label, minimum, maximum):
 
 def _lock(report_id):
     report = (
-        Report.objects.select_for_update().select_related("reporter", "target_user", "target_opportunity").filter(pk=report_id).first()
+        Report.objects.select_for_update(of=("self",)).select_related("reporter", "target_user", "target_opportunity").filter(pk=report_id).first()
     )
     if report is None:
         raise AdminActionError("Không tìm thấy báo cáo.", "not_found")
