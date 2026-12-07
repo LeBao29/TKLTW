@@ -6,13 +6,13 @@
 {% block content %}
 <div class="idn-page-header">
   <div>
-    <h1 class="idn-page-title">Hồ sơ của tôi</h1>
+    <h1 class="idn-page-title">Hồ sơ của tôi</h1><p class="idn-page-subtitle">Quản lý thông tin, năng lực và định hướng học việc.</p>
   </div>
   <a class="idn-btn idn-btn--primary" href="{% url 'students:profile-edit' %}">Chỉnh sửa hồ sơ</a>
 </div>
 
 {# Thông tin cá nhân (MD004, MD005) #}
-<div class="idn-card mb-4">
+<div class="idn-card mb-4 idn-profile-identity">
   <div class="d-flex flex-wrap align-items-center gap-4">
     {% if profile.avatar %}
       <img src="{% url 'student-avatar' profile.pk %}" alt="Ảnh đại diện {{ profile.full_name }}" class="idn-avatar">
@@ -37,7 +37,7 @@
 <div class="row g-4 mb-4">
   {# Kỹ năng chuyên môn (MD010, MD011) #}
   <div class="col-lg-7">
-    <div class="idn-card h-100">
+    <div class="idn-card h-100 idn-profile-section">
       <div class="idn-card-header">
         <h2 class="idn-card-title">Kỹ năng chuyên môn</h2>
         <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:skill-create' %}">+ Thêm kỹ năng</a>
@@ -60,7 +60,7 @@
                   </form>
                 </div>
               </div>
-              <div class="idn-progress">
+              <div class="idn-progress" role="progressbar" aria-label="{{ item.skill.name }}" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{ item.level }}">
                 <div class="idn-progress-bar" style="width: {% widthratio item.level 5 100 %}%;"></div>
               </div>
               {% if item.evidence %}
@@ -78,10 +78,11 @@
 
   {# CV và nguyện vọng (MD012-014 + StudentCV) #}
   <div class="col-lg-5">
-    <div class="idn-card h-100 d-flex flex-column gap-4">
+    <div class="idn-card h-100 d-flex flex-column gap-4 idn-profile-section">
+      <h2 class="idn-card-title">CV và nguyện vọng</h2>
       <div>
         <div class="idn-card-header">
-          <h2 class="idn-card-title">CV của tôi</h2>
+          <h3 class="h6 mb-0">CV của tôi</h3>
           <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:cv-upload' %}">Cập nhật CV</a>
         </div>
         {% if cvs %}
@@ -117,7 +118,7 @@
 
       <div>
         <div class="idn-card-header">
-          <h2 class="idn-card-title">Nguyện vọng học việc</h2>
+          <h3 class="h6 mb-0">Nguyện vọng học việc</h3>
           <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:preference-create' %}">+ Thêm</a>
         </div>
         {% if preferences %}
@@ -144,7 +145,7 @@
 </div>
 
 {# Bằng cấp và chứng chỉ (MD007-009) #}
-<div class="idn-card">
+<div class="idn-card idn-profile-section">
   <div class="idn-card-header">
     <h2 class="idn-card-title">Bằng cấp và chứng chỉ</h2>
     <a class="idn-btn idn-btn--primary idn-btn--sm" href="{% url 'students:certificate-create' %}">+ Thêm chứng chỉ</a>
