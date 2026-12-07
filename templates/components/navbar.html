@@ -20,8 +20,18 @@
 
     <div class="d-flex flex-wrap align-items-center gap-2">
       {% if user.is_authenticated %}
-        {% if url_home %}
-        <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ url_home }}">Không gian của tôi</a>
+        {% if user.role == 'STUDENT' %}
+          {% url 'students:dashboard' as dashboard_url %}
+          {% url 'students:profile' as profile_url %}
+          {% if dashboard_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ dashboard_url }}">Dashboard sinh viên</a>{% endif %}
+          {% if profile_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ profile_url }}">Hồ sơ cá nhân</a>{% endif %}
+        {% elif user.role == 'EMPLOYER' %}
+          {% url 'companies:dashboard' as dashboard_url %}
+          {% url 'companies:profile-edit' as profile_url %}
+          {% if dashboard_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ dashboard_url }}">Dashboard doanh nghiệp</a>{% endif %}
+          {% if profile_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ profile_url }}">Hồ sơ doanh nghiệp</a>{% endif %}
+        {% elif url_home %}
+          <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ url_home }}">Không gian của tôi</a>
         {% endif %}
         {% if url_logout %}
         <form method="post" action="{{ url_logout }}" class="m-0">
