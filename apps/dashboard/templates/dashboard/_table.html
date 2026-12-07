@@ -1,0 +1,13 @@
+<div class="table-responsive mb-4">
+<table class="table align-middle stat-table">
+  <caption>{{ table.title }}</caption>
+  <thead><tr>{% for h in table.headers %}<th scope="col">{{ h }}</th>{% endfor %}{% if table.bar_column is not None %}<th scope="col"><span class="visually-hidden">Tỷ lệ</span></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for row, bar in table.display_rows %}
+    <tr>{% for cell in row %}<{% if forloop.first %}th scope="row"{% else %}td{% endif %}>{{ cell }}</{% if forloop.first %}th{% else %}td{% endif %}>{% endfor %}
+      {% if table.bar_column is not None %}<td style="width:20%" aria-hidden="true"><div class="stat-bar" style="width:{{ bar|default:0 }}%"></div></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="{{ table.headers|length }}" class="text-muted">Không có dữ liệu.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if table.note %}<p class="dash-caption">{{ table.note }}</p>{% endif %}
+</div>

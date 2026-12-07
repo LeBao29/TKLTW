@@ -1,0 +1,17 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ object.name }} · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<p><a class="auth-link" href="{% url 'moderation:certificate-list' %}">← Danh sách chờ xác minh</a></p>
+<h1 class="h3 fw-bold">{{ object.name }}</h1>
+<dl class="row">
+  <dt class="col-sm-3">Sinh viên</dt><dd class="col-sm-9">{{ object.student.full_name }}</dd>
+  <dt class="col-sm-3">Đơn vị cấp</dt><dd class="col-sm-9">{{ object.issuer }}</dd>
+  <dt class="col-sm-3">Ngày cấp</dt><dd class="col-sm-9">{{ object.issue_date|date:"d/m/Y"|default:"—" }}</dd>
+  <dt class="col-sm-3">Số hiệu</dt><dd class="col-sm-9">{{ object.serial|default:"—" }}</dd>
+  <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ object.status }}</dd>
+  <dt class="col-sm-3">Minh chứng</dt><dd class="col-sm-9">{% if object.evidence %}<a class="auth-link" target="_blank" rel="noopener" href="{% url 'moderation:certificate-evidence' object.pk %}">Mở tệp minh chứng</a>{% else %}<span class="text-danger">Chưa có tệp minh chứng</span>{% endif %}</dd>
+  {% if object.reviewed_at %}<dt class="col-sm-3">Đã xử lý</dt><dd class="col-sm-9">{{ object.reviewed_by.email }} · {{ object.reviewed_at|date:"d/m/Y H:i" }}{% if object.review_note %}<br>{{ object.review_note }}{% endif %}</dd>{% endif %}
+</dl>
+{% include "moderation/_decision_form.html" %}
+{% endblock %}
