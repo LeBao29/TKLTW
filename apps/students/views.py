@@ -1,0 +1,323 @@
+"""Views hồ sơ sinh viên (MD004-005, MD007-014 + CV riêng tư) với kiểm tra quyền sở hữu phía server."""
+import os
+
+from django.contrib import messages
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
+from django.views import View
+from django.views.generic import CreateView, FormView, TemplateView, UpdateView
+
+from apps.accounts.models import UserRole
+from apps.accounts.permissions import RoleRequiredMixin
+
+from .forms import (
+    CertificateForm,
+    PreferenceForm,
+    StudentCVForm,
+    StudentProfileForm,
+    StudentSkillForm,
+)
+from .models import Certificate, Preference, StudentCV, StudentSkill
+from .services import (
+    get_or_create_student_profile,
+    save_certificate,
+    set_current_cv,
+    upload_student_cv,
+)
+
+
+class StudentOnlyMixin(RoleRequiredMixin):
+    allowed_roles = (UserRole.STUDENT,)
+
+    def get_student_profile(self):
+        return get_or_create_student_profile(self.request.user)
+
+
+class StudentDashboardView(StudentOnlyMixin, TemplateView):
+    template_name = "students/dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        profile = self.get_student_profile()
+        ctx["profile"] = profile
+        ctx["skills_count"] = profile.studentskill_set.count()
+        ctx["certificates_count"] = profile.certificate_set.count()
+        ctx["preferences_count"] = profile.preference_set.count()
+        ctx["current_cv"] = profile.studentcv_set.filter(is_current=True).first()
+        return ctx
+
+
+class StudentProfileView(StudentOnlyMixin, TemplateView):
+    template_name = "students/profile.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        profile = self.get_student_profile()
+        ctx["profile"] = profile
+        ctx["skills"] = profile.studentskill_set.select_related("skill").all()
+        ctx["certificates"] = profile.certificate_set.all()
+        ctx["preferences"] = profile.preference_set.select_related("position").all()
+        ctx["cvs"] = profile.studentcv_set.all()
+        ctx["current_cv"] = profile.studentcv_set.filter(is_current=True).first()
+        return ctx
+
+
+class StudentProfileUpdateView(StudentOnlyMixin, UpdateView):
+    form_class = StudentProfileForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def get_object(self, queryset=None):
+        return self.get_student_profile()
+
+    def form_valid(self, form):
+        resp = super().form_valid(form)
+        messages.success(self.request, "Đã cập nhật thông tin cá nhân và ảnh đại diện.")
+        return resp
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Chỉnh sửa hồ sơ cá nhân"
+        ctx["page_subtitle"] = "Cập nhật thông tin sinh viên, ngành học và ảnh đại diện (MD004, MD005)."
+        ctx["submit_label"] = "Lưu hồ sơ"
+        ctx["is_multipart"] = True
+        return ctx
+
+
+# --- Quản lý CV riêng tư ---
+class StudentCVUploadView(StudentOnlyMixin, FormView):
+    form_class = StudentCVForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def form_valid(self, form):
+        upload_student_cv(
+            student=self.get_student_profile(),
+            title=form.cleaned_data["title"],
+            file_obj=form.cleaned_data["file"],
+        )
+        messages.success(self.request, "Đã tải lên CV mới và đặt làm CV hiện hành.")
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Tải lên CV (PDF)"
+        ctx["page_subtitle"] = "Tệp CV được lưu riêng tư, định dạng PDF tối đa 5 MB."
+        ctx["submit_label"] = "Tải lên CV"
+        ctx["is_multipart"] = True
+        return ctx
+
+
+class StudentCVSetCurrentView(StudentOnlyMixin, View):
+    def post(self, request, pk):
+        student = self.get_student_profile()
+        cv = get_object_or_404(StudentCV, pk=pk, student=student)
+        set_current_cv(student, cv)
+        messages.success(request, f"Đã đặt \"{cv.title}\" làm CV hiện hành.")
+        return redirect("students:profile")
+
+
+class StudentCVDownloadView(StudentOnlyMixin, View):
+    def get(self, request, pk):
+        student = self.get_student_profile()
+        cv = get_object_or_404(StudentCV, pk=pk, student=student)
+        if not cv.file or not cv.file.storage.exists(cv.file.name):
+            raise Http404("Tệp CV không tồn tại.")
+        return FileResponse(
+            cv.file.open("rb"),
+            as_attachment=True,
+            filename=os.path.basename(cv.file.name),
+        )
+
+
+class StudentCVDeleteView(StudentOnlyMixin, View):
+    def post(self, request, pk):
+        student = self.get_student_profile()
+        cv = get_object_or_404(StudentCV, pk=pk, student=student)
+        cv.delete()
+        messages.success(request, "Đã xóa bản CV.")
+        return redirect("students:profile")
+
+
+# --- MD007, MD008, MD009: Bằng cấp / Chứng chỉ ---
+class CertificateCreateView(StudentOnlyMixin, CreateView):
+    model = Certificate
+    form_class = CertificateForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def form_valid(self, form):
+        cert = form.save(commit=False)
+        cert.student = self.get_student_profile()
+        save_certificate(cert, is_update=False)
+        messages.success(self.request, "Đã thêm bằng cấp/chứng chỉ (đang chờ xác minh).")
+        return redirect(self.success_url)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Thêm bằng cấp / chứng chỉ"
+        ctx["page_subtitle"] = "Tải lên tệp minh chứng PDF/JPG/PNG tối đa 10 MB (MD007, MD009)."
+        ctx["submit_label"] = "Thêm chứng chỉ"
+        ctx["is_multipart"] = True
+        return ctx
+
+
+class CertificateUpdateView(StudentOnlyMixin, UpdateView):
+    model = Certificate
+    form_class = CertificateForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def get_queryset(self):
+        return Certificate.objects.filter(student=self.get_student_profile())
+
+    def form_valid(self, form):
+        cert = form.save(commit=False)
+        save_certificate(cert, is_update=True)
+        messages.success(self.request, "Đã cập nhật chứng chỉ và gửi lại trạng thái chờ xác minh.")
+        return redirect(self.success_url)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Cập nhật bằng cấp / chứng chỉ"
+        ctx["page_subtitle"] = "Chỉnh sửa thông tin hoặc cập nhật tệp minh chứng (MD008, MD009)."
+        ctx["submit_label"] = "Lưu thay đổi"
+        ctx["is_multipart"] = True
+        return ctx
+
+
+class CertificateDeleteView(StudentOnlyMixin, View):
+    def post(self, request, pk):
+        cert = get_object_or_404(Certificate, pk=pk, student=self.get_student_profile())
+        cert.delete()
+        messages.success(request, "Đã xóa bằng cấp/chứng chỉ.")
+        return redirect("students:profile")
+
+
+class CertificateEvidenceDownloadView(StudentOnlyMixin, View):
+    def get(self, request, pk):
+        cert = get_object_or_404(Certificate, pk=pk, student=self.get_student_profile())
+        if not cert.evidence or not cert.evidence.storage.exists(cert.evidence.name):
+            raise Http404("Tệp minh chứng không tồn tại.")
+        return FileResponse(
+            cert.evidence.open("rb"),
+            as_attachment=True,
+            filename=os.path.basename(cert.evidence.name),
+        )
+
+
+# --- MD010, MD011: Kỹ năng ---
+class StudentSkillCreateView(StudentOnlyMixin, CreateView):
+    model = StudentSkill
+    form_class = StudentSkillForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["student"] = self.get_student_profile()
+        return kwargs
+
+    def form_valid(self, form):
+        obj = form.save(commit=False)
+        obj.student = self.get_student_profile()
+        obj.save()
+        messages.success(self.request, "Đã thêm kỹ năng vào hồ sơ.")
+        return redirect(self.success_url)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Thêm kỹ năng chuyên môn"
+        ctx["page_subtitle"] = "Chọn kỹ năng từ danh mục và tự đánh giá mức độ thành thạo 1–5 (MD010, MD011)."
+        ctx["submit_label"] = "Thêm kỹ năng"
+        ctx["is_multipart"] = True
+        return ctx
+
+
+class StudentSkillUpdateView(StudentOnlyMixin, UpdateView):
+    model = StudentSkill
+    form_class = StudentSkillForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def get_queryset(self):
+        return StudentSkill.objects.filter(student=self.get_student_profile())
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["student"] = self.get_student_profile()
+        return kwargs
+
+    def form_valid(self, form):
+        resp = super().form_valid(form)
+        messages.success(self.request, "Đã cập nhật kỹ năng.")
+        return resp
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Cập nhật kỹ năng chuyên môn"
+        ctx["page_subtitle"] = "Điều chỉnh mức độ thành thạo hoặc minh chứng (MD010, MD011)."
+        ctx["is_multipart"] = True
+        ctx["submit_label"] = "Lưu thay đổi"
+        return ctx
+
+
+class StudentSkillDeleteView(StudentOnlyMixin, View):
+    def post(self, request, pk):
+        skill = get_object_or_404(StudentSkill, pk=pk, student=self.get_student_profile())
+        skill.delete()
+        messages.success(request, "Đã xóa kỹ năng khỏi hồ sơ.")
+        return redirect("students:profile")
+
+
+# --- MD012, MD013, MD014: Nguyện vọng ---
+class PreferenceCreateView(StudentOnlyMixin, CreateView):
+    model = Preference
+    form_class = PreferenceForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def form_valid(self, form):
+        pref = form.save(commit=False)
+        pref.student = self.get_student_profile()
+        pref.save()
+        messages.success(self.request, "Đã thêm nguyện vọng học việc.")
+        return redirect(self.success_url)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Thêm nguyện vọng học việc"
+        ctx["page_subtitle"] = "Chọn vị trí, hình thức và địa điểm mong muốn (MD012, MD013)."
+        ctx["submit_label"] = "Thêm nguyện vọng"
+        return ctx
+
+
+class PreferenceUpdateView(StudentOnlyMixin, UpdateView):
+    model = Preference
+    form_class = PreferenceForm
+    template_name = "students/form.html"
+    success_url = reverse_lazy("students:profile")
+
+    def get_queryset(self):
+        return Preference.objects.filter(student=self.get_student_profile())
+
+    def form_valid(self, form):
+        resp = super().form_valid(form)
+        messages.success(self.request, "Đã cập nhật nguyện vọng học việc.")
+        return resp
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page_title"] = "Cập nhật nguyện vọng học việc"
+        ctx["page_subtitle"] = "Chỉnh sửa tiêu chí nguyện vọng của bạn (MD014)."
+        ctx["submit_label"] = "Lưu thay đổi"
+        return ctx
+
+
+class PreferenceDeleteView(StudentOnlyMixin, View):
+    def post(self, request, pk):
+        pref = get_object_or_404(Preference, pk=pk, student=self.get_student_profile())
+        pref.delete()
+        messages.success(request, "Đã xóa nguyện vọng học việc.")
+        return redirect("students:profile")

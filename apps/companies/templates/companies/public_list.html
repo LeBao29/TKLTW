@@ -1,0 +1,54 @@
+{% extends "layouts/public.html" %}
+
+{% block title %}Doanh nghiệp tiếp nhận học việc — InternDN{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div>
+    <h1 class="idn-page-title">Doanh nghiệp tại Đà Nẵng</h1>
+    <p class="idn-page-subtitle">Danh sách các doanh nghiệp CNTT đã được xác minh trên InternDN.</p>
+  </div>
+</div>
+
+<div class="idn-card mb-4">
+  <form method="get" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo tên doanh nghiệp, lĩnh vực hoặc địa chỉ..." class="form-control" style="max-width: 420px;">
+    <button type="submit" class="idn-btn idn-btn--primary idn-btn--sm">Tìm kiếm</button>
+    {% if q %}
+      <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'companies:public-list' %}">Xóa lọc</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if companies %}
+  <div class="row g-4">
+    {% for company in companies %}
+      <div class="col-md-6 col-lg-4">
+        <div class="idn-card h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex align-items-center gap-3 mb-3">
+              {% if company.logo %}
+                <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="idn-logo">
+              {% else %}
+                <div class="idn-logo">{{ company.name|slice:":1"|upper }}</div>
+              {% endif %}
+              <div>
+                <h2 class="idn-card-title mb-1">{{ company.name }}</h2>
+                {% include "components/status_badge.html" with status=company.status label="Đã xác minh" %}
+              </div>
+            </div>
+            <div class="idn-muted small mb-2">{{ company.field }} · {{ company.address }}</div>
+            {% if company.description %}
+              <p class="small mb-3">{{ company.description|truncatewords:24 }}</p>
+            {% endif %}
+          </div>
+          <a class="fw-semibold small" href="{% url 'companies:public-detail' company.pk %}">Xem thông tin doanh nghiệp →</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with title="Chưa có doanh nghiệp phù hợp" description="Hiện chưa có doanh nghiệp đã xác minh nào khớp từ khóa tìm kiếm của bạn." %}
+{% endif %}
+{% endblock %}

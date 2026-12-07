@@ -1,0 +1,57 @@
+{% extends "layouts/public.html" %}
+
+{% block title %}{{ company.name }} — InternDN{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a class="small idn-muted" href="{% url 'companies:public-list' %}">← Quay lại danh sách doanh nghiệp</a>
+</div>
+
+<div class="idn-card mb-4">
+  <div class="d-flex flex-wrap align-items-center gap-4">
+    {% if company.logo %}
+      <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="idn-logo">
+    {% else %}
+      <div class="idn-logo">{{ company.name|slice:":1"|upper }}</div>
+    {% endif %}
+    <div class="flex-grow-1">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <h1 class="idn-page-title mb-0">{{ company.name }}</h1>
+        {% include "components/status_badge.html" with status=company.status label=company.get_status_display %}
+      </div>
+      <div class="idn-muted">{{ company.field }} · {{ company.address }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="idn-card h-100">
+      <h2 class="idn-card-title mb-3">Giới thiệu doanh nghiệp</h2>
+      {% if company.description %}
+        <p class="mb-0" style="white-space: pre-line;">{{ company.description }}</p>
+      {% else %}
+        <p class="idn-muted mb-0">Doanh nghiệp chưa cập nhật mô tả chi tiết.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="idn-card h-100">
+      <h2 class="idn-card-title mb-3">Thông tin liên hệ</h2>
+      <dl class="mb-0 small">
+        <dt class="idn-muted">Người phụ trách</dt>
+        <dd class="mb-2 fw-semibold">{{ company.contact_name }}{% if company.contact_title %} ({{ company.contact_title }}){% endif %}</dd>
+        <dt class="idn-muted">Email</dt>
+        <dd class="mb-2">{{ company.contact_email }}</dd>
+        {% if company.contact_phone %}
+          <dt class="idn-muted">Điện thoại</dt>
+          <dd class="mb-2">{{ company.contact_phone }}</dd>
+        {% endif %}
+        <dt class="idn-muted">Địa chỉ</dt>
+        <dd class="mb-0">{{ company.address }}</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

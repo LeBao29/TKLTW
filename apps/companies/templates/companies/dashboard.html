@@ -1,0 +1,59 @@
+{% extends "layouts/employer.html" %}
+
+{% block title %}Tổng quan doanh nghiệp — InternDN{% endblock %}
+{% block breadcrumb %}Doanh nghiệp / Tổng quan{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div class="d-flex align-items-center gap-3">
+    {% if company.logo %}
+      <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="idn-logo">
+    {% else %}
+      <div class="idn-logo">{{ company.name|slice:":1"|upper }}</div>
+    {% endif %}
+    <div>
+      <h1 class="idn-page-title mb-1">{{ company.name }}</h1>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {% include "components/status_badge.html" with status=company.status label=company.get_status_display %}
+        <span class="idn-muted small">MST: {{ company.tax_code }} · {{ company.field }}</span>
+      </div>
+    </div>
+  </div>
+  <a class="idn-btn idn-btn--secondary" href="{% url 'companies:public-detail' company.pk %}">Xem trang công khai</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="idn-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="idn-muted small fw-semibold mb-1">MD016</div>
+        <h2 class="idn-card-title mb-2">Hồ sơ pháp lý</h2>
+        <p class="idn-muted small">Đã nộp {{ legal_count }} bản giấy phép kinh doanh. Trạng thái hiện tại: <strong>{{ company.get_status_display }}</strong>.</p>
+      </div>
+      <a class="idn-btn idn-btn--primary idn-btn--sm align-self-start" href="{% url 'companies:legal-document' %}">Cập nhật pháp lý</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="idn-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="idn-muted small fw-semibold mb-1">MD017</div>
+        <h2 class="idn-card-title mb-2">Thông tin doanh nghiệp</h2>
+        <p class="idn-muted small">{{ company.address }}</p>
+      </div>
+      <a class="idn-btn idn-btn--secondary idn-btn--sm align-self-start" href="{% url 'companies:profile-edit' %}">Chỉnh sửa hồ sơ</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="idn-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="idn-muted small fw-semibold mb-1">MD018</div>
+        <h2 class="idn-card-title mb-2">Người liên hệ</h2>
+        <p class="idn-muted small mb-0">{{ company.contact_name }}{% if company.contact_title %} — {{ company.contact_title }}{% endif %}<br>{{ company.contact_email }}</p>
+      </div>
+      <a class="idn-btn idn-btn--secondary idn-btn--sm align-self-start mt-3" href="{% url 'companies:contact-edit' %}">Cập nhật liên hệ</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

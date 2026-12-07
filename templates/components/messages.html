@@ -1,0 +1,9 @@
+{% if messages %}
+<div class="mb-3" role="status" aria-live="polite">
+  {% for message in messages %}
+    <div class="idn-alert idn-alert--{{ message.level_tag|default:'info' }}">
+      <span>{{ message }}</span>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
