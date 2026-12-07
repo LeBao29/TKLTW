@@ -123,9 +123,13 @@
 
         .header-actions {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 12px;
         }
+
+        .header-actions form { margin: 0; }
+        .header-actions .button { white-space: nowrap; }
 
         .login-link {
             font-size: 14px;
@@ -847,7 +851,8 @@
 
         <nav class="main-nav" aria-label="Điều hướng chính">
             <a class="active" href="/opportunities/">Cơ hội học việc</a>
-            <a href="#companies">Doanh nghiệp</a>
+            {% url 'companies:public-list' as companies_url %}
+            <a href="{{ companies_url|default:'#companies' }}">Doanh nghiệp</a>
             <a href="#about">Giới thiệu</a>
         </nav>
 
@@ -857,7 +862,24 @@
             {% url 'accounts:register-employer' as employer_register_url %}
             {% url 'accounts:logout' as account_logout_url %}
             {% if user.is_authenticated %}
-                <span class="login-link">{{ user.email }}</span>
+                {% if user.role == 'STUDENT' %}
+                    {% url 'students:dashboard' as dashboard_url %}
+                    {% url 'students:profile' as profile_url %}
+                {% elif user.role == 'EMPLOYER' %}
+                    {% url 'companies:dashboard' as dashboard_url %}
+                    {% url 'companies:profile-edit' as profile_url %}
+                {% elif user.role == 'ADMIN' %}
+                    {% url 'accounts:home' as dashboard_url %}
+                {% endif %}
+                {% if dashboard_url %}
+                    <a class="button button-outline" href="{{ dashboard_url }}">Dashboard</a>
+                {% endif %}
+                {% if profile_url %}
+                    <a class="button button-primary" href="{{ profile_url }}">Hồ sơ của tôi</a>
+                {% endif %}
+                {% if not dashboard_url and not profile_url %}
+                    <span class="login-link">{{ user.email }}</span>
+                {% endif %}
                 {% if account_logout_url %}
                     <form method="post" action="{{ account_logout_url }}">
                         {% csrf_token %}
