@@ -8,7 +8,14 @@
     </div>
   {% else %}
     <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="auth-muted fw-normal">(không bắt buộc)</span>{% endif %}</label>
-    {{ field }}
+    {% if field.field.widget.input_type == "password" %}
+      <div class="input-group" data-password-field>
+        {{ field }}
+        <button type="button" class="btn btn-outline-secondary" data-password-toggle aria-controls="{{ field.id_for_label }}" aria-label="Hiện mật khẩu" hidden>Hiện</button>
+      </div>
+    {% else %}
+      {{ field }}
+    {% endif %}
   {% endif %}
   {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
   {% for error in field.errors %}<div class="invalid-feedback" role="alert"><span class="auth-alert-icon" aria-hidden="true">!</span>{{ error }}</div>{% endfor %}

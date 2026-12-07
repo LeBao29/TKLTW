@@ -25,6 +25,18 @@
       if (window.lucide) {
         window.lucide.createIcons();
       }
+      document.querySelectorAll("[data-password-field]").forEach(function (group) {
+        var input = group.querySelector('input[type="password"]');
+        var button = group.querySelector("[data-password-toggle]");
+        if (!input || !button) return;
+        button.hidden = false;
+        button.addEventListener("click", function () {
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          button.textContent = show ? "Ẩn" : "Hiện";
+          button.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+        });
+      });
       var toggle = document.querySelector("[data-sidebar-toggle]");
       var sidebar = document.querySelector("[data-sidebar]");
       var backdrop = document.querySelector("[data-sidebar-backdrop]");
