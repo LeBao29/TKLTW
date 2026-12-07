@@ -45,10 +45,12 @@ def set_current_cv(student: StudentProfile, cv: StudentCV) -> StudentCV:
 @transaction.atomic
 def save_certificate(certificate: Certificate, is_update: bool = False) -> Certificate:
     """Khi sinh viên sửa/nộp lại chứng chỉ, đưa trạng thái về PENDING để Admin duyệt lại."""
-    if is_update and certificate.status != ReviewStatus.PENDING:
+    if is_update:
+        Certificate.objects.select_for_update().get(pk=certificate.pk, student=certificate.student)
         certificate.status = ReviewStatus.PENDING
         certificate.reviewed_by = None
         certificate.reviewed_at = None
         certificate.review_note = ""
+    certificate.full_clean()
     certificate.save()
     return certificate
