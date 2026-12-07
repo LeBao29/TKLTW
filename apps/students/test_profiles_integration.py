@@ -168,3 +168,13 @@ class StudentsAppTest(TestCase):
         )
         self.assertRedirects(resp_pref, reverse("students:profile"))
         self.assertEqual(Preference.objects.count(), 1)
+
+    def test_roadmap_dashboard_profile_checklist_and_empty_matching(self):
+        StudentProfile.objects.create(user=self.student1, full_name="SV 1", major=self.major, year=3)
+        self.client.force_login(self.student1)
+        response = self.client.get(reverse("students:dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["profile_completed"], 1)
+        self.assertEqual(response.context["applications_count"], 0)
+        self.assertContains(response, "Chưa có kết quả Matching")
+        self.assertContains(response, "20%")
