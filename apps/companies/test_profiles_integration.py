@@ -184,3 +184,26 @@ class CompaniesAppTest(TestCase):
         resp_detail = self.client.get(reverse("companies:public-detail", args=[verified_co.pk]))
         self.assertEqual(resp_detail.status_code, 200)
         self.assertNotContains(resp_detail, "0409998882")
+
+    def test_roadmap_public_jobs_and_dashboard_are_company_scoped(self):
+        from apps.catalogs.models import Position
+        from apps.opportunities.models import Opportunity
+        from django.utils import timezone
+        def company(user, name, code):
+            return CompanyProfile.objects.create(user=user, name=name, tax_code=code, field="Web", address="Đà Nẵng", contact_name="HR", contact_email=user.email, status=ReviewStatus.VERIFIED)
+        first = company(self.emp1, "First company", "0401112223")
+        second = company(self.emp2, "Second company", "0401112224")
+        position = Position.objects.create(name="Developer", field="Web")
+        def job(owner, title, status):
+            return Opportunity.objects.create(company=owner, position=position, title=title, status=status, description="Development", location="Đà Nẵng", mode="HYBRID", slots=1, hours_per_week=20, deadline=timezone.localdate())
+        job(first, "Visible first job", "PUBLISHED")
+        job(first, "Private first draft", "DRAFT")
+        job(second, "Visible second job", "PUBLISHED")
+        response = self.client.get(reverse("companies:public-detail", args=[first.pk]))
+        self.assertContains(response, "Visible first job")
+        self.assertNotContains(response, "Private first draft")
+        self.assertNotContains(response, "Visible second job")
+        self.client.force_login(self.emp1)
+        response = self.client.get(reverse("companies:dashboard"))
+        self.assertEqual(response.context["published_count"], 1)
+        self.assertEqual(response.context["applications_count"], 0)
