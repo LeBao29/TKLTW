@@ -23,10 +23,10 @@ def create_company_profile_on_register(sender, user, role, profile, **kwargs):
     company = CompanyProfile(
         user=user,
         **{
-            "name": (profile.get("company_name") or "").strip() or user.email.split("@")[0],
+            "name": (profile.get("company_name") or "").strip() ,
             "tax_code": tax_code,
-            "field": (profile.get("field") or "").strip() or "Công nghệ thông tin",
-            "address": (profile.get("address") or "").strip() or "Đà Nẵng",
+            "field": (profile.get("field") or "").strip() ,
+            "address": (profile.get("address") or "").strip() ,
             "contact_name": (profile.get("contact_name") or "").strip() or user.email.split("@")[0],
             "contact_title": (profile.get("contact_title") or "").strip(),
             "contact_email": (profile.get("contact_email") or user.email).strip().lower(),
