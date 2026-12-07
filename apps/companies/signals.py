@@ -6,6 +6,7 @@ from apps.accounts.models import UserRole
 from apps.accounts.signals import user_registered
 
 from .models import CompanyProfile, CompanyStatus
+from .services import validate_tax_code_format
 
 
 @receiver(user_registered)
@@ -13,7 +14,7 @@ def create_company_profile_on_register(sender, user, role, profile, **kwargs):
     if role != UserRole.EMPLOYER:
         return
 
-    tax_code = (profile.get("tax_code") or "").strip()
+    tax_code = validate_tax_code_format(profile.get("tax_code"))
     if not tax_code:
         raise ValidationError({"tax_code": ["Vui lòng nhập mã số thuế doanh nghiệp."]})
     if CompanyProfile.objects.filter(tax_code=tax_code).exclude(user=user).exists():
