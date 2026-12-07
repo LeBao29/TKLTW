@@ -72,7 +72,14 @@ class CatalogViewsTest(TestCase):
         resp_student = self.client.get(url)
         self.assertEqual(resp_student.status_code, 403)
 
+    def test_admin_without_catalog_permission_is_forbidden(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse("catalogs:index")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("catalogs:position-create"), {"field": "Web", "name": "X"}).status_code, 403)
+
     def test_admin_can_crud_position_skill_school_major(self):
+        from apps.accounts.rbac import permissions_for, MANAGED_PERMISSIONS
+        self.admin.user_permissions.set(permissions_for([code for code, _ in MANAGED_PERMISSIONS if code.startswith("catalogs.")]))
         self.client.force_login(self.admin)
 
         # Create position (MD088)
