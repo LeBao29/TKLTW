@@ -6,6 +6,7 @@ from django.conf import settings
 
 BACKEND_PATH = "apps.accounts.backends.EmailOrPhoneBackend"
 OTP_LENGTH = 6
+OTP_ATTEMPTS_CAP = 5
 
 DEFAULT_ROLE_HOME_URL_NAMES = {
     "STUDENT": "students:dashboard",
@@ -25,7 +26,7 @@ def otp_ttl_seconds() -> int:
 
 def otp_max_attempts() -> int:
     """Tối đa 5 lần thử trên mỗi mã."""
-    return int(_get("ACCOUNTS_OTP_MAX_ATTEMPTS", 5))
+    return max(1, min(OTP_ATTEMPTS_CAP, int(_get("ACCOUNTS_OTP_MAX_ATTEMPTS", OTP_ATTEMPTS_CAP))))
 
 
 def otp_resend_cooldown() -> int:

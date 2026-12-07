@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from core.models import BaseModel
 
+from .conf import OTP_ATTEMPTS_CAP
 from .validators import normalize_email, normalize_phone
 
 
@@ -154,6 +155,7 @@ class VerificationToken(BaseModel):
         indexes = [models.Index(fields=["user", "purpose", "created_at"], name="accounts_vtoken_lookup_idx")]
         constraints = [
             models.CheckConstraint(condition=Q(purpose__in=OtpPurpose.values), name="accounts_vtoken_purpose_valid"),
+            models.CheckConstraint(condition=Q(attempts__gte=0, attempts__lte=OTP_ATTEMPTS_CAP), name="accounts_vtoken_attempts_ck"),
         ]
 
     def __str__(self):

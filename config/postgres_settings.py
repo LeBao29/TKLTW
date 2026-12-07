@@ -22,7 +22,7 @@ SECRET_KEY = required_env("DJANGO_SECRET_KEY")
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("DB_NAME", "interndn"),
+        "NAME": os.environ.get("DB_NAME", "HETHONGHOCVIEC"),
         "USER": os.environ.get("DB_USER", "interndn_app"),
         "PASSWORD": required_env("DB_PASSWORD"),
         "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
