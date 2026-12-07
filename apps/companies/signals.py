@@ -20,9 +20,9 @@ def create_company_profile_on_register(sender, user, role, profile, **kwargs):
     if CompanyProfile.objects.filter(tax_code=tax_code).exclude(user=user).exists():
         raise ValidationError({"tax_code": ["Mã số thuế này đã được đăng ký trong hệ thống."]})
 
-    CompanyProfile.objects.update_or_create(
+    company = CompanyProfile(
         user=user,
-        defaults={
+        **{
             "name": (profile.get("company_name") or "").strip() or user.email.split("@")[0],
             "tax_code": tax_code,
             "field": (profile.get("field") or "").strip() or "Công nghệ thông tin",
@@ -34,3 +34,5 @@ def create_company_profile_on_register(sender, user, role, profile, **kwargs):
             "status": ReviewStatus.PENDING,
         },
     )
+    company.full_clean()
+    company.save(force_insert=True)
