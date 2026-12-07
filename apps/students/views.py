@@ -45,6 +45,22 @@ class StudentDashboardView(StudentOnlyMixin, TemplateView):
         ctx["certificates_count"] = profile.certificate_set.count()
         ctx["preferences_count"] = profile.preference_set.count()
         ctx["current_cv"] = profile.studentcv_set.filter(is_current=True).first()
+        from apps.applications.models import Application
+        from apps.interviews.models import Interview, InterviewStatus
+        from django.utils import timezone
+        applications = Application.objects.filter(student=profile)
+        upcoming = Interview.objects.filter(application__student=profile, starts_at__gte=timezone.now(), status__in=[InterviewStatus.PENDING, InterviewStatus.CONFIRMED]).select_related("application__opportunity").order_by("starts_at", "pk")
+        ctx["applications_count"] = applications.count()
+        ctx["interviews_count"] = upcoming.count()
+        ctx["upcoming_interviews"] = list(upcoming[:5])
+        ctx["profile_checklist"] = [
+            ("Thông tin cá nhân", bool(profile.full_name and profile.major_id and profile.year)),
+            ("Giới thiệu bản thân", bool(profile.bio)),
+            ("Kỹ năng", bool(ctx["skills_count"])),
+            ("CV hiện hành", bool(ctx["current_cv"])),
+            ("Nguyện vọng", bool(ctx["preferences_count"])),
+        ]
+        ctx["profile_completed"] = sum(done for _, done in ctx["profile_checklist"])
         return ctx
 
 
