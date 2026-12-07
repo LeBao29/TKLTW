@@ -1,3 +1,4 @@
 from django.urls import include, path
+from core.profile_media import student_avatar, company_logo
 from .test_urls import urlpatterns as base_patterns
-urlpatterns = [*base_patterns, path('manage/catalogs/', include('apps.catalogs.urls')), path('student/', include('apps.students.urls')), path('', include('apps.companies.urls')), path('moderation/', include('apps.moderation.urls')), path('manage/dashboard/', include('apps.dashboard.urls'))]
+urlpatterns = [*base_patterns, path('profile-images/student/<int:pk>/', student_avatar, name='student-avatar'), path('profile-images/company/<int:pk>/', company_logo, name='company-logo'), path('manage/catalogs/', include('apps.catalogs.urls')), path('student/', include('apps.students.urls')), path('', include('apps.companies.urls')), path('moderation/', include('apps.moderation.urls')), path('manage/dashboard/', include('apps.dashboard.urls'))]
