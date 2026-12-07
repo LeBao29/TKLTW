@@ -112,10 +112,11 @@ class CompaniesAppTest(TestCase):
         self.client.force_login(self.emp2)
         self.assertEqual(
             self.client.get(reverse("companies:legal-download", args=[doc.pk])).status_code,
-            404,
+            403,
         )
 
     def test_profile_and_contact_updates_md017_md018(self):
+        CompanyProfile.objects.create(user=self.emp1, name='DevSpace', tax_code='0401112223', field='Web', address='Đà Nẵng', contact_name='HR', contact_email=self.emp1.email)
         self.client.force_login(self.emp1)
         logo = SimpleUploadedFile("logo.png", VALID_PNG, content_type="image/png")
         resp_profile = self.client.post(
@@ -143,6 +144,11 @@ class CompaniesAppTest(TestCase):
         company = CompanyProfile.objects.get(user=self.emp1)
         self.assertEqual(company.name, "DevSpace Đà Nẵng")
         self.assertEqual(company.contact_phone, "0905123456")
+
+    def test_missing_profile_does_not_invent_tax_code(self):
+        self.client.force_login(self.emp1)
+        self.assertEqual(self.client.get(reverse('companies:dashboard')).status_code, 403)
+        self.assertFalse(CompanyProfile.objects.filter(user=self.emp1).exists())
 
     def test_public_company_visibility_md059(self):
         pending_co = CompanyProfile.objects.create(
