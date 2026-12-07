@@ -173,7 +173,7 @@ class PublicCompanyDetailView(DetailView):
     def get_queryset(self):
         qs = get_public_companies_queryset()
         user = self.request.user
-        if user.is_authenticated and user.role == UserRole.EMPLOYER:
+        if user.is_authenticated and user.role == UserRole.EMPLOYER and user.can_login:
             return CompanyProfile.objects.select_related("user").filter(
                 Q(pk__in=qs.values("pk")) | Q(user=user)
             )
