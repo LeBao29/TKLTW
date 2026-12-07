@@ -7,7 +7,7 @@
 <div class="idn-page-header">
   <div class="d-flex align-items-center gap-3">
     {% if company.logo %}
-      <img src="{{ company.logo.url }}" alt="Logo {{ company.name }}" class="idn-logo">
+      <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="idn-logo">
     {% else %}
       <div class="idn-logo">{{ company.name|slice:":1"|upper }}</div>
     {% endif %}
