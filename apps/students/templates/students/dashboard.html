@@ -1,47 +1,30 @@
 {% extends "layouts/student.html" %}
-
 {% block title %}Tổng quan sinh viên — InternDN{% endblock %}
 {% block breadcrumb %}Sinh viên / Tổng quan{% endblock %}
-
 {% block content %}
-<div class="idn-page-header">
-  <div>
-    <h1 class="idn-page-title">Xin chào, {{ profile.full_name }}</h1>
-    <p class="idn-page-subtitle">Hoàn thiện hồ sơ kỹ năng, CV và nguyện vọng để nhận gợi ý học việc chính xác hơn.</p>
-  </div>
-  <a class="idn-btn idn-btn--primary" href="{% url 'students:profile' %}">Quản lý hồ sơ</a>
-</div>
-
-<div class="row g-4">
-  <div class="col-md-4">
-    <div class="idn-card h-100">
-      <div class="idn-muted small fw-semibold mb-1">Kỹ năng đã khai báo</div>
-      <div class="display-6 fw-bold" style="color: var(--color-primary);">{{ skills_count }}</div>
+<div class="idn-page-header"><div><h1 class="idn-page-title">Chào mừng trở lại, {{ profile.full_name }}!</h1><p class="idn-page-subtitle">Tiếp tục hành trình học việc của bạn.</p></div></div>
+<section class="idn-dashboard-hero mb-4" aria-label="Hoàn thiện hồ sơ">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <h2 class="h3">Hồ sơ của bạn đã hoàn thành {% widthratio profile_completed 5 100 %}%</h2>
+      <p>{{ profile_completed }}/5 nhóm thông tin đã khai báo. Đây là chỉ số hoàn thiện hồ sơ, không phải điểm Matching.</p>
+      <a class="idn-btn idn-btn--primary" href="{% url 'students:profile' %}">Hoàn thiện hồ sơ</a>
+    </div>
+    <div class="col-lg-4">
+      <div class="idn-progress" role="progressbar" aria-label="Hoàn thiện hồ sơ" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{ profile_completed }}"><div class="idn-progress-bar" style="width: {% widthratio profile_completed 5 100 %}%"></div></div>
+      <details class="mt-3"><summary>Chi tiết hồ sơ</summary><ul class="small mt-2 mb-0">{% for label, done in profile_checklist %}<li>{{ label }} — {% if done %}Đã khai báo{% else %}Chưa khai báo{% endif %}</li>{% endfor %}</ul></details>
     </div>
   </div>
-  <div class="col-md-4">
-    <div class="idn-card h-100">
-      <div class="idn-muted small fw-semibold mb-1">Bằng cấp & Chứng chỉ</div>
-      <div class="display-6 fw-bold" style="color: var(--color-primary);">{{ certificates_count }}</div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="idn-card h-100">
-      <div class="idn-muted small fw-semibold mb-1">Nguyện vọng học việc</div>
-      <div class="display-6 fw-bold" style="color: var(--color-primary);">{{ preferences_count }}</div>
-    </div>
-  </div>
+</section>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="idn-card h-100"><h2 class="idn-card-title">Cơ hội phù hợp</h2><p class="idn-muted mt-2 mb-0">Chưa có kết quả Matching</p></div></div>
+  <div class="col-md-4"><div class="idn-card h-100"><h2 class="idn-card-title">Đã ứng tuyển</h2><div class="idn-metric-value">{{ applications_count }}</div></div></div>
+  <div class="col-md-4"><div class="idn-card h-100"><h2 class="idn-card-title">Phỏng vấn sắp tới</h2><div class="idn-metric-value">{{ interviews_count }}</div></div></div>
 </div>
-
-<div class="idn-card mt-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-  <div>
-    <h2 class="idn-card-title mb-1">CV hiện hành</h2>
-    {% if current_cv %}
-      <div class="idn-muted">{{ current_cv.title }}</div>
-    {% else %}
-      <div class="idn-muted">Bạn chưa tải lên CV PDF nào.</div>
-    {% endif %}
-  </div>
-  <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'students:cv-upload' %}">Tải lên CV mới</a>
-</div>
+<h2 class="h4 mb-3">Gợi ý dành riêng cho bạn</h2>
+<section class="idn-card mb-4"><p class="idn-muted">Chưa có kết quả gợi ý cá nhân hóa. Hãy hoàn thiện hồ sơ và tìm các cơ hội công khai.</p><a class="idn-btn idn-btn--primary" href="{% url 'search:opportunity_search' %}">Tìm cơ hội</a></section>
+<section class="idn-card mb-4"><h2 class="idn-card-title mb-3">Lịch phỏng vấn sắp tới</h2>
+{% for interview in upcoming_interviews %}<div class="py-2 border-bottom"><strong>{{ interview.application.opportunity.title }}</strong><div class="idn-muted">{{ interview.starts_at|date:"d/m/Y H:i" }} · {% if interview.status == 'CONFIRMED' %}Đã xác nhận{% else %}Chờ xác nhận{% endif %}</div></div>{% empty %}<p class="idn-muted mb-0">Chưa có lịch phỏng vấn sắp tới.</p>{% endfor %}
+</section>
+<section class="idn-card"><h2 class="idn-card-title mb-3">Thông tin hồ sơ</h2><div class="row g-3"><div class="col-sm-4">Kỹ năng: <strong>{{ skills_count }}</strong></div><div class="col-sm-4">Chứng chỉ: <strong>{{ certificates_count }}</strong></div><div class="col-sm-4">Nguyện vọng: <strong>{{ preferences_count }}</strong></div></div><div class="mt-3">CV hiện hành: {% if current_cv %}{{ current_cv.title }}{% else %}Chưa có CV{% endif %}</div><a class="idn-btn idn-btn--secondary mt-3" href="{% url 'students:cv-upload' %}">Tải lên CV mới</a></section>
 {% endblock %}
