@@ -1,6 +1,6 @@
 import re
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from apps.accounts.models import UserStatus
@@ -22,18 +22,7 @@ def get_or_create_company_profile(user) -> CompanyProfile:
     profile = CompanyProfile.objects.filter(user=user).first()
     if profile:
         return profile
-    # Dự phòng nếu tài khoản doanh nghiệp tạo trực tiếp qua admin/shell chưa qua signal
-    fallback_tax = f"99{user.pk:08d}"[:10]
-    return CompanyProfile.objects.create(
-        user=user,
-        name=user.email.split("@")[0],
-        tax_code=fallback_tax,
-        field="Công nghệ thông tin",
-        address="Đà Nẵng",
-        contact_name=user.email.split("@")[0],
-        contact_email=user.email,
-        status=ReviewStatus.PENDING,
-    )
+    raise PermissionDenied('Tài khoản chưa có hồ sơ doanh nghiệp hợp lệ. Vui lòng liên hệ quản trị viên để bổ sung hồ sơ.')
 
 
 @transaction.atomic
