@@ -34,3 +34,15 @@ Thumbs.db
 # Integration test database
 db_integration_test.sqlite3
 db_integration_test.sqlite3-*
+
+# Local database development artifacts
+/evidence/
+/archive/
+/InternDN_Standardized_Source.zip
+/workspace_manifest.json
+/workspace_sync.ps1
+/workspace_standardization_report.md
+/workspace_regression_results.txt
+/Git_audit.txt
+*.dump
+*.backup

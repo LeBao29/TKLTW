@@ -1,3 +1,5 @@
+import io
+from PIL import Image
 import tempfile
 
 from django.contrib.auth import get_user_model
@@ -10,7 +12,7 @@ from apps.accounts.signals import user_registered
 from apps.catalogs.models import Major, Position, School, Skill
 from apps.students.models import (
     Certificate,
-    CertificateStatus,
+    ReviewStatus,
     Preference,
     StudentCV,
     StudentProfile,
@@ -19,7 +21,9 @@ from apps.students.models import (
 
 User = get_user_model()
 VALID_PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
-VALID_PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
+_png = io.BytesIO()
+Image.new("RGB", (1, 1)).save(_png, format="PNG")
+VALID_PNG = _png.getvalue()
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
@@ -120,7 +124,7 @@ class StudentsAppTest(TestCase):
             student=profile1,
             name="Python Fundamentals",
             issuer="Coursera",
-            status=CertificateStatus.REJECTED,
+            status=ReviewStatus.REJECTED,
             review_note="Mờ ảnh",
         )
         self.client.force_login(self.student1)
@@ -131,7 +135,7 @@ class StudentsAppTest(TestCase):
         )
         self.assertRedirects(resp, reverse("students:profile"))
         cert.refresh_from_db()
-        self.assertEqual(cert.status, CertificateStatus.PENDING)
+        self.assertEqual(cert.status, ReviewStatus.PENDING)
         self.assertEqual(cert.review_note, "")
 
     def test_skills_and_preferences_crud_and_validation(self):
@@ -139,7 +143,7 @@ class StudentsAppTest(TestCase):
         # Add skill (MD010, MD011)
         resp = self.client.post(
             reverse("students:skill-create"),
-            {"skill": self.skill_py.pk, "level": 4, "evidence": "https://github.com/demo"},
+            {"skill": self.skill_py.pk, "level": 4, "evidence": SimpleUploadedFile("skill.pdf", VALID_PDF, content_type="application/pdf")},
         )
         self.assertRedirects(resp, reverse("students:profile"))
         self.assertEqual(StudentSkill.objects.count(), 1)

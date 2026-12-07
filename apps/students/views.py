@@ -41,10 +41,10 @@ class StudentDashboardView(StudentOnlyMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         profile = self.get_student_profile()
         ctx["profile"] = profile
-        ctx["skills_count"] = profile.skills.count()
-        ctx["certificates_count"] = profile.certificates.count()
-        ctx["preferences_count"] = profile.preferences.count()
-        ctx["current_cv"] = profile.cvs.filter(is_current=True).first()
+        ctx["skills_count"] = profile.studentskill_set.count()
+        ctx["certificates_count"] = profile.certificate_set.count()
+        ctx["preferences_count"] = profile.preference_set.count()
+        ctx["current_cv"] = profile.studentcv_set.filter(is_current=True).first()
         return ctx
 
 
@@ -55,11 +55,11 @@ class StudentProfileView(StudentOnlyMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         profile = self.get_student_profile()
         ctx["profile"] = profile
-        ctx["skills"] = profile.skills.select_related("skill").all()
-        ctx["certificates"] = profile.certificates.all()
-        ctx["preferences"] = profile.preferences.select_related("position").all()
-        ctx["cvs"] = profile.cvs.all()
-        ctx["current_cv"] = profile.cvs.filter(is_current=True).first()
+        ctx["skills"] = profile.studentskill_set.select_related("skill").all()
+        ctx["certificates"] = profile.certificate_set.all()
+        ctx["preferences"] = profile.preference_set.select_related("position").all()
+        ctx["cvs"] = profile.studentcv_set.all()
+        ctx["current_cv"] = profile.studentcv_set.filter(is_current=True).first()
         return ctx
 
 
@@ -231,6 +231,7 @@ class StudentSkillCreateView(StudentOnlyMixin, CreateView):
         ctx["page_title"] = "Thêm kỹ năng chuyên môn"
         ctx["page_subtitle"] = "Chọn kỹ năng từ danh mục và tự đánh giá mức độ thành thạo 1–5 (MD010, MD011)."
         ctx["submit_label"] = "Thêm kỹ năng"
+        ctx["is_multipart"] = True
         return ctx
 
 
@@ -257,6 +258,7 @@ class StudentSkillUpdateView(StudentOnlyMixin, UpdateView):
         ctx = super().get_context_data(**kwargs)
         ctx["page_title"] = "Cập nhật kỹ năng chuyên môn"
         ctx["page_subtitle"] = "Điều chỉnh mức độ thành thạo hoặc minh chứng (MD010, MD011)."
+        ctx["is_multipart"] = True
         ctx["submit_label"] = "Lưu thay đổi"
         return ctx
 

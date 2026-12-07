@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 
 from .validators import validate_pdf_file
 
-from .models import Certificate, CertificateStatus, StudentCV, StudentProfile
+from .models import Certificate, ReviewStatus, StudentCV, StudentProfile
 
 
 def get_or_create_student_profile(user) -> StudentProfile:
@@ -45,8 +45,8 @@ def set_current_cv(student: StudentProfile, cv: StudentCV) -> StudentCV:
 @transaction.atomic
 def save_certificate(certificate: Certificate, is_update: bool = False) -> Certificate:
     """Khi sinh viên sửa/nộp lại chứng chỉ, đưa trạng thái về PENDING để Admin duyệt lại."""
-    if is_update and certificate.status != CertificateStatus.PENDING:
-        certificate.status = CertificateStatus.PENDING
+    if is_update and certificate.status != ReviewStatus.PENDING:
+        certificate.status = ReviewStatus.PENDING
         certificate.reviewed_by = None
         certificate.reviewed_at = None
         certificate.review_note = ""

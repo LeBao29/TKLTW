@@ -10,7 +10,7 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:home"
 LOGOUT_REDIRECT_URL = "accounts:login"
 ROOT_URLCONF = "config.test_urls"
-TEMPLATES[0]["DIRS"] = [BASE_DIR / "templates", BASE_DIR / "test_templates"]
+TEMPLATES[0]["DIRS"] = [BASE_DIR / "test_templates", BASE_DIR / "templates"]
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",

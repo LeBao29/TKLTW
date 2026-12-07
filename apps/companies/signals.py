@@ -5,7 +5,7 @@ from django.dispatch import receiver
 from apps.accounts.models import UserRole
 from apps.accounts.signals import user_registered
 
-from .models import CompanyProfile, CompanyStatus
+from .models import CompanyProfile, ReviewStatus
 from .services import validate_tax_code_format
 
 
@@ -31,6 +31,6 @@ def create_company_profile_on_register(sender, user, role, profile, **kwargs):
             "contact_title": (profile.get("contact_title") or "").strip(),
             "contact_email": (profile.get("contact_email") or user.email).strip().lower(),
             "contact_phone": (profile.get("contact_phone") or "").strip(),
-            "status": CompanyStatus.PENDING,
+            "status": ReviewStatus.PENDING,
         },
     )

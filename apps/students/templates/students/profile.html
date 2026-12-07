@@ -49,10 +49,10 @@
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <div>
                   <strong>{{ item.skill.name }}</strong>
-                  <span class="idn-muted small">· {{ item.get_level_display }}</span>
+                  <span class="idn-muted small">· Mức {{ item.level }}/5</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                  <span class="fw-semibold small" style="color: var(--color-primary);">{{ item.percent }}%</span>
+                  <span class="fw-semibold small" style="color: var(--color-primary);">{% widthratio item.level 5 100 %}%</span>
                   <a class="small" href="{% url 'students:skill-edit' item.pk %}">Sửa</a>
                   <form method="post" action="{% url 'students:skill-delete' item.pk %}" class="m-0" onsubmit="return confirm('Xóa kỹ năng này?');">
                     {% csrf_token %}
@@ -61,10 +61,10 @@
                 </div>
               </div>
               <div class="idn-progress">
-                <div class="idn-progress-bar" style="width: {{ item.percent }}%;"></div>
+                <div class="idn-progress-bar" style="width: {% widthratio item.level 5 100 %}%;"></div>
               </div>
               {% if item.evidence %}
-                <div class="idn-muted small mt-1">{{ item.evidence }}</div>
+                <div class="idn-muted small mt-1">Đã đính kèm minh chứng</div>
               {% endif %}
             </div>
           {% endfor %}

@@ -38,11 +38,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
 
-    # App nghiệp vụ của Gia Bảo
-    "apps.catalogs.apps.CatalogsConfig",
-    "apps.students.apps.StudentsConfig",
-    "apps.companies.apps.CompaniesConfig",
-
     # App nghiệp vụ của Minh Huy
     "apps.opportunities.apps.OpportunitiesConfig",
     "apps.search.apps.SearchConfig",
@@ -63,7 +58,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
+        'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -125,7 +120,6 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 

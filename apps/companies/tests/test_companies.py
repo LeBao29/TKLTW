@@ -1,3 +1,5 @@
+import io
+from PIL import Image
 import tempfile
 
 from django.contrib.auth import get_user_model
@@ -8,11 +10,13 @@ from django.urls import reverse
 
 from apps.accounts.models import UserRole, UserStatus
 from apps.accounts.signals import user_registered
-from apps.companies.models import CompanyProfile, CompanyStatus, LegalDocument
+from apps.companies.models import CompanyProfile, ReviewStatus, LegalDocument
 
 User = get_user_model()
 VALID_PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
-VALID_PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
+_png = io.BytesIO()
+Image.new("RGB", (1, 1)).save(_png, format="PNG")
+VALID_PNG = _png.getvalue()
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
@@ -53,7 +57,7 @@ class CompaniesAppTest(TestCase):
         )
         company = CompanyProfile.objects.get(user=self.emp1)
         self.assertEqual(company.name, "DataLab Đà Nẵng")
-        self.assertEqual(company.status, CompanyStatus.PENDING)
+        self.assertEqual(company.status, ReviewStatus.PENDING)
 
         with self.assertRaises(ValidationError):
             user_registered.send(
@@ -84,7 +88,7 @@ class CompaniesAppTest(TestCase):
             address="Hải Châu, Đà Nẵng",
             contact_name="Lê An",
             contact_email="hr@studionorth.vn",
-            status=CompanyStatus.VERIFIED,
+            status=ReviewStatus.VERIFIED,
         )
         self.client.force_login(self.emp1)
         pdf = SimpleUploadedFile("license.pdf", VALID_PDF, content_type="application/pdf")
@@ -94,7 +98,7 @@ class CompaniesAppTest(TestCase):
         )
         self.assertRedirects(resp, reverse("companies:legal-document"))
         company1.refresh_from_db()
-        self.assertEqual(company1.status, CompanyStatus.PENDING)
+        self.assertEqual(company1.status, ReviewStatus.PENDING)
         doc = LegalDocument.objects.get(company=company1)
 
         # Employer 1 can download own legal document
@@ -149,7 +153,7 @@ class CompaniesAppTest(TestCase):
             address="Đà Nẵng",
             contact_name="A",
             contact_email="a@pending.vn",
-            status=CompanyStatus.PENDING,
+            status=ReviewStatus.PENDING,
         )
         verified_co = CompanyProfile.objects.create(
             user=self.emp2,
@@ -159,7 +163,7 @@ class CompaniesAppTest(TestCase):
             address="Hải Châu, Đà Nẵng",
             contact_name="B",
             contact_email="b@verified.vn",
-            status=CompanyStatus.VERIFIED,
+            status=ReviewStatus.VERIFIED,
         )
 
         # Guest only sees verified company, not pending company

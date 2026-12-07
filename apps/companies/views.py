@@ -36,8 +36,8 @@ class CompanyDashboardView(EmployerOnlyMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         company = self.get_company_profile()
         ctx["company"] = company
-        ctx["latest_legal"] = company.legal_documents.first()
-        ctx["legal_count"] = company.legal_documents.count()
+        ctx["latest_legal"] = company.legaldocument_set.order_by("-created_at", "-pk").first()
+        ctx["legal_count"] = company.legaldocument_set.count()
         return ctx
 
 
@@ -124,7 +124,7 @@ class LegalDocumentView(EmployerOnlyMixin, FormView):
         ctx = super().get_context_data(**kwargs)
         company = self.get_company_profile()
         ctx["company"] = company
-        ctx["documents"] = company.legal_documents.all()
+        ctx["documents"] = company.legaldocument_set.all()
         return ctx
 
 
