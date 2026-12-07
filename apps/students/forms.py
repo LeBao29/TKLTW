@@ -22,8 +22,8 @@ class StudentProfileForm(forms.ModelForm):
 
     def clean_year(self):
         year = self.cleaned_data.get("year")
-        if year is not None and (year < 1 or year > 6):
-            raise ValidationError("Năm học phải nằm trong khoảng từ 1 đến 6.")
+        if year is not None and (year < 1 or year > 8):
+            raise ValidationError("Năm học phải nằm trong khoảng từ 1 đến 8.")
         return year
 
 
