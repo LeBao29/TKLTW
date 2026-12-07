@@ -15,7 +15,7 @@
 <div class="idn-card mb-4">
   <div class="d-flex flex-wrap align-items-center gap-4">
     {% if profile.avatar %}
-      <img src="{{ profile.avatar.url }}" alt="Ảnh đại diện {{ profile.full_name }}" class="idn-avatar">
+      <img src="{% url 'student-avatar' profile.pk %}" alt="Ảnh đại diện {{ profile.full_name }}" class="idn-avatar">
     {% else %}
       <div class="idn-avatar">{{ profile.full_name|slice:":1"|upper }}</div>
     {% endif %}
