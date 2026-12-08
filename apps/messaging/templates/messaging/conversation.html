@@ -1,0 +1,203 @@
+
+{% extends layout %}
+
+{% block title %}Trao đổi học việc{% endblock %}
+
+{% block breadcrumb %}
+    Đơn ứng tuyển / Tin nhắn
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <a href="{% url 'applications:detail' application.pk %}">
+        &larr; Quay lại chi tiết đơn ứng tuyển
+    </a>
+
+    <h2 class="fw-bold mt-3 mb-4">
+        Trao đổi học việc
+    </h2>
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-transparent p-4">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <div>
+                    <h5 class="fw-bold mb-1">
+                        {% if is_student %}
+                            {{ application.opportunity.company.name }}
+                        {% else %}
+                            {{ application.student.full_name }}
+                        {% endif %}
+                    </h5>
+
+                    <div class="text-muted">
+                        {{ application.opportunity.title }}
+                    </div>
+
+                    <small>
+                        Đơn #{{ application.pk }}
+                        · {{ application.get_status_display }}
+                    </small>
+                </div>
+
+                <a href="{% url 'messaging:conversation' application.pk %}"
+                   class="btn btn-outline-secondary">
+
+                    Làm mới
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="card-body p-4"
+             id="conversation-box"
+             style="min-height: 300px; max-height: 500px; overflow-y: auto;">
+
+            {% for item in conversation_messages %}
+
+                <div class="d-flex mb-3
+                    {% if item.sender_id == request.user.pk %}
+                        justify-content-end
+                    {% else %}
+                        justify-content-start
+                    {% endif %}">
+
+                    <div class="rounded-3 p-3
+                        {% if item.sender_id == request.user.pk %}
+                            bg-success-subtle
+                        {% else %}
+                            bg-light border
+                        {% endif %}"
+                        style="max-width: 85%; overflow-wrap: anywhere;">
+
+                        <small class="fw-semibold">
+                            {% if item.sender_id == request.user.pk %}
+                                Bạn
+                            {% else %}
+                                {{ item.sender.email }}
+                            {% endif %}
+                        </small>
+
+                        <div class="my-2">
+                            {{ item.body|linebreaksbr }}
+                        </div>
+
+                        <small class="text-muted">
+
+                            {{ item.created_at|date:"d/m/Y H:i" }}
+
+                            {% if item.sender_id == request.user.pk %}
+                                ·
+                                {% if item.is_read %}
+                                    Đã đọc
+                                {% else %}
+                                    Chưa đọc
+                                {% endif %}
+                            {% endif %}
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <div class="text-center text-muted py-5">
+                    Chưa có tin nhắn nào.
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="card-footer bg-transparent p-4">
+
+            {% if unread_count %}
+
+                <form method="post"
+                      action="{% url 'messaging:mark-read' application.pk %}"
+                      class="mb-3">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-secondary">
+
+                        Đánh dấu {{ unread_count }} tin nhắn đã đọc
+
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+            {% if can_send %}
+
+                <form method="post">
+
+                    {% csrf_token %}
+
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                    <div class="mb-3">
+
+                        {{ form.body.label_tag }}
+                        {{ form.body }}
+
+                        {% for error in form.body.errors %}
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="text-end">
+
+                        <button type="submit"
+                                class="idn-btn idn-btn--primary">
+
+                            <i data-lucide="send"></i>
+                            Gửi tin nhắn
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            {% else %}
+
+                <div class="alert alert-secondary mb-0">
+                    Cuộc trò chuyện hiện không cho phép gửi tin nhắn mới.
+                    Bạn vẫn có thể xem lịch sử trao đổi.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    const conversationBox = document.getElementById("conversation-box");
+
+    if (conversationBox) {
+        conversationBox.scrollTop = conversationBox.scrollHeight;
+    }
+</script>
+
+{% endblock %}

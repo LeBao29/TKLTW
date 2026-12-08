@@ -1,0 +1,290 @@
+
+"""Business services for learning interviews."""
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.validators import URLValidator
+from django.db import transaction
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import UserRole, UserStatus
+from apps.applications.models import Application, ApplicationStatus
+from apps.applications.services import (
+    get_accessible_application,
+    change_application_status,
+)
+from apps.companies.models import CompanyStatus
+from apps.notifications.models import NotificationType
+from apps.notifications.services import create_notification
+from apps.opportunities.models import Opportunity
+
+from .models import Interview, InterviewMode, InterviewStatus
+
+
+S = InterviewStatus
+A = ApplicationStatus
+
+ACTIVE_INTERVIEW_STATUSES = {
+    S.PENDING,
+    S.CONFIRMED,
+}
+
+SCHEDULABLE_APPLICATION_STATUSES = {
+    A.REVIEWING,
+    A.INTERVIEW,
+}
+
+
+def get_interviews(*, user, application_id):
+    application = get_accessible_application(
+        user=user,
+        application_id=application_id,
+    )
+
+    return Interview.objects.filter(
+        application=application,
+    ).order_by("starts_at", "pk")
+
+
+def lock_application(*, user, application_id):
+    """Use the same lock order as Application Service."""
+
+    application = get_accessible_application(
+        user=user,
+        application_id=application_id,
+    )
+
+    Opportunity.objects.select_for_update().get(
+        pk=application.opportunity_id,
+    )
+
+    return Application.objects.select_for_update().get(
+        pk=application.pk,
+    )
+
+
+def validate_employer(application, actor):
+    if actor.role != UserRole.EMPLOYER:
+        raise PermissionDenied(
+            "Chức năng dành cho doanh nghiệp."
+        )
+
+    company = application.opportunity.company
+
+    if company.user_id != actor.pk:
+        raise PermissionDenied(
+            "Đơn không thuộc doanh nghiệp của bạn."
+        )
+
+    if company.status != CompanyStatus.VERIFIED:
+        raise PermissionDenied(
+            "Doanh nghiệp chưa được xác minh."
+        )
+
+
+@transaction.atomic
+def schedule_interview(
+    *,
+    actor,
+    application_id,
+    starts_at,
+    ends_at,
+    mode,
+    location_or_link,
+):
+    """MD072: Schedule an interview and notify the student."""
+
+    application = lock_application(
+        user=actor,
+        application_id=application_id,
+    )
+
+    validate_employer(application, actor)
+
+    if application.status not in SCHEDULABLE_APPLICATION_STATUSES:
+        raise ValidationError(
+            "Đơn chưa ở trạng thái phù hợp để tạo lịch."
+        )
+
+    student_user = application.student.user
+
+    if (
+        not student_user.is_active
+        or student_user.status != UserStatus.ACTIVE
+    ):
+        raise ValidationError(
+            "Tài khoản sinh viên không hoạt động."
+        )
+
+    if not starts_at or not ends_at:
+        raise ValidationError(
+            "Vui lòng nhập đầy đủ thời gian."
+        )
+
+    if timezone.is_naive(starts_at) or timezone.is_naive(ends_at):
+        raise ValidationError(
+            "Thời gian phải có thông tin múi giờ."
+        )
+
+    if starts_at <= timezone.now():
+        raise ValidationError(
+            "Lịch phỏng vấn phải nằm trong tương lai."
+        )
+
+    if ends_at <= starts_at:
+        raise ValidationError(
+            "Thời gian kết thúc phải sau thời gian bắt đầu."
+        )
+
+    location_or_link = (location_or_link or "").strip()
+
+    if mode == InterviewMode.ONLINE:
+        URLValidator(schemes=["http", "https"])(
+            location_or_link
+        )
+
+    if Interview.objects.filter(
+        application=application,
+        status__in=ACTIVE_INTERVIEW_STATUSES,
+    ).exists():
+        raise ValidationError(
+            "Đơn đã có lịch phỏng vấn đang hoạt động."
+        )
+
+    interview = Interview(
+        application=application,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        mode=mode,
+        location_or_link=location_or_link,
+        status=S.PENDING,
+    )
+
+    interview.full_clean()
+    interview.save()
+
+    if application.status == A.REVIEWING:
+        change_application_status(
+            application_id=application.pk,
+            actor=actor,
+            new_status=A.INTERVIEW,
+            reason="Doanh nghiệp gửi lịch phỏng vấn.",
+        )
+
+    create_notification(
+        recipient=student_user,
+        notification_type=NotificationType.INTERVIEW,
+        title="Bạn có lịch phỏng vấn mới",
+        body=(
+            f"Doanh nghiệp đã gửi lịch phỏng vấn cho "
+            f"cơ hội '{application.opportunity.title}'."
+        ),
+        target_url=reverse(
+            "interviews:list",
+            kwargs={"application_id": application.pk},
+        ),
+    )
+
+    return interview
+
+
+@transaction.atomic
+def update_interview_status(
+    *,
+    actor,
+    application_id,
+    interview_id,
+    new_status,
+):
+    """MD065 and MD072: Respond to or manage an interview."""
+
+    application = lock_application(
+        user=actor,
+        application_id=application_id,
+    )
+
+    interview = Interview.objects.select_for_update().get(
+        pk=interview_id,
+        application=application,
+    )
+
+    if actor.role == UserRole.STUDENT:
+
+        if application.status != A.INTERVIEW:
+            raise ValidationError(
+                "Đơn không còn trong giai đoạn phỏng vấn."
+            )
+
+        if interview.status != S.PENDING:
+            raise ValidationError(
+                "Lịch không còn chờ xác nhận."
+            )
+
+        if new_status not in {S.CONFIRMED, S.DECLINED}:
+            raise ValidationError(
+                "Sinh viên chỉ được xác nhận hoặc từ chối."
+            )
+
+        if interview.starts_at <= timezone.now():
+            raise ValidationError(
+                "Lịch phỏng vấn đã đến hoặc quá thời gian bắt đầu."
+            )
+
+        recipient = application.opportunity.company.user
+
+    elif actor.role == UserRole.EMPLOYER:
+
+        validate_employer(application, actor)
+
+        allowed = {
+            S.PENDING: {S.CANCELLED},
+            S.CONFIRMED: {S.CANCELLED, S.COMPLETED},
+        }
+
+        if new_status not in allowed.get(interview.status, set()):
+            raise ValidationError(
+                "Không được phép cập nhật trạng thái này."
+            )
+
+        if new_status == S.COMPLETED:
+            if application.status != A.INTERVIEW:
+                raise ValidationError(
+                    "Đơn không còn trong giai đoạn phỏng vấn."
+                )
+
+            if timezone.now() < interview.ends_at:
+                raise ValidationError(
+                    "Lịch phỏng vấn chưa kết thúc."
+                )
+
+        recipient = application.student.user
+
+    else:
+        raise PermissionDenied(
+            "Bạn không có quyền cập nhật lịch phỏng vấn."
+        )
+
+    interview.status = new_status
+    interview.full_clean()
+
+    interview.save(
+        update_fields=["status", "updated_at"]
+    )
+
+    create_notification(
+        recipient=recipient,
+        notification_type=NotificationType.INTERVIEW,
+        title="Cập nhật lịch phỏng vấn",
+        body=(
+            f"Lịch phỏng vấn cho cơ hội "
+            f"'{application.opportunity.title}' "
+            f"đã chuyển sang trạng thái "
+            f"'{interview.get_status_display()}'."
+        ),
+        target_url=reverse(
+            "interviews:list",
+            kwargs={"application_id": application.pk},
+        ),
+    )
+
+    return interview
