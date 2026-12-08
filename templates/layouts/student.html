@@ -33,6 +33,30 @@
         </a>
       </li>
       {% endif %}
+      {% url 'applications:student-list' as url_applications %}
+      {% url 'notifications:list' as url_notifications %}
+
+      {% if url_applications %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'applications' %}is-active{% endif %}"
+           href="{{ url_applications }}">
+          <i data-lucide="clipboard-list"></i>
+          <span>Đơn ứng tuyển</span>
+        </a>
+      </li>
+      {% endif %}
+
+      {% if url_notifications %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'notifications' %}is-active{% endif %}"
+           href="{{ url_notifications }}">
+          <i data-lucide="bell"></i>
+          <span>Thông báo</span>
+        </a>
+      </li>
+      {% endif %}
+
+
       {% if url_my_reports %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'moderation' %}is-active{% endif %}" href="{{ url_my_reports }}">

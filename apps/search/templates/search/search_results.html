@@ -1247,12 +1247,36 @@
                                 ♡ Lưu yêu thích
                             </button>
 
-                            <button class="button button-primary"
-                                    type="button"
-                                    disabled
-                                    title="Chức năng ứng tuyển do module ứng tuyển đảm nhiệm">
-                                Ứng tuyển →
-                            </button>
+{% url 'applications:submit' selected_opportunity.id as apply_url %}
+
+{% if apply_url and selected_opportunity.is_database_record %}
+    {% if user.is_authenticated %}
+        {% if user.role == "STUDENT" %}
+            <a class="button button-primary"
+               href="{{ apply_url }}">
+                Ứng tuyển →
+            </a>
+        {% else %}
+            <button class="button button-primary"
+                    type="button"
+                    disabled>
+                Dành cho sinh viên
+            </button>
+        {% endif %}
+    {% else %}
+        <a class="button button-primary"
+           href="{{ account_login_url }}?next={{ apply_url|urlencode }}">
+            Đăng nhập để ứng tuyển →
+        </a>
+    {% endif %}
+{% else %}
+    <button class="button button-primary"
+            type="button"
+            disabled>
+        Ứng tuyển →
+    </button>
+{% endif %}
+
                         </div>
                     </div>
                 {% else %}
