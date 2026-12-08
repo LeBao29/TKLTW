@@ -16,3 +16,15 @@ class Algorithms(SimpleTestCase):
         self.assertEqual(preference_score([{"position":1,"mode":"REMOTE"}],{"position":1,"mode":"REMOTE"}),100)
     def test_page(self):
         self.assertContains(self.client.get("/"),"Thời khóa biểu")
+
+    def test_extra_pages(self):
+        for url in ("/import/","/preference/","/shifts/","/comparison/"):
+            self.assertEqual(self.client.get(url).status_code,200)
+    def test_compare_blocked(self):
+        from apps.schedules.comparison import compare
+        from datetime import date
+        d=dict(weekday=0,start_time=480,end_time=600,valid_from="2026-12-07",valid_to="2026-12-07")
+        pref=dict(max_hours_per_week=10,available_from="2026-12-07",available_to="2026-12-07")
+        result=compare([dict(d,kind="FREE"),dict(d,kind="BUSY",end_time=540)],[dict(d,mandatory=True)],pref,date(2026,12,7),date(2026,12,7))
+        self.assertEqual(result["score"],50)
+        self.assertFalse(result["eligible"])

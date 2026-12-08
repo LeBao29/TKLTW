@@ -7,3 +7,6 @@ python -m django test bao_demo --settings=bao_demo.settings
 python -m django runserver 127.0.0.1:8000 --settings=bao_demo.settings
 ```
 Open http://127.0.0.1:8000/. No migration needed. Signed cookie sessions are for local demo only; do not enter private data. No PostgreSQL access. The preview has a 12-interval limit, supports add/delete and weekly statistics, and is not production CRUD. Pure interval and scoring functions are initial integration building blocks. Import, editing, work preferences, employer schedule, weekly matching adapter, feedback, authorization and ORM persistence remain pending. Do not merge this preview harness into production unchanged.
+
+## Preview update
+Added edit, preference, upload/confirm, employer shifts and comparison screens. This is still a session-only local prototype: 12 student intervals, 6 shifts, one simulated student/employer, no authorization or ORM. ICS recurrence/overrides are explicitly rejected. Import does not fully implement conflict checks. Matching candidate list and recommendation still pending. Do not merge into develop unchanged. Tests are provided but not executed here.

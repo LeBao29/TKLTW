@@ -41,7 +41,7 @@ def context(request, form=None):
         for j,r in sorted(active,key=lambda x:x[1]["start_time"]):
             events.append(dict(r,index=j, start_label=f'{r["start_time"]//60:02}:{r["start_time"]%60:02}',end_label=f'{r["end_time"]//60:02}:{r["end_time"]%60:02}'))
         days.append({"date":day,"events":events})
-    return {"form":form or IntervalForm(initial={"valid_from":today,"valid_to":today+timedelta(days=90)}),"days":days,"study":round(study/60,1),"free":round(free/60,1),"monday":monday,"previous":(monday-timedelta(days=7)).isoformat(),"next":(monday+timedelta(days=7)).isoformat()}
+    return {"preference":request.session.get("bao_preference"),"form":form or IntervalForm(initial={"valid_from":today,"valid_to":today+timedelta(days=90)}),"days":days,"study":round(study/60,1),"free":round(free/60,1),"monday":monday,"previous":(monday-timedelta(days=7)).isoformat(),"next":(monday+timedelta(days=7)).isoformat()}
 
 def schedule(request):
     return render(request,"bao_demo/schedule.html",context(request))
