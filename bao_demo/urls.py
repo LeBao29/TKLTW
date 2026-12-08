@@ -4,3 +4,6 @@ urlpatterns = [path("", views.schedule, name="bao_schedule"), path("save/", view
 
 from . import extra_views as extra
 urlpatterns += [path("preference/",extra.preference,name="bao_preference"),path("edit/<int:index>/",extra.edit,name="bao_edit"),path("shifts/",extra.shifts,name="bao_shifts"),path("shifts/<int:index>/remove/",extra.remove_shift),path("import/",extra.upload),path("import/confirm/",extra.confirm),path("comparison/",extra.comparison)]
+
+from . import application_views as application
+urlpatterns += [path("opportunities/",application.opportunity,name="bao_opportunity"),path("opportunities/apply/",application.apply),path("opportunities/proposal/decide/",application.decide),path("employer/",application.employer,name="bao_employer"),path("employer/proposal/send/",application.send_proposal)]

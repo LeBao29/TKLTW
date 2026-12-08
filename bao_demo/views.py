@@ -48,8 +48,8 @@ def schedule(request):
     tab=request.GET.get("tab","calendar")
     if tab=="availability": return extra.preference(request)
     if tab=="import": return extra.upload(request)
-    if tab=="employer": return extra.shifts(request)
-    if tab=="comparison": return extra.comparison(request)
+    if tab=="employer": return redirect("bao_employer")
+    if tab=="comparison": return redirect("bao_opportunity")
     return render(request,"bao_demo/schedule.html",context(request))
 
 @require_POST

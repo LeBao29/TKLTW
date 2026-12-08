@@ -18,7 +18,7 @@ class Algorithms(SimpleTestCase):
         self.assertContains(self.client.get("/"),"Thời khóa biểu")
 
     def test_extra_pages(self):
-        for url in ("/import/","/preference/","/shifts/","/comparison/"):
+        for url in ("/import/","/preference/","/opportunities/","/employer/"):
             self.assertEqual(self.client.get(url).status_code,200)
     def test_compare_blocked(self):
         from apps.schedules.comparison import compare
@@ -30,7 +30,7 @@ class Algorithms(SimpleTestCase):
         self.assertFalse(result["eligible"])
 
     def test_unified_tabs(self):
-        for tab in ("calendar","availability","import","employer","comparison"):
+        for tab in ("calendar","availability","import"):
             response=self.client.get("/",{"tab":tab})
             self.assertContains(response,"Thời khóa biểu")
             self.assertNotContains(response,"Mục tiêu học việc")
@@ -62,3 +62,26 @@ class Algorithms(SimpleTestCase):
         self.assertContains(response,"Xác nhận và cập nhật thời khóa biểu")
         self.assertRedirects(self.client.post("/import/confirm/"),"/?week=2026-12-07")
         self.assertContains(self.client.get("/?week=2026-12-07"),"Web")
+
+    def test_application_proposal_flow(self):
+        shift={"subject":"Web","kind":"WORK","weekday":0,"start_time":"08:00","end_time":"10:00","valid_from":"2026-12-07","valid_to":"2026-12-07","mandatory":"on"}
+        self.assertRedirects(self.client.post("/employer/",shift),"/employer/")
+        self.client.post("/preference/",{"max_hours_per_week":20,"available_from":"2026-12-07","available_to":"2026-12-13"})
+        self.client.post("/save/",dict(shift,kind="FREE",subject="Rảnh"))
+        self.assertContains(self.client.get("/opportunities/"),"100.0%")
+        self.assertRedirects(self.client.post("/opportunities/apply/"),"/opportunities/")
+        self.assertRedirects(self.client.post("/employer/proposal/send/"),"/employer/")
+        proposal=self.client.session["bao_proposal"]
+        self.assertEqual(proposal["status"],"PENDING")
+        self.client.post("/opportunities/proposal/decide/",{"action":"confirm","proposal_id":proposal["id"]})
+        self.assertEqual(self.client.session["bao_proposal"]["status"],"CONFIRMED")
+
+    def test_proposal_requires_current_fit(self):
+        self.client.post("/employer/",{"subject":"Web","kind":"WORK","weekday":0,"start_time":"08:00","end_time":"10:00","valid_from":"2026-12-07","valid_to":"2026-12-07","mandatory":"on"})
+        self.client.post("/opportunities/apply/")
+        self.client.post("/employer/proposal/send/")
+        proposal=self.client.session["bao_proposal"]
+        self.client.post("/opportunities/proposal/decide/",{"action":"confirm","proposal_id":proposal["id"]})
+        self.assertEqual(self.client.session["bao_proposal"]["status"],"PENDING")
+        self.client.post("/opportunities/proposal/decide/",{"action":"change","proposal_id":proposal["id"]})
+        self.assertEqual(self.client.session["bao_proposal"]["status"],"CHANGE_REQUESTED")

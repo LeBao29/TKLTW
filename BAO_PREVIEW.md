@@ -18,3 +18,7 @@ Open `/` and use its five tabs. Existing endpoints remain available for form sub
 
 ## Import dates automatically
 Select an XLSX or ICS file. Dates come from the file; no manual date range is required. Preview and confirm (MD033), then the calendar opens the imported week. Existing exact duplicates are skipped. Local preview limits and ICS recurrence restrictions still apply.
+
+
+## Application schedule flow (simulation)
+Student calendar now has three tabs. Open /employer/ to define a single demo opportunity's shifts, /opportunities/ to view automatic fit and apply. Employer can send a snapshot of the shifts, and student can confirm only if the current schedule still satisfies mandatory shifts or request a change. No manual comparison dates. Application submission in this preview is simulated and allowed even if data is incomplete; real eligibility and application policies must be enforced by the integration owner. No real notification, multi-user access, ORM or application state integration. Do not merge the demo harness unchanged. Tests added; execution not verified.

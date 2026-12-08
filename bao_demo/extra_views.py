@@ -52,6 +52,7 @@ def edit(request,index):
             rows[index]=d;request.session["bao_intervals"]=rows;return redirect("bao_schedule")
     return page(request,"Sửa khoảng lịch",f,tab="calendar",form_action=f"/edit/{index}/")
 def shifts(request):
+    if request.method=="GET": return redirect("bao_employer")
     rows=request.session.get("bao_shifts",[])
     f=ShiftForm(request.POST or None,initial={"kind":"WORK"})
     if request.method=="POST" and f.is_valid():
@@ -59,13 +60,13 @@ def shifts(request):
         if d in rows: f.add_error(None,"Ca đã tồn tại")
         elif len(rows)>=6: f.add_error(None,"Bản demo tối đa 6 ca")
         else:
-            request.session["bao_shifts"]=rows+[d];return redirect("/?tab=employer")
+            request.session["bao_shifts"]=rows+[d];return redirect("bao_employer")
     return page(request,"Lịch tiếp nhận doanh nghiệp",f,shifts=rows,tab="employer",form_action="/shifts/")
 @require_POST
 def remove_shift(request,index):
     rows=request.session.get("bao_shifts",[])
     if 0<=index<len(rows): rows.pop(index);request.session["bao_shifts"]=rows
-    return redirect("bao_shifts")
+    return redirect("bao_employer")
 def upload(request):
     f=UploadForm(request.POST or None,request.FILES or None)
     if request.method=="POST":
@@ -95,9 +96,4 @@ class CompareForm(forms.Form):
     first=forms.DateField(widget=forms.DateInput(attrs={"type":"date"}),label="Từ ngày")
     last=forms.DateField(widget=forms.DateInput(attrs={"type":"date"}),label="Đến ngày")
 def comparison(request):
-    f=CompareForm(request.POST or None)
-    result=None
-    if request.method=="POST" and f.is_valid():
-        try: result=compare(request.session.get("bao_intervals",[]),request.session.get("bao_shifts",[]),request.session.get("bao_preference"),f.cleaned_data["first"],f.cleaned_data["last"])
-        except ValueError as e: f.add_error(None,str(e))
-    return page(request,"Đối chiếu lịch và mức độ phù hợp ứng viên",f,result=result,tab="comparison",form_action="/comparison/")
+    return redirect("bao_opportunity")
