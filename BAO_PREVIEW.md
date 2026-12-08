@@ -10,3 +10,7 @@ Open http://127.0.0.1:8000/. No migration needed. Signed cookie sessions are for
 
 ## Preview update
 Added edit, preference, upload/confirm, employer shifts and comparison screens. This is still a session-only local prototype: 12 student intervals, 6 shifts, one simulated student/employer, no authorization or ORM. ICS recurrence/overrides are explicitly rejected. Import does not fully implement conflict checks. Matching candidate list and recommendation still pending. Do not merge into develop unchanged. Tests are provided but not executed here.
+
+
+## Unified schedule navigation
+Open `/` and use its five tabs. Existing endpoints remain available for form submissions. The employer tab simulates the employer role; there is no real authentication yet. This is still a preview, not a production merge candidate.

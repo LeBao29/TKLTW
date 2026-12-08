@@ -6,13 +6,13 @@ from django.views.decorators.http import require_POST
 from apps.schedules.intervals import union, subtract, minutes
 
 class IntervalForm(forms.Form):
-    subject = forms.CharField(max_length=150)
-    kind = forms.ChoiceField(choices=[("STUDY","Lịch học"),("FREE","Rảnh"),("BUSY","Bận")])
-    weekday = forms.TypedChoiceField(choices=[(i, x) for i,x in enumerate(["Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy","Chủ nhật"])], coerce=int)
-    start_time = forms.TimeField(widget=forms.TimeInput(attrs={"type":"time"}))
-    end_time = forms.TimeField(widget=forms.TimeInput(attrs={"type":"time"}))
-    valid_from = forms.DateField(widget=forms.DateInput(attrs={"type":"date"}))
-    valid_to = forms.DateField(widget=forms.DateInput(attrs={"type":"date"}))
+    subject = forms.CharField(max_length=150,label="Tên buổi học / khung giờ")
+    kind = forms.ChoiceField(label="Loại lịch",choices=[("STUDY","Lịch học"),("FREE","Rảnh"),("BUSY","Bận")])
+    weekday = forms.TypedChoiceField(label="Thứ",choices=[(i, x) for i,x in enumerate(["Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy","Chủ nhật"])], coerce=int)
+    start_time = forms.TimeField(label="Giờ bắt đầu",widget=forms.TimeInput(format="%H:%M",attrs={"type":"time"}))
+    end_time = forms.TimeField(label="Giờ kết thúc",widget=forms.TimeInput(format="%H:%M",attrs={"type":"time"}))
+    valid_from = forms.DateField(label="Hiệu lực từ",widget=forms.DateInput(format="%Y-%m-%d",attrs={"type":"date"}))
+    valid_to = forms.DateField(label="Hiệu lực đến",widget=forms.DateInput(format="%Y-%m-%d",attrs={"type":"date"}))
     def clean(self):
         d=super().clean()
         if d.get("start_time") and d.get("end_time") and d["start_time"] >= d["end_time"]:
@@ -44,6 +44,12 @@ def context(request, form=None):
     return {"preference":request.session.get("bao_preference"),"form":form or IntervalForm(initial={"valid_from":today,"valid_to":today+timedelta(days=90)}),"days":days,"study":round(study/60,1),"free":round(free/60,1),"monday":monday,"previous":(monday-timedelta(days=7)).isoformat(),"next":(monday+timedelta(days=7)).isoformat()}
 
 def schedule(request):
+    from . import extra_views as extra
+    tab=request.GET.get("tab","calendar")
+    if tab=="availability": return extra.preference(request)
+    if tab=="import": return extra.upload(request)
+    if tab=="employer": return extra.shifts(request)
+    if tab=="comparison": return extra.comparison(request)
     return render(request,"bao_demo/schedule.html",context(request))
 
 @require_POST
@@ -62,7 +68,10 @@ def save(request):
             form.add_error(None,"Bản xem trước hỗ trợ tối đa 12 khoảng lịch.")
         else:
             request.session["bao_intervals"]=rows+[d]
-            return redirect("bao_schedule")
+            return redirect("/?tab=availability" if d["kind"]!="STUDY" else "/")
+    if request.POST.get("kind") in ("BUSY","FREE"):
+        from .extra_views import availability_page
+        return availability_page(request, interval_form=form)
     return render(request,"bao_demo/schedule.html",context(request,form),status=400)
 
 @require_POST

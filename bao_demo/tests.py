@@ -28,3 +28,12 @@ class Algorithms(SimpleTestCase):
         result=compare([dict(d,kind="FREE"),dict(d,kind="BUSY",end_time=540)],[dict(d,mandatory=True)],pref,date(2026,12,7),date(2026,12,7))
         self.assertEqual(result["score"],50)
         self.assertFalse(result["eligible"])
+
+    def test_unified_tabs(self):
+        for tab in ("calendar","availability","import","employer","comparison"):
+            response=self.client.get("/",{"tab":tab})
+            self.assertContains(response,"Thời khóa biểu")
+            self.assertNotContains(response,"Mục tiêu học việc")
+    def test_preference_redirect(self):
+        response=self.client.post("/preference/",{"max_hours_per_week":20,"available_from":"2026-12-10","available_to":"2027-01-10"})
+        self.assertRedirects(response,"/?tab=availability")
