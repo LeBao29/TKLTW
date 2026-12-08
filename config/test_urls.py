@@ -22,5 +22,6 @@ urlpatterns = [
     path("notifications/", include("apps.notifications.urls")),
     path("messaging/", include("apps.messaging.urls")),
     path("interviews/", include("apps.interviews.urls")),
+    path("progress/", include("apps.progress.urls")),
     path("", include("apps.companies.urls")),
 ]

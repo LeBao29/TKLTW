@@ -92,9 +92,10 @@
 
                     {% else %}
 
-                    <p class="text-muted">
-                        Không có CV đính kèm.
-                    </p>
+                   <p class="text-muted">
+    Không có thao tác cập nhật trạng thái
+    ứng tuyển ở thời điểm hiện tại.
+</p>
 
                     {% endif %}
 
@@ -161,19 +162,54 @@
                     <h5 class="fw-bold mb-4">
                         Thao tác
                     </h5>
-{% url 'messaging:conversation' application.pk as conversation_url %}
 
-{% if conversation_url %}
-<div class="mb-4">
-    <a href="{{ conversation_url }}"
-       class="idn-btn idn-btn--secondary">
+                    {% url 'messaging:conversation' application.pk as conversation_url %}
 
-        <i data-lucide="message-circle"></i>
-        Nhắn tin trao đổi
+                    {% if conversation_url %}
+                        <div class="mb-4">
+                            <a href="{{ conversation_url }}"
+                               class="idn-btn idn-btn--secondary">
 
-    </a>
-</div>
-{% endif %}
+                                <i data-lucide="message-circle"></i>
+                                Nhắn tin trao đổi
+
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    {% url 'interviews:list' application.pk as interview_url %}
+
+                    {% if interview_url %}
+                        <div class="mb-4">
+                            <a href="{{ interview_url }}"
+                               class="idn-btn idn-btn--secondary">
+
+                                <i data-lucide="calendar-days"></i>
+                                Lịch phỏng vấn
+
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    {% if application.status == 'IN_PROGRESS' or application.status == 'COMPLETED' or application.status == 'CANCELLED' %}
+
+                        {% url 'progress:detail' application.pk as progress_url %}
+
+                        {% if progress_url %}
+                            <div class="mb-4">
+                                <a href="{{ progress_url }}"
+                                   class="idn-btn idn-btn--secondary">
+
+                                    <i data-lucide="chart-no-axes-column"></i>
+                                    Tiến độ học việc
+
+                                </a>
+                            </div>
+                        {% endif %}
+
+                    {% endif %}
+
+
                     {% if can_accept %}
 
                     <form method="post"
