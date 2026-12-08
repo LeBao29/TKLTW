@@ -20,9 +20,7 @@ class ShiftForm(IntervalForm):
         super().__init__(*a,**kw)
         self.fields["kind"].choices=[("WORK","Tiếp nhận học viên")]
 class UploadForm(forms.Form):
-    file=forms.FileField(label="Excel hoặc ICS")
-    first=forms.DateField(widget=forms.DateInput(attrs={"type":"date"}),label="Từ ngày")
-    last=forms.DateField(widget=forms.DateInput(attrs={"type":"date"}),label="Đến ngày")
+    file=forms.FileField(label="Chọn file thời khóa biểu",widget=forms.ClearableFileInput(attrs={"accept":".xlsx,.ics","data-auto-upload":"true"}))
 def serialize(d):
     return {k:(v.isoformat() if isinstance(v,date) else v.hour*60+v.minute if k in ("start_time","end_time") else v) for k,v in d.items()}
 def page(request,title,form=None,**kw):
@@ -74,9 +72,10 @@ def upload(request):
         request.session.pop("bao_pending",None)
         if f.is_valid():
             try:
-                rows,errors=parse_upload(f.cleaned_data["file"],f.cleaned_data["first"],f.cleaned_data["last"])
+                rows,errors=parse_upload(f.cleaned_data["file"])
                 existing=request.session.get("bao_intervals",[])
                 rows=[r for r in rows if r not in existing]
+                if not rows and not errors: errors.append("Không có buổi học mới trong file.")
                 if len(existing)+len(rows)>12: errors.append("Bản demo chỉ lưu tối đa 12 khoảng lịch")
                 if rows and not errors: request.session["bao_pending"]=rows
                 return page(request,"Xác nhận import",preview=rows,errors=errors,can_confirm=bool(rows and not errors),tab="import")
@@ -87,8 +86,11 @@ def confirm(request):
     pending=request.session.pop("bao_pending",[])
     rows=request.session.get("bao_intervals",[])
     new=[r for r in pending if r not in rows]
-    if len(rows)+len(new)<=12: request.session["bao_intervals"]=rows+new
-    return redirect("bao_schedule")
+    if len(rows)+len(new)<=12 and pending:
+        request.session["bao_intervals"]=rows+new
+        first=min(r["valid_from"] for r in pending)
+        return redirect("/?week="+first)
+    return redirect("/?tab=import")
 class CompareForm(forms.Form):
     first=forms.DateField(widget=forms.DateInput(attrs={"type":"date"}),label="Từ ngày")
     last=forms.DateField(widget=forms.DateInput(attrs={"type":"date"}),label="Đến ngày")

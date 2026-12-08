@@ -14,3 +14,7 @@ Added edit, preference, upload/confirm, employer shifts and comparison screens. 
 
 ## Unified schedule navigation
 Open `/` and use its five tabs. Existing endpoints remain available for form submissions. The employer tab simulates the employer role; there is no real authentication yet. This is still a preview, not a production merge candidate.
+
+
+## Import dates automatically
+Select an XLSX or ICS file. Dates come from the file; no manual date range is required. Preview and confirm (MD033), then the calendar opens the imported week. Existing exact duplicates are skipped. Local preview limits and ICS recurrence restrictions still apply.

@@ -21,8 +21,8 @@ def row(values):
     if not 0<=weekday<=6 or not 0<=a<b<=1440 or first>last or not subject or len(str(subject))>150:
         raise ValueError("Dữ liệu lịch không hợp lệ")
     return dict(subject=str(subject),kind="STUDY",weekday=weekday,start_time=a,end_time=b,valid_from=first.isoformat(),valid_to=last.isoformat())
-def parse_upload(upload,first,last):
-    if last<first or (last-first).days>366: raise ValueError("Khoảng import tối đa 367 ngày")
+def parse_upload(upload):
+    """Use the dates embedded in each Excel row or ICS event."""
     data=upload.read(2_000_001)
     if len(data)>2_000_000: raise ValueError("File vượt quá 2 MB")
     rows=[];errors=[]
@@ -45,6 +45,7 @@ def parse_upload(upload,first,last):
         zone=ZoneInfo("Asia/Ho_Chi_Minh")
         cal=Calendar.from_ical(data)
         for i,event in enumerate(cal.walk("VEVENT"),1):
+            if i>500: raise ValueError("Tối đa 500 sự kiện")
             try:
                 if any(k in event for k in ("RRULE","RDATE","EXDATE","RECURRENCE-ID")):
                     raise ValueError("Lịch lặp/ngoại lệ chưa được hỗ trợ; hãy xuất các buổi riêng lẻ")
@@ -52,7 +53,6 @@ def parse_upload(upload,first,last):
                 if not isinstance(a,datetime) or not isinstance(b,datetime): raise ValueError("Không hỗ trợ sự kiện cả ngày")
                 a=a.astimezone(zone) if a.tzinfo else a.replace(tzinfo=zone)
                 b=b.astimezone(zone) if b.tzinfo else b.replace(tzinfo=zone)
-                if not first<=a.date()<=last: continue
                 if a.date()!=b.date(): raise ValueError("Sự kiện qua đêm chưa hỗ trợ")
                 rows.append(row([str(event.get("SUMMARY","Buổi học")),a.weekday(),a.time(),b.time(),a.date(),a.date()]))
             except (ValueError,TypeError,KeyError) as e: errors.append(f"Sự kiện {i}: {e}")

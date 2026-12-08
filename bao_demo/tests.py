@@ -37,3 +37,28 @@ class Algorithms(SimpleTestCase):
     def test_preference_redirect(self):
         response=self.client.post("/preference/",{"max_hours_per_week":20,"available_from":"2026-12-10","available_to":"2027-01-10"})
         self.assertRedirects(response,"/?tab=availability")
+
+    def test_import_dates_from_excel(self):
+        from io import BytesIO
+        from openpyxl import Workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.schedules.importers import FIELDS
+        wb=Workbook()
+        wb.active.append(FIELDS)
+        wb.active.append(["Lập trình",0,"08:00","09:00","2026-12-07","2026-12-13"])
+        buf=BytesIO()
+        wb.save(buf)
+        response=self.client.post("/import/",{"file":SimpleUploadedFile("schedule.xlsx",buf.getvalue())})
+        self.assertContains(response,"Xác nhận và cập nhật thời khóa biểu")
+        self.assertFalse(self.client.session.get("bao_intervals"))
+        response=self.client.post("/import/confirm/")
+        self.assertRedirects(response,"/?week=2026-12-07")
+        self.assertContains(self.client.get("/?week=2026-12-07"),"Lập trình")
+
+    def test_import_ics_without_date_inputs(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        data=b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//InternDN//Test//EN\r\nBEGIN:VEVENT\r\nUID:test-1\r\nDTSTAMP:20261207T000000Z\r\nDTSTART:20261207T010000Z\r\nDTEND:20261207T020000Z\r\nSUMMARY:Web\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        response=self.client.post("/import/",{"file":SimpleUploadedFile("schedule.ics",data)})
+        self.assertContains(response,"Xác nhận và cập nhật thời khóa biểu")
+        self.assertRedirects(self.client.post("/import/confirm/"),"/?week=2026-12-07")
+        self.assertContains(self.client.get("/?week=2026-12-07"),"Web")
