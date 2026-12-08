@@ -161,7 +161,19 @@
                     <h5 class="fw-bold mb-4">
                         Thao tác
                     </h5>
+{% url 'messaging:conversation' application.pk as conversation_url %}
 
+{% if conversation_url %}
+<div class="mb-4">
+    <a href="{{ conversation_url }}"
+       class="idn-btn idn-btn--secondary">
+
+        <i data-lucide="message-circle"></i>
+        Nhắn tin trao đổi
+
+    </a>
+</div>
+{% endif %}
                     {% if can_accept %}
 
                     <form method="post"
