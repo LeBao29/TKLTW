@@ -1,0 +1,104 @@
+from datetime import date,timedelta
+from django.contrib import messages
+from django.db import IntegrityError,transaction
+from django.shortcuts import render,redirect,get_object_or_404
+from django.views.decorators.http import require_POST,require_http_methods
+from django.utils import timezone
+from apps.accounts.permissions import role_required
+from apps.students.services import get_or_create_student_profile
+from apps.opportunities.models import Opportunity
+from apps.applications.models import Application
+from apps.matching.services import match
+from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
+from .forms import StudyForm,AvailabilityForm,ShiftForm,PreferenceForm
+from .importers import parse_upload
+
+KINDS={"study":(StudentSchedule,StudyForm),"availability":(Availability,AvailabilityForm)}
+def display(obj):
+    return dict(pk=obj.pk,subject=getattr(obj,"subject",obj.get_kind_display() if isinstance(obj,Availability) else "Ca tiếp nhận"),weekday=["T2","T3","T4","T5","T6","T7","CN"][obj.weekday],start=f"{obj.start_time//60:02}:{obj.start_time%60:02}",end=f"{obj.end_time//60:02}:{obj.end_time%60:02}",first=obj.valid_from,last=obj.valid_to,mandatory=getattr(obj,"mandatory",False))
+
+def save_form(form,owner,field):
+    if not form.is_valid(): return False
+    obj=form.save(commit=False); setattr(obj,field,owner)
+    try:
+        with transaction.atomic(): obj.save()
+    except IntegrityError:
+        form.add_error(None,"Khung giờ trùng hoặc dữ liệu không hợp lệ."); return False
+    return True
+
+@role_required("STUDENT")
+@require_http_methods(["GET","POST"])
+def schedule(request):
+    student=get_or_create_student_profile(request.user)
+    tab=request.GET.get("tab","study")
+    if tab not in ("study","availability","import"): tab="study"
+    forms={"study":StudyForm(),"availability":AvailabilityForm(),"preference":PreferenceForm(instance=StudentWorkPreference.objects.filter(student=student).first())}
+    preview=None; errors=[]
+    if request.method=="POST":
+        action=request.POST.get("action")
+        if action in KINDS:
+            model,cls=KINDS[action]
+            obj=get_object_or_404(model,student=student,pk=request.POST["pk"]) if request.POST.get("pk") else None
+            forms[action]=cls(request.POST,instance=obj)
+            if save_form(forms[action],student,"student"): return redirect("/student/schedule/?tab="+action)
+            tab=action
+        elif action=="preference":
+            forms["preference"]=PreferenceForm(request.POST,instance=StudentWorkPreference.objects.filter(student=student).first())
+            if save_form(forms["preference"],student,"student"): return redirect("/student/schedule/?tab=availability")
+            tab="availability"
+        elif action=="preview":
+            tab="import"; request.session.pop("schedule_import",None)
+            try:
+                preview,errors=parse_upload(request.FILES["file"])
+                if not errors and preview: request.session["schedule_import"]={"student":student.pk,"rows":preview}
+            except Exception:
+                errors=["Không đọc được file. Kiểm tra định dạng Excel/ICS và nội dung."]
+        elif action=="confirm":
+            pending=request.session.pop("schedule_import",None)
+            if pending and pending["student"]==student.pk:
+                with transaction.atomic():
+                    for row in pending["rows"]:
+                        key={k:v for k,v in row.items() if k not in ("kind","subject")}
+                        StudentSchedule.objects.get_or_create(student=student,**key,defaults={"subject":row["subject"]})
+                messages.success(request,"Đã cập nhật thời khóa biểu.")
+            return redirect("/student/schedule/")
+    elif request.GET.get("edit") and tab in KINDS:
+        model,cls=KINDS[tab]
+        forms[tab]=cls(instance=get_object_or_404(model,student=student,pk=request.GET["edit"]))
+    studies=StudentSchedule.objects.filter(student=student).order_by("weekday","start_time","pk")
+    availability=Availability.objects.filter(student=student).order_by("weekday","start_time","pk")
+    try: week=date.fromisoformat(request.GET.get("week",""))
+    except ValueError: week=timezone.localdate()
+    week-=timedelta(days=week.weekday())
+    days=[]
+    for i in range(7):
+        day=week+timedelta(days=i)
+        days.append(dict(date=day,events=[display(r) for r in studies if r.weekday==i and r.valid_from<=day<=r.valid_to]))
+    return render(request,"schedules/student.html",dict(tab=tab,forms=forms,studies=[display(r) for r in studies],availability=[display(r) for r in availability],days=days,previous=week-timedelta(days=7),following=week+timedelta(days=7),preview=preview,errors=errors,can_confirm=bool(preview and not errors)))
+
+@role_required("STUDENT")
+@require_POST
+def remove(request,kind,pk):
+    student=get_or_create_student_profile(request.user)
+    if kind not in KINDS: from django.http import Http404; raise Http404
+    get_object_or_404(KINDS[kind][0],student=student,pk=pk).delete()
+    return redirect("/student/schedule/?tab="+kind)
+
+@role_required("EMPLOYER")
+@require_http_methods(["GET","POST"])
+def employer(request):
+    jobs=Opportunity.objects.filter(company__user=request.user).order_by("title","pk")
+    job_id=request.GET.get("job") or request.POST.get("job")
+    job=get_object_or_404(jobs,pk=job_id) if job_id else jobs.first()
+    form=ShiftForm()
+    if job and request.method=="POST":
+        if request.POST.get("action")=="delete":
+            get_object_or_404(WorkSchedule,opportunity=job,pk=request.POST.get("pk")).delete()
+            return redirect("/employer/schedule/?job="+str(job.pk))
+        obj=get_object_or_404(WorkSchedule,opportunity=job,pk=request.POST["pk"]) if request.POST.get("pk") else None
+        form=ShiftForm(request.POST,instance=obj)
+        if save_form(form,job,"opportunity"): return redirect("/employer/schedule/?job="+str(job.pk))
+    elif job and request.GET.get("edit"):
+        form=ShiftForm(instance=get_object_or_404(WorkSchedule,opportunity=job,pk=request.GET["edit"]))
+    candidates=[dict(application=a,result=match(a.student,job)) for a in Application.objects.filter(opportunity=job).select_related("student")] if job else []
+    return render(request,"schedules/employer.html",dict(jobs=jobs,job=job,form=form,shifts=[display(r) for r in WorkSchedule.objects.filter(opportunity=job).order_by("weekday","start_time")] if job else [],candidates=candidates))

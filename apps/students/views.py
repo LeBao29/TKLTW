@@ -61,6 +61,10 @@ class StudentDashboardView(StudentOnlyMixin, TemplateView):
             ("Nguyện vọng", bool(ctx["preferences_count"])),
         ]
         ctx["profile_completed"] = sum(done for _, done in ctx["profile_checklist"])
+        from apps.matching.services import recommendations
+        matches = recommendations(profile)
+        ctx["matching_count"] = len(matches)
+        ctx["recommendations"] = matches[:10]
         return ctx
 
 

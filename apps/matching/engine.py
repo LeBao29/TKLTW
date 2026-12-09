@@ -4,6 +4,8 @@ from .scoring import skill_score,preference_score,combine
 from apps.schedules.intervals import minutes,subtract,intersect
 
 def schedule_fit(rows, preference, job):
+    if not job.get("start_date") or not job.get("end_date"):
+        return None,False,["Tin chưa khai báo khoảng thời gian học việc."],[]
     first=date.fromisoformat(job["start_date"])
     last=date.fromisoformat(job["end_date"])
     hours=job.get("hours_per_week")
@@ -48,7 +50,7 @@ def calculate_match(profile,rows,preference,job,today):
     pref=preference_score(preferences,job)
     if skill is None: reasons.append("Chưa khai báo kỹ năng.")
     if pref is None: reasons.append("Chưa khai báo nguyện vọng.")
-    public=job.get("status")=="PUBLISHED" and job["deadline"]>=today.isoformat() and job["end_date"]>=today.isoformat()
+    public=job.get("status")=="PUBLISHED" and (job.get("deadline") or "")>=today.isoformat() and (job.get("end_date") or "")>=today.isoformat()
     if not public: reasons.append("Tin không còn công khai hợp lệ.")
     warnings=["Kỹ năng bắt buộc chưa đạt: "+str(k) for k,m,r in req if r and levels.get(k,0)<m]
     result=combine(skill,schedule,pref,eligible and public)

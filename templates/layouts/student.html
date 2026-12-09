@@ -14,6 +14,7 @@
     {% url 'moderation:my-reports' as url_my_reports %}
 
     <ul class="idn-sidebar-nav">
+      {% url 'schedules:student' as schedule_url %}{% if schedule_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'schedules' %}is-active{% endif %}" href="{{ schedule_url }}"><i data-lucide="calendar-days"></i><span>Thời khóa biểu</span></a></li>{% endif %}
       {% if url_student_home %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{{ url_student_home }}">

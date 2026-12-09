@@ -1084,7 +1084,7 @@
 
                         <div class="card-footer">
                             <span class="match-mini">
-                                ✦ {{ item.match_score }}% phù hợp*
+                                {% if item.match_score != None %}{{ item.match_score|floatformat:1 }}% phù hợp{% else %}Chưa đủ dữ liệu{% endif %}
                             </span>
 
                             <span class="work-hours">
@@ -1177,57 +1177,57 @@
 
                             <div class="match-box">
                                 <div class="match-heading">
-                                    <strong>Điểm phù hợp tổng thể*</strong>
+                                    <strong>Điểm phù hợp tổng thể</strong>
                                     <div class="score">
-                                        {{ selected_opportunity.match_score }}<small>/100</small>
+                                        {% if selected_opportunity.match_score != None %}{{ selected_opportunity.match_score|floatformat:1 }}%{% else %}—{% endif %}
                                     </div>
                                 </div>
 
                                 <p class="demo-note">
-                                    * Điểm minh họa, chưa phải kết quả matching thực tế.
+                                    Điểm tính từ hồ sơ và lịch học thực tế. Đăng nhập sinh viên và khai báo đủ dữ liệu để xem điểm.
                                 </p>
 
                                 <div class="score-row">
                                     <span>Kỹ năng</span>
-                                    <strong>{{ selected_opportunity.skill_score }}%</strong>
+                                    <strong>{% if selected_opportunity.skill_score != None %}{{ selected_opportunity.skill_score|floatformat:1 }}%{% else %}—{% endif %}</strong>
                                 </div>
                                 <div class="progress">
                                     <div class="progress-fill"
-                                         style="width: {{ selected_opportunity.skill_score }}%">
+                                         style="width: {% if selected_opportunity.skill_score != None %}{{ selected_opportunity.skill_score|floatformat:'1u' }}%{% else %}0%{% endif %}">
                                     </div>
                                 </div>
 
                                 <div class="score-row">
                                     <span>Lịch học</span>
-                                    <strong>{{ selected_opportunity.schedule_score }}%</strong>
+                                    <strong>{% if selected_opportunity.schedule_score != None %}{{ selected_opportunity.schedule_score|floatformat:1 }}%{% else %}—{% endif %}</strong>
                                 </div>
                                 <div class="progress">
                                     <div class="progress-fill"
-                                         style="width: {{ selected_opportunity.schedule_score }}%">
+                                         style="width: {% if selected_opportunity.schedule_score != None %}{{ selected_opportunity.schedule_score|floatformat:'1u' }}%{% else %}0%{% endif %}">
                                     </div>
                                 </div>
 
                                 <div class="score-row">
                                     <span>Nguyện vọng</span>
-                                    <strong>{{ selected_opportunity.preference_score }}%</strong>
+                                    <strong>{% if selected_opportunity.preference_score != None %}{{ selected_opportunity.preference_score|floatformat:1 }}%{% else %}—{% endif %}</strong>
                                 </div>
                                 <div class="progress">
                                     <div class="progress-fill"
-                                         style="width: {{ selected_opportunity.preference_score }}%">
+                                         style="width: {% if selected_opportunity.preference_score != None %}{{ selected_opportunity.preference_score|floatformat:'1u' }}%{% else %}0%{% endif %}">
                                     </div>
                                 </div>
 
                                 {% if selected_opportunity.schedule_compatible %}
                                     <div class="schedule-note">
-                                        ✓ Lịch học minh họa phù hợp
+                                        ✓ Lịch và hồ sơ đủ điều kiện
                                     </div>
                                 {% else %}
                                     <div class="schedule-note"
                                          style="color:var(--color-warning)">
-                                        ! Cần kiểm tra lại lịch học
+                                        ! Cần kiểm tra lại lịch học và hồ sơ
                                     </div>
                                 {% endif %}
-                            </div>
+                            {% for reason in selected_opportunity.reasons %}<p class="demo-note">{{ reason }}</p>{% endfor %}</div>
                         </section>
 
                         <section class="detail-section">

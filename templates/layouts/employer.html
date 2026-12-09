@@ -14,6 +14,7 @@
     {% url 'accounts:change-password' as url_change_pw %}
 
     <ul class="idn-sidebar-nav">
+      {% url 'schedules:employer' as schedule_url %}{% if schedule_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'schedules' %}is-active{% endif %}" href="{{ schedule_url }}"><i data-lucide="calendar-days"></i><span>Lịch tiếp nhận</span></a></li>{% endif %}
       {% if url_company_home %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{{ url_company_home }}">

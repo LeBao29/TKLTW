@@ -17,12 +17,12 @@
   </div>
 </section>
 <div class="row g-3 mb-4">
-  <div class="col-md-4"><div class="idn-card h-100"><h2 class="idn-card-title">Cơ hội phù hợp</h2><p class="idn-muted mt-2 mb-0">Chưa có kết quả Matching</p></div></div>
+  <div class="col-md-4"><div class="idn-card h-100"><h2 class="idn-card-title">Cơ hội phù hợp</h2><p class="idn-muted mt-2 mb-0">{% if matching_count %}{{ matching_count }} cơ hội phù hợp{% else %}Chưa có kết quả Matching{% endif %}</p></div></div>
   <div class="col-md-4"><div class="idn-card h-100"><h2 class="idn-card-title">Đã ứng tuyển</h2><div class="idn-metric-value">{{ applications_count }}</div></div></div>
   <div class="col-md-4"><div class="idn-card h-100"><h2 class="idn-card-title">Phỏng vấn sắp tới</h2><div class="idn-metric-value">{{ interviews_count }}</div></div></div>
 </div>
 <h2 class="h4 mb-3">Gợi ý dành riêng cho bạn</h2>
-<section class="idn-card mb-4"><p class="idn-muted">Chưa có kết quả gợi ý cá nhân hóa. Hãy hoàn thiện hồ sơ và tìm các cơ hội công khai.</p><a class="idn-btn idn-btn--primary" href="{% url 'search:opportunity_search' %}">Tìm cơ hội</a></section>
+<section class="idn-card mb-4">{% for item in recommendations %}<div class="py-3 border-bottom"><a href="{% url 'search:opportunity_search' %}?selected={{ item.opportunity.pk }}"><strong>{{ item.opportunity.title }}</strong></a> · {{ item.match.total_score|floatformat:1 }}%<form method="post" action="{% url 'matching:feedback' item.opportunity.pk %}">{% csrf_token %}<button class="idn-btn idn-btn--sm idn-btn--primary" name="action" value="INTERESTED">{% if item.feedback == "INTERESTED" %}Đã quan tâm{% else %}Quan tâm{% endif %}</button> <button class="idn-btn idn-btn--sm idn-btn--secondary" name="action" value="SKIPPED">Bỏ qua</button></form></div>{% empty %}<p class="idn-muted">Chưa có kết quả gợi ý cá nhân hóa. Hãy hoàn thiện hồ sơ và khai báo lịch rảnh.</p>{% endfor %}<a class="idn-btn idn-btn--primary mt-3" href="{% url 'search:opportunity_search' %}">Tìm cơ hội</a></section>
 <section class="idn-card mb-4"><h2 class="idn-card-title mb-3">Lịch phỏng vấn sắp tới</h2>
 {% for interview in upcoming_interviews %}<div class="py-2 border-bottom"><strong>{{ interview.application.opportunity.title }}</strong><div class="idn-muted">{{ interview.starts_at|date:"d/m/Y H:i" }} · {% if interview.status == 'CONFIRMED' %}Đã xác nhận{% else %}Chờ xác nhận{% endif %}</div></div>{% empty %}<p class="idn-muted mb-0">Chưa có lịch phỏng vấn sắp tới.</p>{% endfor %}
 </section>
