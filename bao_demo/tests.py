@@ -114,3 +114,18 @@ class Algorithms(SimpleTestCase):
         self.assertEqual(result["total_score"],70)
         self.assertFalse(result["eligible"])
         self.assertEqual(recommend_opportunities(profile,blocked,pref,[job],{},today),[])
+
+    def test_two_column_search(self):
+        response=self.client.get("/search/",{"q":"Python"})
+        self.assertContains(response,"Tìm cơ hội của bạn.")
+        self.assertContains(response,"Python Backend Intern")
+        self.assertNotContains(response,"Mobile Intern")
+        self.assertEqual(response.context["selected"]["job"]["id"],1)
+        response=self.client.get("/search/",{"selected":3})
+        self.assertEqual(response.context["selected"]["job"]["id"],3)
+        self.assertRedirects(self.client.post("/search/3/save/"),"/search/?selected=3")
+        self.assertEqual(self.client.session["bao_match_feedback"]["3"],"INTERESTED")
+        self.assertRedirects(self.client.post("/search/3/apply/"),"/search/?selected=3")
+        self.assertIn("3",self.client.session["bao_search_applications"])
+        self.assertNotIn("1",self.client.session["bao_search_applications"])
+        self.assertEqual(self.client.post("/search/999/apply/").status_code,404)

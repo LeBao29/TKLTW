@@ -10,3 +10,6 @@ urlpatterns += [path("opportunities/",application.opportunity,name="bao_opportun
 
 from . import matching_views as matching
 urlpatterns += [path("matching/",matching.matching,name="bao_matching"),path("matching/feedback/<int:job_id>/",matching.feedback),path("matching/candidates/",matching.candidates)]
+
+from . import search_views as search
+urlpatterns += [path("search/",search.search,name="bao_search"),path("search/<int:job_id>/save/",search.save),path("search/<int:job_id>/apply/",search.apply)]

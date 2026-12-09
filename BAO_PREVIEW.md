@@ -26,3 +26,7 @@ Student calendar now has three tabs. Open /employer/ to define a single demo opp
 
 ## Matching preview (MD052–MD057)
 Open /matching/ and edit the test profile. The five fixture jobs use the week of first visit. Their scores are calculated from the actual session calendar, not constants. /matching/candidates/ uses the same service for a single simulated student. Recommendations require eligibility and >=60; skipped items remain visible in all opportunities, interested items are saved separately. Shared CSS copied from develop c5bf830 into a namespaced preview directory; no develop merge. No real ORM, cross-account authorization, actual candidate/application list, or production integration. Existing single-opportunity application simulation is separate from these five fixtures. Tests added but not executed in this environment.
+
+
+## Two-column search
+/search/ is the main preview search UI. CSS extracted from develop's apps/search/templates/search/search_results.html and adapted to concept layout. Filters, selection, computed matching, save and per-job simulated application are wired. /opportunities/ remains the separate legacy proposal simulation; search applications are not yet linked to proposal sending or real applications. No real login or database. Tests added, execution pending.
