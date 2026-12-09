@@ -22,3 +22,7 @@ Select an XLSX or ICS file. Dates come from the file; no manual date range is re
 
 ## Application schedule flow (simulation)
 Student calendar now has three tabs. Open /employer/ to define a single demo opportunity's shifts, /opportunities/ to view automatic fit and apply. Employer can send a snapshot of the shifts, and student can confirm only if the current schedule still satisfies mandatory shifts or request a change. No manual comparison dates. Application submission in this preview is simulated and allowed even if data is incomplete; real eligibility and application policies must be enforced by the integration owner. No real notification, multi-user access, ORM or application state integration. Do not merge the demo harness unchanged. Tests added; execution not verified.
+
+
+## Matching preview (MD052–MD057)
+Open /matching/ and edit the test profile. The five fixture jobs use the week of first visit. Their scores are calculated from the actual session calendar, not constants. /matching/candidates/ uses the same service for a single simulated student. Recommendations require eligibility and >=60; skipped items remain visible in all opportunities, interested items are saved separately. Shared CSS copied from develop c5bf830 into a namespaced preview directory; no develop merge. No real ORM, cross-account authorization, actual candidate/application list, or production integration. Existing single-opportunity application simulation is separate from these five fixtures. Tests added but not executed in this environment.

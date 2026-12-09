@@ -85,3 +85,26 @@ class Algorithms(SimpleTestCase):
         self.assertEqual(self.client.session["bao_proposal"]["status"],"PENDING")
         self.client.post("/opportunities/proposal/decide/",{"action":"change","proposal_id":proposal["id"]})
         self.assertEqual(self.client.session["bao_proposal"]["status"],"CHANGE_REQUESTED")
+
+    def test_matching_preview(self):
+        self.assertContains(self.client.get("/matching/"),"Gợi ý dành riêng cho bạn")
+        self.assertContains(self.client.get("/matching/candidates/"),"Mức độ phù hợp ứng viên")
+        self.assertRedirects(self.client.post("/matching/feedback/1/",{"action":"SKIPPED"}),"/matching/")
+        self.assertEqual(self.client.session["bao_match_feedback"]["1"],"SKIPPED")
+    def test_dynamic_matching(self):
+        from apps.matching.engine import calculate_match,recommend_opportunities
+        from datetime import date
+        today=date(2026,12,7)
+        d=dict(weekday=0,start_time=480,end_time=600,valid_from="2026-12-07",valid_to="2026-12-13")
+        job=dict(id=1,position="backend",mode="REMOTE",location="Hải Châu",requirements=[("Python",4,True)],hours_per_week=2,start_date="2026-12-07",end_date="2026-12-13",deadline="2026-12-13",published_at="2026-12-07",status="PUBLISHED",shifts=[dict(d,mandatory=True)])
+        profile=dict(levels={"Python":4},preferences=[{"position":"backend"}])
+        pref=dict(max_hours_per_week=2,available_from="2026-12-07",available_to="2026-12-13")
+        rows=[dict(d,kind="FREE")]
+        self.assertEqual(calculate_match(profile,rows,pref,job,today)["total_score"],100)
+        self.assertEqual(len(recommend_opportunities(profile,rows,pref,[job],{},today)),1)
+        self.assertEqual(recommend_opportunities(profile,rows,pref,[job],{"1":"SKIPPED"},today),[])
+        blocked=rows+[dict(d,kind="BUSY")]
+        result=calculate_match(profile,blocked,pref,job,today)
+        self.assertEqual(result["total_score"],70)
+        self.assertFalse(result["eligible"])
+        self.assertEqual(recommend_opportunities(profile,blocked,pref,[job],{},today),[])

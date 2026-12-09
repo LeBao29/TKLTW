@@ -7,3 +7,6 @@ urlpatterns += [path("preference/",extra.preference,name="bao_preference"),path(
 
 from . import application_views as application
 urlpatterns += [path("opportunities/",application.opportunity,name="bao_opportunity"),path("opportunities/apply/",application.apply),path("opportunities/proposal/decide/",application.decide),path("employer/",application.employer,name="bao_employer"),path("employer/proposal/send/",application.send_proposal)]
+
+from . import matching_views as matching
+urlpatterns += [path("matching/",matching.matching,name="bao_matching"),path("matching/feedback/<int:job_id>/",matching.feedback),path("matching/candidates/",matching.candidates)]
