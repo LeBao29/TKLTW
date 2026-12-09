@@ -280,11 +280,12 @@ class ProgressModelTests(LearningTestBase):
             report_date=today - timedelta(days=1),
         )
 
-        entries = list(
-            Progress.objects.filter(
-                application=self.application,
-            )
-        )
+        from apps.progress.services import get_progress_entries
+
+        entries = list(get_progress_entries(
+            user=self.student_user,
+            application_id=self.application.pk,
+        ))
 
         self.assertEqual(entries, [newer, older])
 

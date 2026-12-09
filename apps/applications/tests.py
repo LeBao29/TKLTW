@@ -297,14 +297,23 @@ class ApplicationHistoryModelTests(TestCase):
 
     # APP11
     def test_11_same_status_history_rejected(self):
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                ApplicationHistory.objects.create(
-                    application=self.application,
-                    from_status=ApplicationStatus.SUBMITTED,
-                    to_status=ApplicationStatus.SUBMITTED,
-                    actor=self.employer_user,
-                )
+        history = ApplicationHistory(
+            application=self.application,
+            from_status=ApplicationStatus.SUBMITTED,
+            to_status=ApplicationStatus.SUBMITTED,
+            actor=self.employer_user,
+        )
+        with self.assertRaises(ValidationError):
+            history.full_clean()
+        with self.assertRaises(ValidationError):
+            history.save()
+        with self.assertRaises(ValidationError):
+            ApplicationHistory.objects.bulk_create([history])
+        self.assertFalse(ApplicationHistory.objects.filter(
+            application=self.application,
+            from_status=ApplicationStatus.SUBMITTED,
+            to_status=ApplicationStatus.SUBMITTED,
+        ).exists())
 
     # APP12
     def test_12_invalid_from_status_rejected(self):
