@@ -62,3 +62,47 @@ class ScheduleTests(TestCase):
             WorkSchedule.objects.create(opportunity=self.opp, mandatory=False, **self.interval)
         self.opp.delete()
         self.assertFalse(WorkSchedule.objects.filter(pk=obj.pk).exists())
+
+
+    def test_weekly_policy(self):
+        from .forms import StudyForm,AvailabilityForm,ShiftForm
+        from .weekly import normalize_subject
+        from apps.matching.services import student_snapshot
+        self.assertNotIn("valid_from",StudyForm().fields)
+        self.assertNotIn("valid_to",AvailabilityForm().fields)
+        self.assertIn("valid_to",ShiftForm().fields)
+        self.assertEqual(normalize_subject("21321922 - 24-0104\nTư tưởng Hồ Chí Minh\nPhòng: A5-404C"),"Tư tưởng Hồ Chí Minh")
+        self.assertEqual(normalize_subject("Toán 1"),"Toán 1")
+        StudentSchedule.objects.create(student=self.student,subject="Toán 1",**self.interval)
+        rows=student_snapshot(self.student)[1]
+        self.assertEqual(rows[0]["valid_from"],"0001-01-01")
+        self.assertEqual(rows[0]["valid_to"],"9999-12-31")
+
+    def test_weekly_import_four_columns(self):
+        from io import BytesIO
+        from openpyxl import Workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .weekly_importers import parse_weekly_upload
+        wb=Workbook()
+        wb.active.append(["subject","weekday","start_time","end_time","room"])
+        wb.active.append(["Toán 1",0,"08:00","10:00","A5-404C"])
+        buf=BytesIO(); wb.save(buf)
+        rows,errors=parse_weekly_upload(SimpleUploadedFile("weekly.xlsx",buf.getvalue()))
+        self.assertEqual(errors,[])
+        self.assertEqual(rows[0]["subject"],"Toán 1")
+        self.assertEqual(rows[0]["valid_to"],"9999-12-31")
+
+    def test_weekly_calendar_crud(self):
+        from django.urls import reverse
+        user=self.student.user
+        user.status="ACTIVE"; user.save(update_fields=["status"])
+        self.client.force_login(user)
+        url=reverse("schedules:student")
+        data=dict(action="study",subject="Toán 1",weekday=0,start_time="08:00",end_time="10:00")
+        self.assertRedirects(self.client.post(url,data),url+"?tab=study")
+        obj=StudentSchedule.objects.get(student=self.student)
+        self.assertEqual(obj.valid_to,date.max)
+        self.assertContains(self.client.get(url,{"week":"2035-01-01"}),"Toán 1")
+        self.assertNotContains(self.client.get(url),"Hiệu lực")
+        self.assertRedirects(self.client.post(reverse("schedules:remove",args=["study",obj.pk])),url+"?tab=study")
+        self.assertFalse(StudentSchedule.objects.filter(student=self.student).exists())

@@ -1,4 +1,5 @@
 from django import forms
+from .weekly import normalize_subject
 from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
 
 class IntervalForm(forms.ModelForm):
@@ -23,15 +24,21 @@ class IntervalForm(forms.ModelForm):
         if d.get("valid_from") and d.get("valid_to") and d["valid_from"]>d["valid_to"]: self.add_error("valid_to","Ngày kết thúc không hợp lệ.")
         return d
 
-class StudyForm(IntervalForm):
+class WeeklyIntervalForm(IntervalForm):
+    valid_from=None
+    valid_to=None
+
+class StudyForm(WeeklyIntervalForm):
+    def clean_subject(self):
+        return normalize_subject(self.cleaned_data["subject"])
     class Meta:
         model=StudentSchedule
-        fields=("subject","weekday","start_time","end_time","valid_from","valid_to")
+        fields=("subject","weekday","start_time","end_time")
         labels={"subject":"Môn học"}
-class AvailabilityForm(IntervalForm):
+class AvailabilityForm(WeeklyIntervalForm):
     class Meta:
         model=Availability
-        fields=("kind","weekday","start_time","end_time","valid_from","valid_to")
+        fields=("kind","weekday","start_time","end_time")
         labels={"kind":"Bận / rảnh"}
 class ShiftForm(IntervalForm):
     class Meta:

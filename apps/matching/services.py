@@ -1,5 +1,6 @@
 """ORM adapter shared by search, dashboard and employer candidate views."""
 from django.utils import timezone
+from apps.schedules.weekly import WEEKLY_FROM,WEEKLY_TO,unique_weekly
 from apps.schedules.models import StudentSchedule,Availability,StudentWorkPreference
 from apps.moderation.opportunity_services import public_queryset
 from .engine import calculate_match as calculate_snapshot
@@ -7,13 +8,14 @@ from .models import RecommendationFeedback
 
 def interval(obj,kind=None):
     data=dict(weekday=obj.weekday,start_time=obj.start_time,end_time=obj.end_time,valid_from=obj.valid_from.isoformat(),valid_to=obj.valid_to.isoformat())
-    if kind: data["kind"]=kind
+    if kind:
+        data.update(kind=kind,valid_from=WEEKLY_FROM.isoformat(),valid_to=WEEKLY_TO.isoformat())
     return data
 
 def student_snapshot(student):
     profile=dict(levels=dict(student.studentskill_set.values_list("skill_id","level")),preferences=[dict(position=p.position_id,mode=p.mode,location=p.location) for p in student.preference_set.all()])
-    rows=[interval(r,"STUDY") for r in StudentSchedule.objects.filter(student=student)]
-    rows.extend(interval(r,r.kind) for r in Availability.objects.filter(student=student))
+    rows=[interval(r,"STUDY") for r in unique_weekly(StudentSchedule.objects.filter(student=student))]
+    rows.extend(interval(r,r.kind) for r in unique_weekly(Availability.objects.filter(student=student)))
     p=StudentWorkPreference.objects.filter(student=student).first()
     pref=dict(max_hours_per_week=p.max_hours_per_week,available_from=p.available_from.isoformat(),available_to=p.available_to.isoformat()) if p else None
     return profile,rows,pref

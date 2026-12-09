@@ -11,17 +11,31 @@ from apps.applications.models import Application
 from apps.matching.services import match
 from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
 from .forms import StudyForm,AvailabilityForm,ShiftForm,PreferenceForm
-from .importers import parse_upload
+from .weekly_importers import parse_weekly_upload
+from .weekly import WEEKLY_FROM,WEEKLY_TO,normalize_subject,unique_weekly
+from apps.students.models import StudentProfile
 
 KINDS={"study":(StudentSchedule,StudyForm),"availability":(Availability,AvailabilityForm)}
 def display(obj):
-    return dict(pk=obj.pk,subject=getattr(obj,"subject",obj.get_kind_display() if isinstance(obj,Availability) else "Ca tiếp nhận"),weekday=["T2","T3","T4","T5","T6","T7","CN"][obj.weekday],start=f"{obj.start_time//60:02}:{obj.start_time%60:02}",end=f"{obj.end_time//60:02}:{obj.end_time%60:02}",first=obj.valid_from,last=obj.valid_to,mandatory=getattr(obj,"mandatory",False))
+    return dict(pk=obj.pk,subject=normalize_subject(obj.subject) if isinstance(obj,StudentSchedule) else (obj.get_kind_display() if isinstance(obj,Availability) else "Ca tiếp nhận"),weekday=["T2","T3","T4","T5","T6","T7","CN"][obj.weekday],start=f"{obj.start_time//60:02}:{obj.start_time%60:02}",end=f"{obj.end_time//60:02}:{obj.end_time%60:02}",first=obj.valid_from,last=obj.valid_to,mandatory=getattr(obj,"mandatory",False))
 
 def save_form(form,owner,field):
     if not form.is_valid(): return False
     obj=form.save(commit=False); setattr(obj,field,owner)
     try:
-        with transaction.atomic(): obj.save()
+        with transaction.atomic():
+            if isinstance(obj,(StudentSchedule,Availability)):
+                StudentProfile.objects.select_for_update().get(pk=owner.pk)
+                old=type(obj).objects.filter(student=owner,pk=obj.pk).first() if obj.pk else None
+                def same_slot(value):
+                    qs=type(obj).objects.filter(student=owner,weekday=value.weekday,start_time=value.start_time,end_time=value.end_time)
+                    return qs.filter(kind=value.kind) if isinstance(value,Availability) else qs
+                duplicates=same_slot(old).exclude(pk=obj.pk) if old else type(obj).objects.none()
+                if same_slot(obj).exclude(pk=obj.pk).exclude(pk__in=duplicates.values("pk")).exists():
+                    form.add_error(None,"Khung giờ này đã tồn tại."); return False
+                duplicates.delete()
+                obj.valid_from=WEEKLY_FROM; obj.valid_to=WEEKLY_TO
+            obj.save()
     except IntegrityError:
         form.add_error(None,"Khung giờ trùng hoặc dữ liệu không hợp lệ."); return False
     return True
@@ -49,31 +63,36 @@ def schedule(request):
         elif action=="preview":
             tab="import"; request.session.pop("schedule_import",None)
             try:
-                preview,errors=parse_upload(request.FILES["file"])
+                preview,errors=parse_weekly_upload(request.FILES["file"])
                 if not errors and preview: request.session["schedule_import"]={"student":student.pk,"rows":preview}
             except Exception:
                 errors=["Không đọc được file. Kiểm tra định dạng Excel/ICS và nội dung."]
-        elif action=="confirm":
+        elif action in ("confirm","confirm_replace"):
             pending=request.session.pop("schedule_import",None)
             if pending and pending["student"]==student.pk:
                 with transaction.atomic():
+                    StudentProfile.objects.select_for_update().get(pk=student.pk)
+                    if action=="confirm_replace":
+                        StudentSchedule.objects.filter(student=student).delete()
                     for row in pending["rows"]:
-                        key={k:v for k,v in row.items() if k not in ("kind","subject")}
-                        StudentSchedule.objects.get_or_create(student=student,**key,defaults={"subject":row["subject"]})
+                        key={k:row[k] for k in ("weekday","start_time","end_time")}
+                        existing=StudentSchedule.objects.filter(student=student,**key)
+                        if not existing.exists():
+                            StudentSchedule.objects.create(student=student,**key,subject=row["subject"],valid_from=WEEKLY_FROM,valid_to=WEEKLY_TO)
                 messages.success(request,"Đã cập nhật thời khóa biểu.")
             return redirect("/student/schedule/")
     elif request.GET.get("edit") and tab in KINDS:
         model,cls=KINDS[tab]
         forms[tab]=cls(instance=get_object_or_404(model,student=student,pk=request.GET["edit"]))
-    studies=StudentSchedule.objects.filter(student=student).order_by("weekday","start_time","pk")
-    availability=Availability.objects.filter(student=student).order_by("weekday","start_time","pk")
+    studies=list(unique_weekly(StudentSchedule.objects.filter(student=student).order_by("weekday","start_time","-updated_at","-pk")))
+    availability=list(unique_weekly(Availability.objects.filter(student=student).order_by("weekday","start_time","-updated_at","-pk")))
     try: week=date.fromisoformat(request.GET.get("week",""))
     except ValueError: week=timezone.localdate()
     week-=timedelta(days=week.weekday())
     days=[]
     for i in range(7):
         day=week+timedelta(days=i)
-        days.append(dict(date=day,events=[display(r) for r in studies if r.weekday==i and r.valid_from<=day<=r.valid_to]))
+        days.append(dict(date=day,events=[display(r) for r in studies if r.weekday==i]))
     return render(request,"schedules/student.html",dict(tab=tab,forms=forms,studies=[display(r) for r in studies],availability=[display(r) for r in availability],days=days,previous=week-timedelta(days=7),following=week+timedelta(days=7),preview=preview,errors=errors,can_confirm=bool(preview and not errors)))
 
 @role_required("STUDENT")
@@ -81,7 +100,12 @@ def schedule(request):
 def remove(request,kind,pk):
     student=get_or_create_student_profile(request.user)
     if kind not in KINDS: from django.http import Http404; raise Http404
-    get_object_or_404(KINDS[kind][0],student=student,pk=pk).delete()
+    with transaction.atomic():
+        StudentProfile.objects.select_for_update().get(pk=student.pk)
+        obj=get_object_or_404(KINDS[kind][0],student=student,pk=pk)
+        qs=type(obj).objects.filter(student=student,weekday=obj.weekday,start_time=obj.start_time,end_time=obj.end_time)
+        if isinstance(obj,Availability): qs=qs.filter(kind=obj.kind)
+        qs.delete()
     return redirect("/student/schedule/?tab="+kind)
 
 @role_required("EMPLOYER")
