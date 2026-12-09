@@ -106,3 +106,26 @@ class ScheduleTests(TestCase):
         self.assertNotContains(self.client.get(url),"Hiệu lực")
         self.assertRedirects(self.client.post(reverse("schedules:remove",args=["study",obj.pk])),url+"?tab=study")
         self.assertFalse(StudentSchedule.objects.filter(student=self.student).exists())
+
+
+    def test_download_sample_round_trip(self):
+        from django.urls import reverse
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .weekly_importers import parse_weekly_upload
+        url=reverse("schedules:sample")
+        self.assertEqual(self.client.get(url).status_code,302)
+        user=self.student.user
+        user.status="ACTIVE"; user.save(update_fields=["status"])
+        self.client.force_login(user)
+        response=self.client.get(url)
+        self.assertEqual(response.status_code,200)
+        self.assertIn("InternDN_ThoiKhoaBieu_Mau.xlsx",response["Content-Disposition"])
+        data=b"".join(response.streaming_content)
+        response.close()
+        rows,errors=parse_weekly_upload(SimpleUploadedFile("sample.xlsx",data))
+        self.assertEqual(errors,[])
+        self.assertEqual(len(rows),3)
+        self.assertEqual(rows[0]["subject"],"Lập trình Web")
+        self.assertEqual(rows[0]["start_time"],420)
+        self.assertContains(self.client.get(reverse("schedules:student"),{"tab":"import"}),"Tải Excel mẫu")
+        self.assertEqual(self.client.post(url).status_code,405)
