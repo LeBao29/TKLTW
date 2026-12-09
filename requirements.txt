@@ -6,3 +6,4 @@ psycopg[binary]>=3.2,<4
 python-dotenv>=1.0,<2
 Pillow>=12,<13
 openpyxl==3.1.5
+icalendar>=6,<7
