@@ -68,7 +68,13 @@ class Algorithms(SimpleTestCase):
         self.assertRedirects(self.client.post("/employer/",shift),"/employer/")
         self.client.post("/preference/",{"max_hours_per_week":20,"available_from":"2026-12-07","available_to":"2026-12-13"})
         self.client.post("/save/",dict(shift,kind="FREE",subject="Rảnh"))
-        self.assertContains(self.client.get("/opportunities/"),"100.0%")
+        from django.utils import translation
+        with translation.override("vi"):
+            response=self.client.get("/opportunities/")
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.context["result"]["score"],100.0)
+            self.assertTrue(response.context["result"]["eligible"])
+            self.assertContains(response,"100,0%")
         self.assertRedirects(self.client.post("/opportunities/apply/"),"/opportunities/")
         self.assertRedirects(self.client.post("/employer/proposal/send/"),"/employer/")
         proposal=self.client.session["bao_proposal"]
