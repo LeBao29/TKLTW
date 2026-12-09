@@ -1,0 +1,201 @@
+
+{% extends "layouts/student.html" %}
+
+{% block title %}Gửi yêu cầu học việc{% endblock %}
+
+{% block breadcrumb %}
+    Sinh viên / Gửi yêu cầu học việc
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+
+        <a href="{% url 'search:opportunity_search' %}"
+           class="text-decoration-none">
+
+            &larr; Quay lại tìm kiếm
+
+        </a>
+
+        <h2 class="fw-bold mt-3">
+            Gửi yêu cầu học việc
+        </h2>
+
+        <p class="text-muted">
+            Kiểm tra thông tin và chọn hồ sơ ứng tuyển.
+        </p>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-5">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body">
+
+                    <h5 class="fw-bold mb-3">
+                        Thông tin cơ hội học việc
+                    </h5>
+
+                    <h4>
+                        {{ opportunity.title }}
+                    </h4>
+
+                    <p class="text-muted">
+                        {{ opportunity.company.name }}
+                    </p>
+
+                    <hr>
+
+                    <p>
+                        <strong>Địa điểm:</strong>
+                        {{ opportunity.location }}
+                    </p>
+
+                    <p>
+                        <strong>Hình thức:</strong>
+                        {{ opportunity.get_mode_display }}
+                    </p>
+
+                    <p>
+                        <strong>Số lượng:</strong>
+                        {{ opportunity.slots }}
+                    </p>
+
+                    <p>
+                        <strong>Hạn ứng tuyển:</strong>
+                        {{ opportunity.deadline|date:"d/m/Y"|default:"Không xác định" }}
+                    </p>
+
+                    <hr>
+
+                    <h6>Mô tả công việc</h6>
+
+                    <div>
+                        {{ opportunity.description|linebreaksbr }}
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-7">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    {% if match_result %}
+                    <div class="alert alert-info">
+                        <strong>Đối chiếu lịch học việc</strong>
+                        {% if match_result.schedule_score != None %}
+                            <p class="mb-1">Điểm phù hợp lịch: {{ match_result.schedule_score }}/100</p>
+                        {% else %}
+                            <p class="mb-1">Chưa đủ dữ liệu để tính điểm lịch.</p>
+                        {% endif %}
+                        {% for reason in match_result.reasons %}<div>{{ reason }}</div>{% endfor %}
+                        <small>Kết quả chỉ để tham khảo, không tự động từ chối ứng tuyển.</small>
+                    </div>
+                    {% endif %}
+                    <h5 class="fw-bold mb-4">
+                        Hồ sơ ứng tuyển
+                    </h5>
+
+                    <form method="post">
+
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+
+                        {% endif %}
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-semibold">
+                                {{ form.cv.label }}
+                            </label>
+
+                            {{ form.cv }}
+
+                            {% for error in form.cv.errors %}
+
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+
+                            {% endfor %}
+
+                            <div class="form-text">
+                                CV được lưu riêng cùng đơn ứng tuyển.
+                            </div>
+
+                        </div>
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-semibold">
+                                {{ form.cover_note.label }}
+                            </label>
+
+                            {{ form.cover_note }}
+
+                            {% for error in form.cover_note.errors %}
+
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                        <div class="alert alert-info">
+
+                            Vui lòng kiểm tra kỹ thông tin
+                            trước khi gửi yêu cầu học việc.
+
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <button type="submit"
+                                    class="idn-btn idn-btn--primary">
+
+                                <i data-lucide="send"></i>
+                                Gửi yêu cầu học việc
+
+                            </button>
+
+                            <a href="{% url 'search:opportunity_search' %}"
+                               class="idn-btn idn-btn--secondary">
+
+                                Hủy
+
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

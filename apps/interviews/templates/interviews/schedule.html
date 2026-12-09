@@ -1,0 +1,137 @@
+
+{% extends "layouts/employer.html" %}
+
+{% block title %}Tạo lịch phỏng vấn{% endblock %}
+
+{% block breadcrumb %}
+    Đơn ứng tuyển / Tạo lịch phỏng vấn
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <a href="{% url 'interviews:list' application.pk %}">
+        &larr; Quay lại danh sách lịch phỏng vấn
+    </a>
+
+    <h2 class="fw-bold my-4">
+        Tạo lịch phỏng vấn
+    </h2>
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <form method="post">
+
+                        {% csrf_token %}
+
+                        {% for error in form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
+                        {% for field in form %}
+
+                            <div class="mb-4">
+
+                                <label class="form-label fw-semibold"
+                                       for="{{ field.id_for_label }}">
+                                    {{ field.label }}
+                                </label>
+
+                                {{ field }}
+
+                                {% for error in field.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ error }}
+                                    </div>
+                                {% endfor %}
+
+                            </div>
+
+                        {% endfor %}
+
+                        <div class="alert alert-light border">
+
+                            <strong>Lưu ý:</strong>
+
+                            <ul class="mb-0 mt-2">
+                                <li>Thời gian được nhập theo giờ Việt Nam.</li>
+                                <li>Lịch phải nằm trong tương lai.</li>
+                                <li>Thời gian kết thúc phải sau thời gian bắt đầu.</li>
+                                <li>Phỏng vấn trực tuyến cần đường dẫn HTTP hoặc HTTPS hợp lệ.</li>
+                            </ul>
+
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <button type="submit"
+                                    class="idn-btn idn-btn--primary">
+                                <i data-lucide="calendar-plus"></i>
+                                Gửi lịch phỏng vấn
+                            </button>
+
+                            <a href="{% url 'interviews:list' application.pk %}"
+                               class="btn btn-outline-secondary">
+                                Quay lại
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+                        Thông tin ứng viên
+                    </h5>
+
+                    <p>
+                        <strong>Họ và tên:</strong><br>
+                        {{ application.student.full_name }}
+                    </p>
+
+                    <p>
+                        <strong>Email:</strong><br>
+                        {{ application.student.user.email }}
+                    </p>
+
+                    <p>
+                        <strong>Cơ hội học việc:</strong><br>
+                        {{ application.opportunity.title }}
+                    </p>
+
+                    <p>
+                        <strong>Trạng thái:</strong><br>
+                        {{ application.get_status_display }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

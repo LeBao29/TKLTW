@@ -1269,12 +1269,12 @@
                                 ♡ Lưu yêu thích
                             </button>
 
-                            <button class="button button-primary"
-                                    type="button"
-                                    disabled
-                                    title="Chức năng ứng tuyển do module ứng tuyển đảm nhiệm">
-                                Ứng tuyển →
-                            </button>
+                            {% url 'applications:submit' selected_opportunity.pk as apply_url %}
+                            {% if apply_url and request.user.role == 'STUDENT' %}
+                                <a class="button button-primary" href="{{ apply_url }}">Ứng tuyển →</a>
+                            {% elif not request.user.is_authenticated and account_login_url %}
+                                <a class="button button-primary" href="{{ account_login_url }}?next={{ request.get_full_path|urlencode }}">Đăng nhập để ứng tuyển</a>
+                            {% endif %}
                         </div>
                     </div>
                 {% else %}

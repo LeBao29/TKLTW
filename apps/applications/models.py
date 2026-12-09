@@ -30,6 +30,11 @@ class Application(BaseModel):
         indexes = [models.Index(fields=f, name=n) for f,n in [(['opportunity','status'],'app_opp_status_ix'),(['student','status'],'app_student_status_ix'),(['status','submitted_at'],'app_status_submitted_ix')]]
 
 class HistoryQuerySet(models.QuerySet):
+    def bulk_create(self, objs, *args, **kwargs):
+        objs = list(objs)
+        for obj in objs:
+            obj._validate_status_change()
+        return super().bulk_create(objs, *args, **kwargs)
     def update(self, **kwargs):
         raise ValidationError('Application history is append-only.')
     def delete(self):
@@ -47,9 +52,18 @@ class ApplicationHistory(BaseModel):
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(from_status__isnull=True)|Q(from_status__in=ApplicationStatus.values), name='app_history_from_valid'), models.CheckConstraint(condition=Q(to_status__in=ApplicationStatus.values), name='app_history_to_valid')]
         indexes = [models.Index(fields=['application','created_at'], name='app_history_created_ix')]
+    def _validate_status_change(self):
+        if self.from_status is not None and self.from_status == self.to_status:
+            raise ValidationError({'to_status': 'History must record a status change.'})
+
+    def clean(self):
+        super().clean()
+        self._validate_status_change()
+
     def save(self, *args, **kwargs):
         if not self._state.adding or (self.pk is not None and type(self).objects.filter(pk=self.pk).exists()):
             raise ValidationError('Application history is append-only.')
+        self._validate_status_change()
         kwargs['force_insert'] = True
         return super().save(*args, **kwargs)
     def delete(self, *args, **kwargs):
