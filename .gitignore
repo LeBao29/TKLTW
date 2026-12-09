@@ -46,3 +46,4 @@ db_integration_test.sqlite3-*
 /Git_audit.txt
 *.dump
 *.backup
+*.sqlite3
