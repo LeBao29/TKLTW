@@ -1,0 +1,1486 @@
+{
+  "accounts_user": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "email": [
+      "varchar(254)",
+      false,
+      false
+    ],
+    "phone": [
+      "varchar(20)",
+      true,
+      false
+    ],
+    "password": [
+      "varchar(128)",
+      false,
+      false
+    ],
+    "role": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "is_active": [
+      "boolean",
+      false,
+      false
+    ],
+    "is_staff": [
+      "boolean",
+      false,
+      false
+    ],
+    "verified_at": [
+      "timestamptz",
+      true,
+      false
+    ],
+    "is_superuser": [
+      "boolean",
+      false,
+      false
+    ],
+    "last_login": [
+      "timestamptz",
+      true,
+      false
+    ]
+  },
+  "accounts_verificationtoken": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "user_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "purpose": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "token_hash": [
+      "varchar(64)",
+      false,
+      false
+    ],
+    "expires_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "attempts": [
+      "smallint",
+      false,
+      false
+    ],
+    "used_at": [
+      "timestamptz",
+      true,
+      false
+    ]
+  },
+  "catalogs_school": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "name": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "address": [
+      "text",
+      false,
+      false
+    ]
+  },
+  "catalogs_major": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "school_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "name": [
+      "varchar(200)",
+      false,
+      false
+    ]
+  },
+  "catalogs_position": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "name": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "field": [
+      "varchar(120)",
+      false,
+      false
+    ]
+  },
+  "catalogs_skill": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "name": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "category": [
+      "varchar(120)",
+      false,
+      false
+    ]
+  },
+  "students_studentprofile": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "user_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "full_name": [
+      "varchar(150)",
+      false,
+      false
+    ],
+    "major_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "year": [
+      "smallint",
+      true,
+      false
+    ],
+    "avatar": [
+      "varchar(255)",
+      true,
+      false
+    ],
+    "bio": [
+      "text",
+      false,
+      false
+    ]
+  },
+  "students_studentcv": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "title": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "file": [
+      "varchar(255)",
+      false,
+      false
+    ],
+    "is_current": [
+      "boolean",
+      false,
+      false
+    ]
+  },
+  "students_certificate": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "name": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "issuer": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "issue_date": [
+      "date",
+      true,
+      false
+    ],
+    "serial": [
+      "varchar(100)",
+      false,
+      false
+    ],
+    "evidence": [
+      "varchar(255)",
+      true,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "reviewed_by_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "reviewed_at": [
+      "timestamptz",
+      true,
+      false
+    ],
+    "review_note": [
+      "text",
+      false,
+      false
+    ]
+  },
+  "students_studentskill": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "skill_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "level": [
+      "smallint",
+      false,
+      false
+    ],
+    "evidence": [
+      "varchar(255)",
+      true,
+      false
+    ]
+  },
+  "students_preference": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "position_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "mode": [
+      "varchar(20)",
+      true,
+      false
+    ],
+    "location": [
+      "text",
+      false,
+      false
+    ]
+  },
+  "companies_companyprofile": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "user_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "name": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "tax_code": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "description": [
+      "text",
+      false,
+      false
+    ],
+    "field": [
+      "varchar(120)",
+      false,
+      false
+    ],
+    "address": [
+      "text",
+      false,
+      false
+    ],
+    "logo": [
+      "varchar(255)",
+      true,
+      false
+    ],
+    "contact_name": [
+      "varchar(150)",
+      false,
+      false
+    ],
+    "contact_title": [
+      "varchar(120)",
+      false,
+      false
+    ],
+    "contact_email": [
+      "varchar(254)",
+      false,
+      false
+    ],
+    "contact_phone": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ]
+  },
+  "companies_legaldocument": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "company_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "license_no": [
+      "varchar(100)",
+      false,
+      false
+    ],
+    "issue_date": [
+      "date",
+      true,
+      false
+    ],
+    "file": [
+      "varchar(255)",
+      false,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "reviewed_by_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "reviewed_at": [
+      "timestamptz",
+      true,
+      false
+    ],
+    "review_note": [
+      "text",
+      false,
+      false
+    ]
+  },
+  "opportunities_opportunity": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "company_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "position_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "title": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "description": [
+      "text",
+      false,
+      false
+    ],
+    "location": [
+      "text",
+      false,
+      false
+    ],
+    "mode": [
+      "varchar(20)",
+      true,
+      false
+    ],
+    "slots": [
+      "integer",
+      true,
+      false
+    ],
+    "start_date": [
+      "date",
+      true,
+      false
+    ],
+    "end_date": [
+      "date",
+      true,
+      false
+    ],
+    "hours_per_week": [
+      "smallint",
+      true,
+      false
+    ],
+    "deadline": [
+      "date",
+      true,
+      false
+    ],
+    "benefits": [
+      "text",
+      false,
+      false
+    ],
+    "conditions": [
+      "text",
+      false,
+      false
+    ],
+    "allowance": [
+      "numeric(12,2)",
+      true,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "published_at": [
+      "timestamptz",
+      true,
+      false
+    ]
+  },
+  "opportunities_opportunityrequirement": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "opportunity_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "skill_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "min_level": [
+      "smallint",
+      false,
+      false
+    ],
+    "required": [
+      "boolean",
+      false,
+      false
+    ]
+  },
+  "search_favorite": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "opportunity_id": [
+      "bigint",
+      false,
+      false
+    ]
+  },
+  "schedules_studentschedule": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "subject": [
+      "varchar(150)",
+      false,
+      false
+    ],
+    "weekday": [
+      "smallint",
+      false,
+      false
+    ],
+    "start_time": [
+      "smallint",
+      false,
+      false
+    ],
+    "end_time": [
+      "smallint",
+      false,
+      false
+    ],
+    "valid_from": [
+      "date",
+      false,
+      false
+    ],
+    "valid_to": [
+      "date",
+      false,
+      false
+    ]
+  },
+  "schedules_availability": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "kind": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "weekday": [
+      "smallint",
+      false,
+      false
+    ],
+    "start_time": [
+      "smallint",
+      false,
+      false
+    ],
+    "end_time": [
+      "smallint",
+      false,
+      false
+    ],
+    "valid_from": [
+      "date",
+      false,
+      false
+    ],
+    "valid_to": [
+      "date",
+      false,
+      false
+    ]
+  },
+  "schedules_studentworkpreference": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "max_hours_per_week": [
+      "smallint",
+      false,
+      false
+    ],
+    "available_from": [
+      "date",
+      false,
+      false
+    ],
+    "available_to": [
+      "date",
+      false,
+      false
+    ]
+  },
+  "schedules_workschedule": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "opportunity_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "weekday": [
+      "smallint",
+      false,
+      false
+    ],
+    "start_time": [
+      "smallint",
+      false,
+      false
+    ],
+    "end_time": [
+      "smallint",
+      false,
+      false
+    ],
+    "valid_from": [
+      "date",
+      false,
+      false
+    ],
+    "valid_to": [
+      "date",
+      false,
+      false
+    ],
+    "mandatory": [
+      "boolean",
+      false,
+      false
+    ]
+  },
+  "matching_recommendationfeedback": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "opportunity_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "action": [
+      "varchar(20)",
+      false,
+      false
+    ]
+  },
+  "applications_application": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "student_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "opportunity_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "cv_file_snapshot": [
+      "varchar(255)",
+      true,
+      false
+    ],
+    "cover_note": [
+      "text",
+      false,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "submitted_at": [
+      "timestamptz",
+      false,
+      false
+    ]
+  },
+  "applications_applicationhistory": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "application_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "from_status": [
+      "varchar(20)",
+      true,
+      false
+    ],
+    "to_status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "actor_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "reason": [
+      "text",
+      false,
+      false
+    ]
+  },
+  "messaging_message": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "application_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "sender_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "recipient_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "body": [
+      "text",
+      false,
+      false
+    ],
+    "read_at": [
+      "timestamptz",
+      true,
+      false
+    ]
+  },
+  "interviews_interview": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "application_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "starts_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "ends_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "mode": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "location_or_link": [
+      "text",
+      false,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ]
+  },
+  "progress_progress": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "application_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "report_date": [
+      "date",
+      false,
+      false
+    ],
+    "content": [
+      "text",
+      false,
+      false
+    ],
+    "progress_percent": [
+      "smallint",
+      false,
+      false
+    ]
+  },
+  "progress_evaluation": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "application_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "progress_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "reviewer_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "comment": [
+      "text",
+      false,
+      false
+    ],
+    "score": [
+      "numeric(5,2)",
+      true,
+      false
+    ],
+    "is_final": [
+      "boolean",
+      false,
+      false
+    ]
+  },
+  "notifications_notification": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "recipient_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "type": [
+      "varchar(60)",
+      false,
+      false
+    ],
+    "title": [
+      "varchar(200)",
+      false,
+      false
+    ],
+    "body": [
+      "text",
+      false,
+      false
+    ],
+    "target_url": [
+      "varchar(500)",
+      false,
+      false
+    ],
+    "read_at": [
+      "timestamptz",
+      true,
+      false
+    ]
+  },
+  "moderation_report": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "reporter_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "target_user_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "target_opportunity_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "title": [
+      "varchar(150)",
+      false,
+      false
+    ],
+    "reason": [
+      "text",
+      false,
+      false
+    ],
+    "evidence": [
+      "varchar(100)",
+      true,
+      false
+    ],
+    "status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "assigned_to_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "resolution": [
+      "text",
+      false,
+      false
+    ],
+    "resolved_at": [
+      "timestamptz",
+      true,
+      false
+    ]
+  },
+  "moderation_auditlog": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "actor_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "action": [
+      "varchar(60)",
+      false,
+      false
+    ],
+    "target_type": [
+      "varchar(60)",
+      false,
+      false
+    ],
+    "target_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "reason": [
+      "text",
+      false,
+      false
+    ],
+    "metadata": [
+      "jsonb",
+      false,
+      false
+    ]
+  },
+  "moderation_moderationrecord": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "opportunity_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "kind": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "outcome": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "from_status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "to_status": [
+      "varchar(20)",
+      false,
+      false
+    ],
+    "reason": [
+      "text",
+      false,
+      false
+    ],
+    "actor_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "report_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "flags": [
+      "jsonb",
+      false,
+      false
+    ]
+  },
+  "moderation_reportreply": {
+    "id": [
+      "bigint",
+      false,
+      true
+    ],
+    "created_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "updated_at": [
+      "timestamptz",
+      false,
+      false
+    ],
+    "report_id": [
+      "bigint",
+      false,
+      false
+    ],
+    "author_id": [
+      "bigint",
+      true,
+      false
+    ],
+    "body": [
+      "text",
+      false,
+      false
+    ]
+  }
+}

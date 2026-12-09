@@ -1,148 +1,87 @@
-
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
-from django.db.models import Q
-
+from django.db.models import Q, F
 from core.models import BaseModel
 
 
 class OpportunityStatus(models.TextChoices):
-    DRAFT = "DRAFT", "Bản nháp"
-    PENDING = "PENDING", "Chờ duyệt"
-    PUBLISHED = "PUBLISHED", "Đang đăng"
-    REJECTED = "REJECTED", "Bị từ chối"
-    PAUSED = "PAUSED", "Tạm dừng"
-    CLOSED = "CLOSED", "Đã đóng"
-    EXPIRED = "EXPIRED", "Hết hạn"
-    REMOVED = "REMOVED", "Đã gỡ"
+    DRAFT = 'DRAFT', 'Nháp'
+    PENDING = 'PENDING', 'Chờ duyệt'
+    PUBLISHED = 'PUBLISHED', 'Đã đăng'
+    REJECTED = 'REJECTED', 'Từ chối'
+    PAUSED = 'PAUSED', 'Tạm dừng'
+    CLOSED = 'CLOSED', 'Đã đóng'
+    EXPIRED = 'EXPIRED', 'Hết hạn'
+    REMOVED = 'REMOVED', 'Đã gỡ'
 
 
-class WorkMode(models.TextChoices):
-    ONSITE = "ONSITE", "Tại văn phòng"
-    HYBRID = "HYBRID", "Kết hợp"
-    REMOTE = "REMOTE", "Từ xa"
+class OpportunityMode(models.TextChoices):
+    ONSITE = 'ONSITE', 'Trực tiếp'
+    REMOTE = 'REMOTE', 'Từ xa'
+    HYBRID = 'HYBRID', 'Kết hợp'
 
 
 class Opportunity(BaseModel):
     Status = OpportunityStatus
-    Mode = WorkMode
-
-    company = models.ForeignKey(
-        "companies.CompanyProfile",
-        on_delete=models.PROTECT,
-        related_name="opportunities",
-    )
-    position = models.ForeignKey(
-        "catalogs.Position",
-        on_delete=models.PROTECT,
-        related_name="opportunities",
-        null=True,
-        blank=True,
-    )
-
-    title = models.CharField(max_length=200, blank=True, default="")
-    description = models.TextField(blank=True, default="")
-    location = models.CharField(max_length=255, blank=True, default="")
-    mode = models.CharField(
-        max_length=20,
-        choices=WorkMode.choices,
-        blank=True,
-        default="",
-    )
-
-    slots = models.PositiveSmallIntegerField(default=1)
+    Mode = OpportunityMode
+    company = models.ForeignKey('companies.CompanyProfile', on_delete=models.PROTECT)
+    position = models.ForeignKey('catalogs.Position', on_delete=models.PROTECT)
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    location = models.TextField(blank=True)
+    mode = models.CharField(max_length=20, choices=OpportunityMode.choices, null=True, blank=True)
+    slots = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(1)])
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
-    hours_per_week = models.PositiveSmallIntegerField(null=True, blank=True)
+    hours_per_week = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(168)])
     deadline = models.DateField(null=True, blank=True)
-
-    benefits = models.TextField(blank=True, default="")
-    conditions = models.TextField(blank=True, default="")
-    allowance = models.DecimalField(
-        max_digits=12,
-        decimal_places=2,
-        null=True,
-        blank=True,
-    )
-
-    status = models.CharField(
-        max_length=20,
-        choices=OpportunityStatus.choices,
-        default=OpportunityStatus.DRAFT,
-        db_index=True,
-    )
+    benefits = models.TextField(blank=True)
+    conditions = models.TextField(blank=True)
+    allowance = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    status = models.CharField(max_length=20, choices=OpportunityStatus.choices, default=OpportunityStatus.DRAFT)
     published_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ["-created_at", "-id"]
-        indexes = [
-            models.Index(
-                fields=["status", "deadline"],
-                name="opp_status_deadline_idx",
-            ),
-            models.Index(
-                fields=["company", "status"],
-                name="opp_company_status_idx",
-            ),
+        constraints = [
+            models.CheckConstraint(condition=Q(status__in=OpportunityStatus.values), name='opp_status_valid'),
+            models.CheckConstraint(condition=Q(mode__isnull=True)|Q(mode__in=OpportunityMode.values), name='opp_mode_valid'),
+            models.CheckConstraint(condition=Q(slots__isnull=True)|Q(slots__gt=0), name='opp_slots_positive'),
+            models.CheckConstraint(condition=Q(hours_per_week__isnull=True)|Q(hours_per_week__range=(1,168)), name='opp_hours_valid'),
+            models.CheckConstraint(condition=Q(allowance__isnull=True)|Q(allowance__gte=0), name='opp_allowance_valid'),
+            models.CheckConstraint(condition=Q(start_date__isnull=True)|Q(end_date__isnull=True)|Q(end_date__gte=F('start_date')), name='opp_dates_valid'),
+            models.CheckConstraint(condition=Q(status='DRAFT')|(~Q(description='') & ~Q(location='') & Q(mode__isnull=False, slots__isnull=False, hours_per_week__isnull=False, deadline__isnull=False)), name='opp_nondraft_complete'),
         ]
+        indexes = [models.Index(fields=fields, name=name) for fields,name in [(['status','deadline'],'opp_status_deadline_ix'),(['company','status'],'opp_company_status_ix'),(['status','published_at'],'opp_status_published_ix'),(['position','status'],'opp_position_status_ix')]]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if not self.title.strip():
+            errors['title'] = 'Không được để trống.'
+        if self.status != OpportunityStatus.DRAFT:
+            for field in ('description','location'):
+                if not getattr(self, field).strip():
+                    errors[field] = 'Bắt buộc ngoài trạng thái nháp.'
+            for field in ('mode','slots','hours_per_week','deadline'):
+                if getattr(self, field) is None:
+                    errors[field] = 'Bắt buộc ngoài trạng thái nháp.'
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
-        return self.title or f"Opportunity #{self.pk}"
+        return self.title
 
 
 class OpportunityRequirement(BaseModel):
-    opportunity = models.ForeignKey(
-        Opportunity,
-        on_delete=models.CASCADE,
-        related_name="requirements",
-    )
-    skill = models.ForeignKey(
-        "catalogs.Skill",
-        on_delete=models.PROTECT,
-        related_name="opportunity_requirements",
-        null=True,
-        blank=True,
-    )
-    min_level = models.PositiveSmallIntegerField(default=1)
+    opportunity = models.ForeignKey(Opportunity, on_delete=models.CASCADE)
+    skill = models.ForeignKey('catalogs.Skill', on_delete=models.PROTECT)
+    min_level = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     required = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ["opportunity_id", "skill__name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["opportunity", "skill"],
-                name="uq_oppreq_opp_skill",
-            ),
-            models.CheckConstraint(
-                condition=Q(min_level__gte=1, min_level__lte=5),
-                name="opp_req_level_range_chk",
-            ),
-        ]
-
-    def __str__(self):
-        skill_name = self.skill.name if self.skill_id else "Yêu cầu kỹ năng"
-        return f"{self.opportunity.title}: {skill_name}"
+        constraints = [models.UniqueConstraint(fields=['opportunity','skill'], name='opp_requirement_skill_uq'), models.CheckConstraint(condition=Q(min_level__range=(1,5)), name='opp_requirement_level_ck')]
 
 
-class Favorite(BaseModel):
-    student = models.ForeignKey(
-        "students.StudentProfile",
-        on_delete=models.CASCADE,
-        related_name="favorites",
-    )
-    opportunity = models.ForeignKey(
-        Opportunity,
-        on_delete=models.CASCADE,
-        related_name="favorites",
-    )
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["student", "opportunity"],
-                name="uq_fav_student_opp",
-            ),
-        ]
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return f"{self.student} — {self.opportunity}"
+# Compatibility name for application fixtures.
+WorkMode = OpportunityMode

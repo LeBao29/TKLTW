@@ -1,6 +1,6 @@
 """Views quản lý danh mục dùng chung (MD088, MD089, MD090) — chỉ dành cho Admin."""
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
@@ -18,6 +18,25 @@ from .services import delete_catalog_item
 class CatalogAdminMixin(RoleRequiredMixin):
     allowed_roles = (UserRole.ADMIN,)
     login_url = reverse_lazy("accounts:admin-login")
+
+    def dispatch(self, request, *args, **kwargs):
+        user = request.user
+        if user.is_authenticated and user.is_active and user.status == "ACTIVE" and user.role == UserRole.ADMIN:
+            model = getattr(self, "model", None)
+            if model is None:
+                allowed = any(user.has_perm(f"catalogs.view_{name}") for name in ("school", "major", "position", "skill"))
+            else:
+                action = "view"
+                if isinstance(self, CreateView):
+                    action = "add"
+                elif isinstance(self, UpdateView):
+                    action = "change"
+                elif isinstance(self, BaseCatalogDeleteView):
+                    action = "delete"
+                allowed = user.has_perm(f"catalogs.{action}_{model._meta.model_name}")
+            if not allowed:
+                raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
 
 
 class CatalogIndexView(CatalogAdminMixin, TemplateView):

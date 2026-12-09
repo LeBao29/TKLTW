@@ -17,6 +17,9 @@ MANAGED_PERMISSIONS = (
     ("moderation.monitor_opportunities", "Theo dõi trạng thái tin toàn hệ thống"),
     ("moderation.review_opportunity", "Duyệt/từ chối tin học việc"),
     ("moderation.moderate_content", "Kiểm duyệt nội dung và gỡ tin vi phạm"),
+    *((f"catalogs.{action}_{model}", f"{label}: {verb}")
+      for model, label in (("school", "Trường"), ("major", "Ngành"), ("position", "Vị trí"), ("skill", "Kỹ năng"))
+      for action, verb in (("view", "Xem"), ("add", "Thêm"), ("change", "Sửa"), ("delete", "Xóa"))),
     ("dashboard.view_statistics", "Xem thống kê hệ thống"),
     ("dashboard.export_statistics", "Xuất báo cáo thống kê"),
 )

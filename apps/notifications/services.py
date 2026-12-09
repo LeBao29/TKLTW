@@ -9,14 +9,7 @@ from django.utils import timezone
 from .models import Notification, NotificationType
 
 
-def create_notification(
-    *,
-    recipient,
-    title,
-    body,
-    notification_type=NotificationType.SYSTEM,
-    target_url="",
-):
+def create_notification(recipient, type=None, title=None, body=None, target_url=None, *, notification_type=None):
     """Create a validated notification for one recipient."""
 
     title = (title or "").strip()
@@ -32,7 +25,10 @@ def create_notification(
     if not body:
         raise ValidationError("Nội dung không được để trống.")
 
-    if notification_type not in NotificationType.values:
+    if type is not None and notification_type is not None and type != notification_type:
+        raise ValidationError("Loại thông báo không nhất quán.")
+    notification_type = notification_type if notification_type is not None else (type if type is not None else NotificationType.SYSTEM)
+    if not isinstance(notification_type, str) or not notification_type.strip() or len(notification_type) > 60:
         raise ValidationError("Loại thông báo không hợp lệ.")
 
     if target_url:

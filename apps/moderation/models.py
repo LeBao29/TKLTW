@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models import Q
 
 from core.models import BaseModel
+from apps.opportunities.models import OpportunityStatus
 
 
 class AppendOnlyError(Exception):
@@ -144,6 +145,8 @@ class ModerationRecord(BaseModel):
         constraints = [
             models.CheckConstraint(condition=Q(kind__in=ModerationKind.values), name="moderation_record_kind_valid"),
             models.CheckConstraint(condition=Q(outcome__in=ModerationOutcome.values), name="moderation_record_outcome_valid"),
+            models.CheckConstraint(condition=Q(from_status__in=OpportunityStatus.values), name="moderation_record_from_valid"),
+            models.CheckConstraint(condition=Q(to_status__in=OpportunityStatus.values), name="moderation_record_to_valid"),
         ]
 
     def save(self, *args, **kwargs):
@@ -166,6 +169,7 @@ class ReportReply(BaseModel):
 
     class Meta:
         ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["report", "created_at"], name="moderation_reply_report_idx")]
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

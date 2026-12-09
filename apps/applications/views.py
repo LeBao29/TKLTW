@@ -135,7 +135,7 @@ def application_detail(request, pk):
 
     context = {
         "application": application,
-        "histories": application.histories.select_related(
+        "histories": application.applicationhistory_set.select_related(
             "actor"
         ).all(),
         "is_student": is_student,

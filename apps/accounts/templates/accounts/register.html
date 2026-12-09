@@ -3,6 +3,10 @@
 {% block auth_head %}
 <h1 id="auth-heading" class="auth-title">{{ heading }}</h1>
 <p class="auth-muted">Sau khi đăng ký, bạn sẽ nhận mã OTP qua email để xác thực tài khoản.</p>
+<nav class="role-tabs" aria-label="Loại tài khoản đăng ký">
+  <a href="{% url 'accounts:register-student' %}" {% if login_role == 'STUDENT' %}aria-current="page"{% endif %}>Sinh viên</a>
+  <a href="{% url 'accounts:register-employer' %}" {% if login_role == 'EMPLOYER' %}aria-current="page"{% endif %}>Doanh nghiệp</a>
+</nav>
 {% endblock %}
 {% block auth_body %}
 <form method="post" novalidate>

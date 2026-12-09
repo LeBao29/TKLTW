@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from apps.accounts.models import UserRole, UserStatus
 from apps.students.models import StudentProfile
+from apps.catalogs.models import Position
 from apps.companies.models import CompanyProfile, CompanyStatus
 from apps.opportunities.models import (
     Opportunity,
@@ -106,6 +107,7 @@ def create_test_opportunity(company, index=1, **extra):
 
     defaults = {
         "company": company,
+        "position": Position.objects.get_or_create(name="Developer", field="IT")[0],
         "title": f"IT Learning Opportunity {index}",
         "description": "Opportunity for unit testing.",
         "location": "Da Nang",

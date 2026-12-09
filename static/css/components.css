@@ -338,3 +338,18 @@
   color: var(--color-primary);
   flex-shrink: 0;
 }
+
+/* ROADMAP 7.3 workspace profile and dashboard */
+.idn-profile-identity { min-height: 144px; display: flex; align-items: center; }
+.idn-profile-identity > div { width: 100%; }
+.idn-profile-section { min-height: 220px; }
+.idn-dashboard-hero { background: var(--color-ink); color: #fff; border-radius: var(--radius-lg); padding: clamp(24px, 3vw, 36px); }
+.idn-dashboard-hero h1, .idn-dashboard-hero h2, .idn-dashboard-hero h3 { color: #fff; }
+.idn-dashboard-hero p { color: #cbd5e1; }
+.idn-dashboard-hero .idn-progress { background: #374151; }
+.idn-dashboard-hero .idn-progress-bar { background: #a7f3d0; }
+.idn-metric-value { font-size: 2rem; font-weight: 800; color: var(--color-primary); }
+.idn-dashboard-hero .idn-badge { width: fit-content; }
+.idn-dashboard-hero .idn-logo { background: white; }
+.idn-card-header { flex-wrap: wrap; }
+.idn-profile-section form { max-width: 100%; }

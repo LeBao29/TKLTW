@@ -1,6 +1,7 @@
 """Local integration settings for Hieu accounts and Huy search."""
-from .settings import *
+from .base_settings import *
 
+INSTALLED_APPS = [*INSTALLED_APPS, "apps.accounts.apps.AccountsConfig"]
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = [
     "apps.accounts.backends.EmailOrPhoneBackend",

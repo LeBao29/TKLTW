@@ -1,6 +1,8 @@
 import re
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
+from apps.students.validators import validate_image_file, validate_evidence_file
 from django.core.exceptions import ValidationError
 
 from .models import CompanyProfile, LegalDocument
@@ -20,6 +22,13 @@ class CompanyProfileForm(forms.ModelForm):
                 attrs={"rows": 5, "placeholder": "Giới thiệu môi trường làm việc, sản phẩm và định hướng đào tạo sinh viên..."}
             ),
         }
+
+
+    def clean_logo(self):
+        value = self.cleaned_data.get('logo')
+        if isinstance(value, UploadedFile):
+            validate_image_file(value)
+        return value
 
 
 class CompanyContactForm(forms.ModelForm):
@@ -48,7 +57,7 @@ class LegalDocumentSubmitForm(forms.Form):
     )
     file = forms.FileField(
         label="Tệp giấy phép kinh doanh (PDF/JPG/PNG, tối đa 10 MB)",
-        validators=LegalDocument._meta.get_field("file").validators,
+        validators=[*LegalDocument._meta.get_field("file").validators, validate_evidence_file],
     )
 
     def __init__(self, *args, company: CompanyProfile | None = None, **kwargs):

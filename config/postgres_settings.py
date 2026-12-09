@@ -4,7 +4,7 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
-from .test_settings import *
+from .settings import *
 
 load_dotenv(BASE_DIR / ".env", override=False, encoding="utf-8-sig")
 

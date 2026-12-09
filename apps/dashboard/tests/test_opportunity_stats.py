@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.apps import apps
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -17,12 +18,12 @@ class OpportunityStatisticsTests(DashboardTestCase):
     def setUp(self):
         super().setUp()
         far = TODAY + timedelta(days=30)
-        self.a = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="Hybrid", deadline=far),
+        self.a = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="HYBRID", deadline=far),
                                  created_at=utc(2026, 11, 30, 17, 30), published_at=utc(2026, 12, 2, 3))  # tạo 01/12 00:30 VN
-        self.b = self.set_fields(self.make_ready_opportunity(status="PENDING", mode="Hybrid", deadline=far), created_at=utc(2026, 12, 3, 3))
-        self.c = self.set_fields(self.make_ready_opportunity(status="REMOVED", mode="", deadline=far),
+        self.b = self.set_fields(self.make_ready_opportunity(status="PENDING", mode="HYBRID", deadline=far), created_at=utc(2026, 12, 3, 3))
+        self.c = self.set_fields(self.make_ready_opportunity(status="REMOVED", mode="REMOTE", deadline=far),
                                  created_at=utc(2026, 12, 5, 3), published_at=utc(2026, 12, 6, 3))
-        self.old = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="Onsite", deadline=far),
+        self.old = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="ONSITE", deadline=far),
                                    created_at=utc(2026, 11, 30, 16, 59, 59), published_at=utc(2026, 11, 20))  # ngoài kỳ
         self.expired = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", deadline=TODAY - timedelta(days=1)),
                                        created_at=utc(2026, 10, 1))
@@ -53,7 +54,7 @@ class OpportunityStatisticsTests(DashboardTestCase):
         status = dict(self.table(report, "by_status").rows)
         self.assertEqual((status["Đang đăng"], status["Chờ duyệt"], status["Đã gỡ"], status["Đã đóng"]), (1, 1, 1, 0))
         self.assertEqual(sum(status.values()), 3)
-        self.assertEqual(dict(self.table(report, "by_mode").rows), {"Hybrid": 2, "Chưa khai báo": 1})
+        self.assertEqual(dict(self.table(report, "by_mode").rows), {"HYBRID": 2, "REMOTE": 1})
 
     def test_series_counts_created_and_published_separately(self):
         rows = {r[0]: r[1:] for r in self.table(self.report(), "series").rows}
@@ -67,8 +68,23 @@ class OpportunityStatisticsTests(DashboardTestCase):
 
     def test_moderation_outcomes_in_period(self):
         admin = self.make_admin(codes=[REVIEW, MODERATE])
-        svc.review_opportunity(actor=admin, opportunity_id=self.b.pk, decision="PUBLISHED")
-        svc.check_content(actor=admin, opportunity_id=self.a.pk, outcome="WARN", reason="Nội dung cần chỉnh sửa lại")
+        recorded_at = utc(2026, 12, 4, 3)
+        record_model = apps.get_model("moderation", "ModerationRecord")
+        real_create = record_model.objects.create
+
+        def create_at_fixed_time(*args, **kwargs):
+            kwargs.setdefault("created_at", recorded_at)
+            return real_create(*args, **kwargs)
+
+        # Field.default retains the original timezone.now callable. Inject the
+        # timestamp at INSERT, without modifying append-only records afterwards.
+        with mock.patch("apps.moderation.opportunity_services.timezone.localdate", return_value=TODAY), \
+             mock.patch("apps.moderation.opportunity_services.timezone.now", return_value=recorded_at), \
+             mock.patch.object(record_model.objects, "create", side_effect=create_at_fixed_time):
+            svc.review_opportunity(actor=admin, opportunity_id=self.b.pk, decision="PUBLISHED")
+            svc.check_content(actor=admin, opportunity_id=self.a.pk, outcome="WARN", reason="Nội dung cần chỉnh sửa lại")
+        records = record_model.objects.filter(opportunity_id__in=[self.a.pk, self.b.pk])
+        self.assertCountEqual(list(records.values_list("created_at", flat=True)), [recorded_at, recorded_at])
         today = reports.periods.DateRange(TODAY, TODAY)
         report = reports.build_opportunities_report(today, "day")
         self.assertEqual(dict(self.table(report, "moderation").rows), {
@@ -105,7 +121,7 @@ class ApplicationStatisticsTests(DashboardTestCase):
         for app, steps in ((a1, ["REVIEWING", "INTERVIEW", "OFFERED"]), (a2, ["REVIEWING", "INTERVIEW", "OFFERED", "WITHDRAWN"]),
                            (a3, ["REVIEWING", "INTERVIEW"]), (a4, ["REVIEWING", "REJECTED"])):
             for step in steps:
-                self.History.objects.create(application=app, to_status=step)
+                self.History.objects.create(application=app, to_status=step, actor=app.opportunity.company.user)
 
     def test_kpis_use_distinct_counts_and_history(self):
         self.seed()
@@ -136,8 +152,19 @@ class ApplicationStatisticsTests(DashboardTestCase):
         self.assertEqual(sum(rows.values()), 4)
 
     def test_unknown_status_goes_to_other_and_empty_rate_is_dash(self):
-        self.apply(self.students[0], self.opp1, "SOMETHING_NEW", utc(2026, 12, 2, 3))
-        status = dict(self.table(self.build(), "by_status").rows)
+        # Unknown status cannot be persisted under the approved CHECK.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.apply(self.students[0], self.opp1, "SOMETHING_NEW", utc(2026, 12, 2, 3))
+        # Exercise forward-compatible reporting separately, without invalid rows.
+        from django.db.models.query import QuerySet
+        self.apply(self.students[0], self.opp1, "SUBMITTED", utc(2026, 12, 2, 3))
+        original = QuerySet.annotate
+        def with_unknown(qs, *args, **kwargs):
+            if qs.model is self.Application and qs._fields == ("status",):
+                return [("SOMETHING_NEW", 1)]
+            return original(qs, *args, **kwargs)
+        with mock.patch.object(QuerySet, "annotate", with_unknown):
+            status = dict(self.table(self.build(), "by_status").rows)
         self.assertEqual(status["Khác"], 1)
         empty = reports.build_applications_report(reports.periods.DateRange(TODAY - timedelta(days=100), TODAY - timedelta(days=90)), "day")
         self.assertEqual(self.kpis(empty)["Tỷ lệ nhận đề nghị"], "—")

@@ -1,6 +1,8 @@
 from datetime import timedelta
 
 from django.utils import timezone
+from django.db import IntegrityError, transaction
+from django.test import override_settings
 
 from apps.accounts import services
 from apps.accounts.models import OtpPurpose, VerificationToken
@@ -77,3 +79,26 @@ class OtpServiceTests(AccountsTestCase):
 
     def test_no_active_token(self):
         self.assertEqual(services.verify_otp(self.user, P, "123456").status, VerifyStatus.NOT_FOUND)
+
+    def test_attempts_database_bounds(self):
+        token, _ = services.issue_otp(self.user, P)
+        for value in (0, 5):
+            VerificationToken.objects.filter(pk=token.pk).update(attempts=value)
+            token.refresh_from_db()
+            self.assertEqual(token.attempts, value)
+        for value in (-1, 6):
+            with self.subTest(value=value), self.assertRaises(IntegrityError), transaction.atomic():
+                VerificationToken.objects.filter(pk=token.pk).update(attempts=value)
+
+    @override_settings(ACCOUNTS_OTP_MAX_ATTEMPTS=9)
+    def test_config_cannot_exceed_database_cap(self):
+        self.test_wrong_code_counts_attempts_and_locks_after_five()
+
+    @override_settings(ACCOUNTS_OTP_MAX_ATTEMPTS=2)
+    def test_lower_config_limit_is_preserved(self):
+        token, code = services.issue_otp(self.user, P)
+        wrong = "000000" if code != "000000" else "111111"
+        self.assertEqual(services.verify_otp(self.user, P, wrong).status, VerifyStatus.INVALID)
+        self.assertEqual(services.verify_otp(self.user, P, wrong).status, VerifyStatus.EXHAUSTED)
+        token.refresh_from_db()
+        self.assertEqual(token.attempts, 2)

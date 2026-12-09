@@ -12,8 +12,13 @@
     {% url 'companies:legal-document' as url_company_legal %}
     {% url 'companies:contact-edit' as url_company_contact %}
     {% url 'accounts:change-password' as url_change_pw %}
+    {% url 'applications:employer-list' as url_applications %}
+    {% url 'notifications:list' as url_notifications %}
 
     <ul class="idn-sidebar-nav">
+      {% if url_applications %}<li><a class="idn-sidebar-link" href="{{ url_applications }}"><i data-lucide="briefcase"></i><span>Quản lý ứng viên</span></a></li>{% endif %}
+      {% if url_notifications %}<li><a class="idn-sidebar-link" href="{{ url_notifications }}"><i data-lucide="bell"></i><span>Thông báo</span></a></li>{% endif %}
+      {% url 'schedules:employer' as schedule_url %}{% if schedule_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'schedules' %}is-active{% endif %}" href="{{ schedule_url }}"><i data-lucide="calendar-days"></i><span>Lịch tiếp nhận</span></a></li>{% endif %}
       {% if url_company_home %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{{ url_company_home }}">
@@ -36,30 +41,7 @@
           <i data-lucide="contact"></i><span>Người liên hệ</span>
         </a>
       </li>
-      {% url 'applications:employer-list' as url_applications %}
-      {% url 'notifications:list' as url_notifications %}
-
-      {% if url_applications %}
-      <li>
-        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'applications' %}is-active{% endif %}"
-           href="{{ url_applications }}">
-          <i data-lucide="users"></i>
-          <span>Quản lý ứng viên</span>
-        </a>
-      </li>
-      {% endif %}
-
-      {% if url_notifications %}
-      <li>
-        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'notifications' %}is-active{% endif %}"
-           href="{{ url_notifications }}">
-          <i data-lucide="bell"></i>
-          <span>Thông báo</span>
-        </a>
-      </li>
-      {% endif %}
-
-{% if url_change_pw %}
+      {% if url_change_pw %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'change-password' %}is-active{% endif %}" href="{{ url_change_pw }}">
           <i data-lucide="settings"></i><span>Đổi mật khẩu</span>

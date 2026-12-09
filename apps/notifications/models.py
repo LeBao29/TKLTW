@@ -1,6 +1,6 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
-
 from core.models import BaseModel
 
 
@@ -14,68 +14,25 @@ class NotificationType(models.TextChoices):
 
 
 class Notification(BaseModel):
-    """Thông báo dành cho người dùng."""
-
-    recipient = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="notifications",
-        verbose_name="Người nhận",
-    )
-
-    type = models.CharField(
-        max_length=20,
-        choices=NotificationType.choices,
-        default=NotificationType.SYSTEM,
-        verbose_name="Loại thông báo",
-    )
-
-    title = models.CharField(
-        max_length=255,
-        verbose_name="Tiêu đề",
-    )
-
-    body = models.TextField(
-        verbose_name="Nội dung",
-    )
-
-    target_url = models.CharField(
-        max_length=500,
-        blank=True,
-        verbose_name="Đường dẫn liên quan",
-    )
-
-    read_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Thời điểm đã đọc",
-    )
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    type = models.CharField(max_length=60)
+    title = models.CharField(max_length=200)
+    body = models.TextField()
+    target_url = models.CharField(max_length=500, blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        verbose_name = "Thông báo"
-        verbose_name_plural = "Thông báo"
+        indexes = [models.Index(fields=['recipient', 'read_at'], name='notify_recipient_read_ix'), models.Index(fields=['recipient', 'created_at'], name='notify_recipient_created_ix')]
 
-        ordering = ["-created_at", "-pk"]
-
-        constraints = [
-            models.CheckConstraint(
-                condition=models.Q(
-                    type__in=NotificationType.values
-                ),
-                name="ck_notification_valid_type",
-            ),
-        ]
-
-        indexes = [
-            models.Index(
-                fields=["recipient", "read_at"],
-                name="idx_notification_rec_read",
-            ),
-        ]
+    def clean(self):
+        super().clean()
+        errors = {field: 'Không được để trống.' for field in ('type', 'title', 'body') if not getattr(self, field).strip()}
+        if errors:
+            raise ValidationError(errors)
 
     @property
     def is_read(self):
         return self.read_at is not None
 
-    def __str__(self):
-        return self.title
+    def get_type_display(self):
+        return dict(NotificationType.choices).get(self.type, self.type)

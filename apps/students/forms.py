@@ -1,4 +1,6 @@
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
+from .validators import validate_image_file, validate_pdf_file, validate_evidence_file
 from django.core.exceptions import ValidationError
 
 from .models import Certificate, Preference, StudentCV, StudentProfile, StudentSkill
@@ -12,14 +14,25 @@ class StudentProfileForm(forms.ModelForm):
             "bio": forms.Textarea(attrs={"rows": 4, "placeholder": "Giới thiệu ngắn gọn về định hướng và dự án của bạn..."}),
         }
 
+    def clean_avatar(self):
+        value = self.cleaned_data.get("avatar")
+        if isinstance(value, UploadedFile):
+            validate_image_file(value)
+        return value
+
     def clean_year(self):
         year = self.cleaned_data.get("year")
-        if year is not None and (year < 1 or year > 6):
-            raise ValidationError("Năm học phải nằm trong khoảng từ 1 đến 6.")
+        if year is not None and (year < 1 or year > 8):
+            raise ValidationError("Năm học phải nằm trong khoảng từ 1 đến 8.")
         return year
 
 
 class StudentCVForm(forms.ModelForm):
+    def clean_file(self):
+        value = self.cleaned_data['file']
+        validate_pdf_file(value)
+        return value
+
     class Meta:
         model = StudentCV
         fields = ["title", "file"]
@@ -29,6 +42,12 @@ class StudentCVForm(forms.ModelForm):
 
 
 class CertificateForm(forms.ModelForm):
+    def clean_evidence(self):
+        value = self.cleaned_data.get('evidence')
+        if isinstance(value, UploadedFile):
+            validate_evidence_file(value)
+        return value
+
     class Meta:
         model = Certificate
         fields = ["name", "issuer", "issue_date", "serial", "evidence"]
@@ -41,9 +60,11 @@ class StudentSkillForm(forms.ModelForm):
     class Meta:
         model = StudentSkill
         fields = ["skill", "level", "evidence"]
-        widgets = {
-            "evidence": forms.TextInput(attrs={"placeholder": "Link GitHub, bài tập lớn hoặc mô tả ngắn..."}),
-        }
+    def clean_evidence(self):
+        value = self.cleaned_data.get("evidence")
+        if isinstance(value, UploadedFile):
+            validate_evidence_file(value)
+        return value
 
     def __init__(self, *args, student=None, **kwargs):
         self.student = student
@@ -74,6 +95,7 @@ class PreferenceForm(forms.ModelForm):
         mode = (cleaned.get("mode") or "").strip()
         location = (cleaned.get("location") or "").strip()
         cleaned["location"] = location
+        cleaned["mode"] = mode or None
         if not position and not mode and not location:
             raise ValidationError("Vui lòng chọn ít nhất một tiêu chí (vị trí, hình thức hoặc địa điểm).")
         return cleaned

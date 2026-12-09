@@ -36,8 +36,18 @@ class CompanyDashboardView(EmployerOnlyMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         company = self.get_company_profile()
         ctx["company"] = company
-        ctx["latest_legal"] = company.legal_documents.first()
-        ctx["legal_count"] = company.legal_documents.count()
+        ctx["latest_legal"] = company.legaldocument_set.order_by("-created_at", "-pk").first()
+        ctx["legal_count"] = company.legaldocument_set.count()
+        from apps.opportunities.models import Opportunity
+        from apps.applications.models import Application, ApplicationStatus
+        from apps.moderation.opportunity_services import public_queryset
+        opportunities = Opportunity.objects.filter(company=company)
+        applications = Application.objects.filter(opportunity__company=company)
+        ctx["published_count"] = public_queryset(opportunities).count()
+        ctx["applications_count"] = applications.count()
+        ctx["interview_count"] = applications.filter(status=ApplicationStatus.INTERVIEW).count()
+        ctx["in_progress_count"] = applications.filter(status=ApplicationStatus.IN_PROGRESS).count()
+        ctx["recent_applications"] = list(applications.select_related("student", "opportunity").order_by("-submitted_at", "-pk")[:5])
         return ctx
 
 
@@ -124,7 +134,7 @@ class LegalDocumentView(EmployerOnlyMixin, FormView):
         ctx = super().get_context_data(**kwargs)
         company = self.get_company_profile()
         ctx["company"] = company
-        ctx["documents"] = company.legal_documents.all()
+        ctx["documents"] = company.legaldocument_set.all()
         return ctx
 
 
@@ -170,10 +180,19 @@ class PublicCompanyDetailView(DetailView):
     template_name = "companies/public_detail.html"
     context_object_name = "company"
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        from apps.opportunities.models import Opportunity
+        from apps.moderation.opportunity_services import public_queryset
+        ctx["public_opportunities"] = public_queryset(
+            Opportunity.objects.filter(company=self.object)
+        ).order_by("-published_at", "-pk")
+        return ctx
+
     def get_queryset(self):
         qs = get_public_companies_queryset()
         user = self.request.user
-        if user.is_authenticated and user.role == UserRole.EMPLOYER:
+        if user.is_authenticated and user.role == UserRole.EMPLOYER and user.can_login:
             return CompanyProfile.objects.select_related("user").filter(
                 Q(pk__in=qs.values("pk")) | Q(user=user)
             )

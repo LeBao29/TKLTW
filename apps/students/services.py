@@ -1,6 +1,9 @@
 from django.db import transaction
+from django.core.exceptions import ValidationError
 
-from .models import Certificate, CertificateStatus, StudentCV, StudentProfile
+from .validators import validate_pdf_file
+
+from .models import Certificate, ReviewStatus, StudentCV, StudentProfile
 
 
 def get_or_create_student_profile(user) -> StudentProfile:
@@ -14,6 +17,8 @@ def get_or_create_student_profile(user) -> StudentProfile:
 @transaction.atomic
 def upload_student_cv(student: StudentProfile, title: str, file_obj) -> StudentCV:
     """Tải lên CV mới và đặt làm CV hiện hành (tối đa 1 CV hiện hành/sinh viên)."""
+    validate_pdf_file(file_obj)
+    student = StudentProfile.objects.select_for_update().get(pk=student.pk)
     StudentCV.objects.filter(student=student, is_current=True).update(is_current=False)
     return StudentCV.objects.create(
         student=student,
@@ -25,6 +30,10 @@ def upload_student_cv(student: StudentProfile, title: str, file_obj) -> StudentC
 
 @transaction.atomic
 def set_current_cv(student: StudentProfile, cv: StudentCV) -> StudentCV:
+    student = StudentProfile.objects.select_for_update().get(pk=student.pk)
+    if cv.student_id != student.pk:
+        raise ValidationError('CV không thuộc sinh viên này.')
+    cv = StudentCV.objects.get(pk=cv.pk, student=student)
     StudentCV.objects.filter(student=student, is_current=True).exclude(pk=cv.pk).update(
         is_current=False
     )
@@ -36,10 +45,12 @@ def set_current_cv(student: StudentProfile, cv: StudentCV) -> StudentCV:
 @transaction.atomic
 def save_certificate(certificate: Certificate, is_update: bool = False) -> Certificate:
     """Khi sinh viên sửa/nộp lại chứng chỉ, đưa trạng thái về PENDING để Admin duyệt lại."""
-    if is_update and certificate.status != CertificateStatus.PENDING:
-        certificate.status = CertificateStatus.PENDING
+    if is_update:
+        Certificate.objects.select_for_update().get(pk=certificate.pk, student=certificate.student)
+        certificate.status = ReviewStatus.PENDING
         certificate.reviewed_by = None
         certificate.reviewed_at = None
         certificate.review_note = ""
+    certificate.full_clean()
     certificate.save()
     return certificate

@@ -7,12 +7,12 @@
 <div class="idn-page-header">
   <div class="d-flex align-items-center gap-3">
     {% if company.logo %}
-      <img src="{{ company.logo.url }}" alt="Logo {{ company.name }}" class="idn-logo">
+      <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="idn-logo">
     {% else %}
       <div class="idn-logo">{{ company.name|slice:":1"|upper }}</div>
     {% endif %}
     <div>
-      <h1 class="idn-page-title mb-1">{{ company.name }}</h1>
+      <h1 class="idn-page-title mb-1">Tổng quan tuyển dụng</h1><p class="idn-page-subtitle mb-1">{{ company.name }} — Quản lý hoạt động tiếp nhận sinh viên học việc.</p>
       <div class="d-flex flex-wrap align-items-center gap-2">
         {% include "components/status_badge.html" with status=company.status label=company.get_status_display %}
         <span class="idn-muted small">MST: {{ company.tax_code }} · {{ company.field }}</span>
@@ -22,11 +22,27 @@
   <a class="idn-btn idn-btn--secondary" href="{% url 'companies:public-detail' company.pk %}">Xem trang công khai</a>
 </div>
 
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><div class="idn-card"><h2 class="idn-card-title">Tin đang đăng</h2><div class="idn-metric-value">{{ published_count }}</div></div></div>
+  <div class="col-md-6"><div class="idn-card"><h2 class="idn-card-title">Hồ sơ ứng tuyển</h2><div class="idn-metric-value">{{ applications_count }}</div></div></div>
+  <div class="col-md-6"><div class="idn-card"><h2 class="idn-card-title">Đơn ở bước phỏng vấn</h2><div class="idn-metric-value">{{ interview_count }}</div></div></div>
+  <div class="col-md-6"><div class="idn-card"><h2 class="idn-card-title">Đang học việc</h2><div class="idn-metric-value">{{ in_progress_count }}</div></div></div>
+</div>
+<section class="idn-card mb-4">
+  <h2 class="idn-card-title mb-3">Ứng viên mới nhất</h2>
+  {% if recent_applications %}
+  <div class="idn-table-wrap"><table class="idn-table"><thead><tr><th>Ứng viên</th><th>Cơ hội</th><th>Trạng thái</th><th>Ngày nộp</th></tr></thead><tbody>
+  {% for application in recent_applications %}<tr><td><strong>{{ application.student.full_name }}</strong></td><td>{{ application.opportunity.title }}</td><td>{{ application.get_status_display }}</td><td>{{ application.submitted_at|date:"d/m/Y" }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="idn-muted small mt-3 mb-0">Điểm Matching và thao tác xét duyệt sẽ hiển thị khi phân hệ tương ứng được tích hợp.</p>
+  {% else %}<p class="idn-muted mb-0">Chưa có hồ sơ ứng tuyển.</p>{% endif %}
+</section>
+<h2 class="h4 mb-3">Quản lý hồ sơ doanh nghiệp</h2>
 <div class="row g-4">
   <div class="col-md-4">
     <div class="idn-card h-100 d-flex flex-column justify-content-between">
       <div>
-        <div class="idn-muted small fw-semibold mb-1">MD016</div>
+        
         <h2 class="idn-card-title mb-2">Hồ sơ pháp lý</h2>
         <p class="idn-muted small">Đã nộp {{ legal_count }} bản giấy phép kinh doanh. Trạng thái hiện tại: <strong>{{ company.get_status_display }}</strong>.</p>
       </div>
@@ -37,7 +53,7 @@
   <div class="col-md-4">
     <div class="idn-card h-100 d-flex flex-column justify-content-between">
       <div>
-        <div class="idn-muted small fw-semibold mb-1">MD017</div>
+        
         <h2 class="idn-card-title mb-2">Thông tin doanh nghiệp</h2>
         <p class="idn-muted small">{{ company.address }}</p>
       </div>
@@ -48,7 +64,7 @@
   <div class="col-md-4">
     <div class="idn-card h-100 d-flex flex-column justify-content-between">
       <div>
-        <div class="idn-muted small fw-semibold mb-1">MD018</div>
+        
         <h2 class="idn-card-title mb-2">Người liên hệ</h2>
         <p class="idn-muted small mb-0">{{ company.contact_name }}{% if company.contact_title %} — {{ company.contact_title }}{% endif %}<br>{{ company.contact_email }}</p>
       </div>
