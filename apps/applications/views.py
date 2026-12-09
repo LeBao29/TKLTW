@@ -10,6 +10,7 @@ from apps.accounts.permissions import role_required
 from apps.companies.models import CompanyStatus
 from apps.opportunities.models import Opportunity, OpportunityStatus
 from apps.students.models import StudentProfile
+from apps.matching.services import match
 
 from django.db.models import Q
 from django.utils import timezone
@@ -78,6 +79,8 @@ def application_submit(request, opportunity_id):
         pk=opportunity_id,
     )
 
+    match_result = match(student, opportunity)
+
     form = ApplicationSubmitForm(
         request.POST if request.method == "POST" else None,
         student=student,
@@ -114,6 +117,7 @@ def application_submit(request, opportunity_id):
         {
             "form": form,
             "opportunity": opportunity,
+            "match_result": match_result,
         },
     )
 
@@ -137,7 +141,7 @@ def application_detail(request, pk):
         "application": application,
         "histories": application.applicationhistory_set.select_related(
             "actor"
-        ).all(),
+        ).order_by("created_at", "pk"),
         "is_student": is_student,
         "layout": (
             "layouts/student.html"

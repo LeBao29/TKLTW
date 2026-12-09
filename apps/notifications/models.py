@@ -36,3 +36,6 @@ class Notification(BaseModel):
 
     def get_type_display(self):
         return dict(NotificationType.choices).get(self.type, self.type)
+
+    def __str__(self):
+        return self.title

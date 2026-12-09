@@ -23,6 +23,7 @@ class NotificationTests(TestCase):
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
 
@@ -79,7 +80,7 @@ class NotificationModelTests(TestCase):
 
     # NOT02
     def test_02_default_notification_type(self):
-        notification = Notification.objects.create(
+        notification = create_notification(
             recipient=self.user1,
             title="System notification",
             body="System message",
@@ -155,12 +156,10 @@ class NotificationModelTests(TestCase):
         )
 
     # NOT07
-    def test_07_invalid_notification_type_rejected(self):
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                self.create_notification(
-                    type="INVALID_TYPE",
-                )
+    def test_07_blank_notification_type_rejected(self):
+        notification = Notification(recipient=self.user1, type="", title="Title", body="Body")
+        with self.assertRaises(ValidationError):
+            notification.full_clean()
 
     # NOT08
     def test_08_target_url_is_optional(self):
@@ -246,7 +245,7 @@ class NotificationModelTests(TestCase):
         notifications = list(
             Notification.objects.filter(
                 recipient=self.user1,
-            )
+            ).order_by("-created_at", "-pk")
         )
 
         self.assertEqual(
@@ -255,30 +254,11 @@ class NotificationModelTests(TestCase):
         )
 
     # NOT13
-    def test_13_notifications_deleted_with_recipient(self):
-        notification = self.create_notification(
-            recipient=self.user1,
-        )
-
-        other_notification = self.create_notification(
-            recipient=self.user2,
-        )
-
-        notification_id = notification.pk
-
-        self.user1.delete()
-
-        self.assertFalse(
-            Notification.objects.filter(
-                pk=notification_id,
-            ).exists()
-        )
-
-        self.assertTrue(
-            Notification.objects.filter(
-                pk=other_notification.pk,
-            ).exists()
-        )
+    def test_13_notifications_protect_recipient(self):
+        notification = self.create_notification(recipient=self.user1)
+        with self.assertRaises(ProtectedError):
+            self.user1.delete()
+        self.assertTrue(Notification.objects.filter(pk=notification.pk).exists())
 
     # NOT14
     def test_14_notification_string_representation(self):

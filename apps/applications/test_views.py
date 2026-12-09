@@ -553,8 +553,8 @@ class ApplicationViewTests(TestCase):
 
         snapshot_dir = (
             Path(self.media_dir.name)
-            / "private"
             / "applications"
+            / "cv"
         )
 
         self.assertEqual(

@@ -27,6 +27,8 @@ def create_notification(recipient, type=None, title=None, body=None, target_url=
 
     if type is not None and notification_type is not None and type != notification_type:
         raise ValidationError("Loại thông báo không nhất quán.")
+    if notification_type is not None and notification_type not in NotificationType.values:
+        raise ValidationError("Loại thông báo không hợp lệ.")
     notification_type = notification_type if notification_type is not None else (type if type is not None else NotificationType.SYSTEM)
     if not isinstance(notification_type, str) or not notification_type.strip() or len(notification_type) > 60:
         raise ValidationError("Loại thông báo không hợp lệ.")

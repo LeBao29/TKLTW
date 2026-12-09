@@ -92,6 +92,18 @@
 
                 <div class="card-body p-4">
 
+                    {% if match_result %}
+                    <div class="alert alert-info">
+                        <strong>Đối chiếu lịch học việc</strong>
+                        {% if match_result.schedule_score != None %}
+                            <p class="mb-1">Điểm phù hợp lịch: {{ match_result.schedule_score }}/100</p>
+                        {% else %}
+                            <p class="mb-1">Chưa đủ dữ liệu để tính điểm lịch.</p>
+                        {% endif %}
+                        {% for reason in match_result.reasons %}<div>{{ reason }}</div>{% endfor %}
+                        <small>Kết quả chỉ để tham khảo, không tự động từ chối ứng tuyển.</small>
+                    </div>
+                    {% endif %}
                     <h5 class="fw-bold mb-4">
                         Hồ sơ ứng tuyển
                     </h5>

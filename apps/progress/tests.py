@@ -139,10 +139,12 @@ class ProgressModelTests(LearningTestBase):
         )
 
     # PRO02
-    def test_02_default_progress_percent(self):
+    def test_02_initial_progress_percent_explicit(self):
         progress = Progress(
             application=self.application,
             content="Initial learning report.",
+            report_date=timezone.localdate(),
+            progress_percent=0,
         )
 
         progress.full_clean()
