@@ -1,0 +1,218 @@
+/* Base Reset & Global Styles */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--color-ink);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  color: var(--color-primary-hover);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+h1, h2, h3, h4, h5 {
+  color: var(--color-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 0;
+}
+
+.idn-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+.idn-muted {
+  color: var(--color-muted);
+}
+
+/* Public Navbar */
+.idn-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  min-height: var(--navbar-height);
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+}
+
+.idn-brand {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.idn-brand:hover {
+  color: var(--color-primary-hover);
+}
+
+.idn-brand--light {
+  color: #FFFFFF;
+}
+
+.idn-brand--light:hover {
+  color: #E2E8F0;
+}
+
+.idn-nav-link {
+  color: var(--color-ink);
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.idn-nav-link:hover,
+.idn-nav-link.is-active {
+  color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+/* Public Main & Footer */
+.idn-public-main {
+  min-height: calc(100vh - var(--navbar-height) - 120px);
+  padding-block: 32px 56px;
+}
+
+.idn-footer {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding-block: 28px;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+
+/* App Shell (Student / Employer / Admin) */
+.idn-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.idn-sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  background-color: var(--color-ink);
+  color: #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.idn-sidebar-role {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #34D399;
+  padding: 0 12px;
+  margin: 20px 0 10px;
+}
+
+.idn-sidebar-nav {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.idn-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  color: #CBD5E1;
+  font-weight: 500;
+  font-size: 0.925rem;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.idn-sidebar-link:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+}
+
+.idn-sidebar-link.is-active {
+  background-color: var(--color-sidebar-active);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.idn-sidebar-link i,
+.idn-sidebar-link svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.idn-sidebar-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.idn-shell-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.idn-topbar {
+  min-height: 64px;
+  padding: 12px 32px;
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.idn-shell-content {
+  padding: 28px 32px 48px;
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+}
