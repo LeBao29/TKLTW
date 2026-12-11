@@ -1,8 +1,50 @@
-<footer class="idn-footer">
-  <div class="idn-container d-flex flex-wrap align-items-center justify-content-between gap-2">
-    <div>
-      <strong style="color: var(--color-ink);">internDN.</strong> — Khởi đầu đúng hướng. Vươn xa sự nghiệp.
+{% url 'public-home' as footer_home %}
+{% url 'search:opportunity_search' as footer_search %}
+{% url 'companies:public-list' as footer_companies %}
+{% url 'accounts:login' as footer_login %}
+{% url 'accounts:register-student' as footer_student_register %}
+{% url 'accounts:register-employer' as footer_employer_register %}
+{% url 'students:dashboard' as footer_student_dashboard %}
+{% url 'companies:dashboard' as footer_employer_dashboard %}
+<footer class="idn-mega-footer" aria-label="Chân trang InternDN">
+  <div class="idn-mega-inner">
+    <div class="idn-mega-grid">
+      <div class="idn-mega-brand">
+        <a class="idn-mega-logo" href="{{ footer_home|default:'/' }}" aria-label="InternDN — Trang chủ">internDN.</a>
+        <p>Khởi đầu đúng hướng.<br>Vươn xa sự nghiệp.</p>
+        <p>Kết nối sinh viên CNTT và doanh nghiệp tại Đà Nẵng.</p>
+      </div>
+      <nav aria-label="Dành cho sinh viên">
+        <h2>Dành cho sinh viên</h2>
+        {% if footer_search %}<a href="{{ footer_search }}">Tìm cơ hội học việc</a>{% endif %}
+        {% if footer_companies %}<a href="{{ footer_companies }}">Khám phá doanh nghiệp</a>{% endif %}
+        {% if user.is_authenticated %}
+          {% if user.role == 'STUDENT' and footer_student_dashboard %}<a href="{{ footer_student_dashboard }}">Không gian sinh viên</a>{% endif %}
+        {% else %}
+          {% if footer_student_register %}<a href="{{ footer_student_register }}">Đăng ký sinh viên</a>{% endif %}
+          {% if footer_login %}<a href="{{ footer_login }}">Đăng nhập</a>{% endif %}
+        {% endif %}
+      </nav>
+      <nav aria-label="Dành cho doanh nghiệp">
+        <h2>Dành cho doanh nghiệp</h2>
+        {% if user.is_authenticated %}
+          {% if user.role == 'EMPLOYER' and footer_employer_dashboard %}<a href="{{ footer_employer_dashboard }}">Quản lý học việc</a>{% endif %}
+        {% else %}
+          {% if footer_employer_register %}<a href="{{ footer_employer_register }}">Đăng ký doanh nghiệp</a>{% endif %}
+          {% if footer_login %}<a href="{{ footer_login }}">Đăng nhập doanh nghiệp</a>{% endif %}
+        {% endif %}
+        {% if footer_companies %}<a href="{{ footer_companies }}">Danh sách doanh nghiệp</a>{% endif %}
+      </nav>
+      <nav aria-label="Về InternDN">
+        <h2>Về InternDN</h2>
+        {% if footer_home %}<a href="{{ footer_home }}#gioi-thieu">Giới thiệu hệ thống</a>{% endif %}
+        <a href="https://github.com/LeBao29/TKLTW">Mã nguồn dự án</a>
+        <p class="idn-mega-location">Đà Nẵng, Việt Nam</p>
+      </nav>
     </div>
-    <div>Hệ thống học việc CNTT khu vực trung tâm thành phố Đà Nẵng</div>
+    <div class="idn-mega-bottom">
+      <span>Hệ thống học việc CNTT khu vực trung tâm thành phố Đà Nẵng</span>
+      <span>© {% now "Y" %} InternDN.</span>
+    </div>
   </div>
 </footer>

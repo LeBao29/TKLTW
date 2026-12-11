@@ -24,3 +24,13 @@ class PublicHomeTests(TestCase):
         response = self.client.get(reverse("search:opportunity_search"))
         self.assertContains(response, 'class="brand" href="/"')
         self.assertNotContains(response, 'class="brand" href="/opportunities/"')
+
+    def test_shared_footer_and_about_navigation(self):
+        home_url = reverse("public-home")
+        for url in (home_url, reverse("search:opportunity_search")):
+            response = self.client.get(url)
+            self.assertContains(response, 'class="idn-mega-footer"')
+            self.assertContains(response, 'href="' + home_url + '#gioi-thieu"')
+            self.assertContains(response, "Dành cho sinh viên")
+            self.assertContains(response, "Dành cho doanh nghiệp")
+        self.assertContains(self.client.get(home_url), 'id="gioi-thieu"')

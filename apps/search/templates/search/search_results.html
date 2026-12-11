@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -839,6 +840,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/footer.css' %}">
 </head>
 
 <body>
@@ -853,7 +855,8 @@
             <a class="active" href="/opportunities/">Cơ hội học việc</a>
             {% url 'companies:public-list' as companies_url %}
             <a href="{{ companies_url|default:'#companies' }}">Doanh nghiệp</a>
-            <a href="#about">Giới thiệu</a>
+            {% url 'public-home' as public_home_url %}
+            {% if public_home_url %}<a href="{{ public_home_url }}#gioi-thieu">Giới thiệu</a>{% endif %}
         </nav>
 
         <div class="header-actions">
@@ -1288,15 +1291,7 @@
     </section>
 </main>
 
-<footer class="site-footer">
-    <div class="container footer-inner">
-        <a class="brand" href="/">
-            <span class="brand-name">internDN</span><span class="brand-dot">.</span>
-        </a>
-
-        <span>Khởi đầu đúng hướng. Vươn xa sự nghiệp.</span>
-    </div>
-</footer>
+{% include "components/footer.html" %}
 
 </body>
 </html>
