@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
 
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
     <style>
         :root {
             --color-ink: #111827;
@@ -177,6 +178,7 @@
 
         /* PAGE INTRODUCTION */
 
+        .search-mint-band { background: var(--color-mint); padding-bottom: 32px; }
         .page-intro {
             padding: 42px 0 24px;
         }
@@ -199,7 +201,7 @@
         .page-intro p {
             margin: 0;
             max-width: 720px;
-            color: var(--color-muted);
+            color: #475569;
         }
 
         /* SEARCH AND FILTERS */
@@ -900,7 +902,8 @@
     </div>
 </header>
 
-<main class="container">
+<main>
+<div class="search-mint-band"><div class="container">
 
     <section class="page-intro">
         <div class="eyebrow">INTERNDN · OPPORTUNITIES</div>
@@ -1026,6 +1029,8 @@
         </form>
     </section>
 
+</div></div>
+<div class="container">
     <section>
         <div class="results-heading">
             <h2>Cơ hội dành cho bạn</h2>
@@ -1289,6 +1294,7 @@
             </aside>
         </div>
     </section>
+</div>
 </main>
 
 {% include "components/footer.html" %}

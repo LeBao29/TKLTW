@@ -3,10 +3,12 @@
 {% block body %}
   {% include "components/navbar.html" %}
   <main class="idn-public-main">
+    {% block public_content %}
     <div class="idn-container">
       {% include "components/messages.html" %}
       {% block content %}{% endblock %}
     </div>
+    {% endblock %}
   </main>
   {% include "components/footer.html" %}
 {% endblock %}

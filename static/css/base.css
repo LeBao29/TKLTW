@@ -216,3 +216,10 @@ h1, h2, h3, h4, h5 {
   max-width: 1200px;
   width: 100%;
 }
+
+/* Brand background surfaces: keep forms and content cards white. */
+.idn-topbar { background-color: var(--color-mint); }
+.idn-shell-main { background-color: var(--color-bg); }
+.home-page .idn-public-main { padding-block: 0; background: var(--color-surface); }
+.home-page .idn-mega-footer { margin-top: 0; }
+.auth-page .idn-public-main { background-color: var(--color-mint); }

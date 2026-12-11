@@ -16,3 +16,11 @@
 .home-button:focus-visible,.home-search input:focus-visible,.home-job a:focus-visible{outline:3px solid #34d399;outline-offset:3px}
 @media(max-width:900px){.home-hero{grid-template-columns:1fr}.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.home-search,.home-grid{grid-template-columns:1fr}.home-search input+label+input{border-left:0;border-top:1px solid #e2e8f0}.home-visual{min-height:300px;padding:20px}.home-demo-schedule{margin-left:0}.home-actions .home-button{width:100%}}
+
+/* Full-width alternating sections, content remains aligned to shared container. */
+.home-mint-band { background: var(--color-mint); padding-block: 16px 32px; }
+.home-white-band { background: var(--color-surface); padding-block: 36px; }
+.home-mint-band .home-search { margin-bottom: 0; }
+.home-about-band { padding-block: 12px; }
+.home-about { scroll-margin-top: calc(var(--navbar-height) + 20px); }
+.home-lead, .home-about p { color: #475569; }

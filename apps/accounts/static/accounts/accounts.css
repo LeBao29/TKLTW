@@ -20,3 +20,6 @@
 .auth-link { color: var(--color-primary, #047857); }
 .auth-field .invalid-feedback, .auth-field .form-text { display: block; }
 .auth-alert-icon { font-weight: 700; margin-right: .35rem; }
+
+/* Mint surrounds the white authentication form; preserve the dark brand panel. */
+.auth-card { background: #fff; border: 1px solid var(--color-border, #E2E8F0); border-radius: 16px; padding: clamp(20px, 3vw, 36px); max-width: none; }

@@ -5,6 +5,7 @@ Khung hai cột cho các trang xác thực (mockup 03-login). Yêu cầu layouts
 có block `title` và `content`. Nếu layout chung đã hiển thị `messages`, bỏ include _messages ở đây.
 {% endcomment %}
 {% block title %}{% block auth_title %}Xác thực{% endblock %} · InternDN{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">
 <div class="container auth-shell">
