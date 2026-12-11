@@ -1,6 +1,7 @@
 """Full local Django configuration. SQLite only by default.
 
-Historical staged test settings inherit base_settings, not this module.
+The full app list is shared with schema_test_settings. Historical staged
+profiles remain available for their original verification workflows.
 Use the explicitly named PostgreSQL profiles only for approved DB operations.
 """
 from .schema_test_settings import *

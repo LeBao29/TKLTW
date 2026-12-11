@@ -1,4 +1,4 @@
-"""Keep the standalone Bảo preview out of the main app test suite."""
+"""Default to the official application test suite."""
 from django.test.runner import DiscoverRunner
 
 class IntegrationDiscoverRunner(DiscoverRunner):
