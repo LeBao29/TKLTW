@@ -6,6 +6,13 @@ from apps.matching.services import public_jobs,match,student_snapshot
 from apps.students.models import StudentProfile
 from apps.accounts.permissions import _allowed
 
+def public_home(request):
+    """Public landing page: real, currently visible opportunities only."""
+    return render(request, "search/home.html", {
+        "featured_jobs": public_jobs()[:3],
+    })
+
+
 def real_opportunities(request):
     student=StudentProfile.objects.filter(user=request.user).first() if _allowed(request.user,("STUDENT",)) else None
     snapshot=student_snapshot(student) if student else None
@@ -90,7 +97,13 @@ def opportunity_search(request):
 
     # Phân trang.
     paginator = Paginator(results, 5)
-    page_obj = paginator.get_page(request.GET.get("page"))
+    page_number = request.GET.get("page")
+    if not page_number and selected_id:
+        for index, item in enumerate(results):
+            if str(item["id"]) == selected_id:
+                page_number = index // paginator.per_page + 1
+                break
+    page_obj = paginator.get_page(page_number)
 
     # Chọn cơ hội cần hiển thị ở khung chi tiết bên phải.
     visible_items = list(page_obj.object_list)

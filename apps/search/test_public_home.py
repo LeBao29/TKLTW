@@ -1,0 +1,21 @@
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from unittest.mock import patch
+
+
+@override_settings(ROOT_URLCONF="config.schema_test_urls")
+class PublicHomeTests(TestCase):
+    def test_home_empty_state_and_navigation(self):
+        response = self.client.get(reverse("public-home"))
+        self.assertContains(response, "Khởi đầu đúng hướng.")
+        self.assertContains(response, "Hiện chưa có cơ hội học việc công khai")
+        self.assertContains(response, reverse("search:opportunity_search"))
+        self.assertContains(response, 'name="q"')
+        self.assertContains(response, 'name="location"')
+
+    def test_selected_opportunity_on_later_page(self):
+        rows = [dict(id=i, match_score=None) for i in range(1, 9)]
+        with patch("apps.search.views.real_opportunities", return_value=rows):
+            response = self.client.get(reverse("search:opportunity_search"), {"selected": "8"})
+        self.assertEqual(response.context["selected_id"], 8)
+        self.assertEqual(response.context["page_obj"].number, 2)
