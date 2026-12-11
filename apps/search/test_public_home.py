@@ -19,3 +19,8 @@ class PublicHomeTests(TestCase):
             response = self.client.get(reverse("search:opportunity_search"), {"selected": "8"})
         self.assertEqual(response.context["selected_id"], 8)
         self.assertEqual(response.context["page_obj"].number, 2)
+
+    def test_search_brand_returns_to_home(self):
+        response = self.client.get(reverse("search:opportunity_search"))
+        self.assertContains(response, 'class="brand" href="/"')
+        self.assertNotContains(response, 'class="brand" href="/opportunities/"')
