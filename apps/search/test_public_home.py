@@ -34,3 +34,11 @@ class PublicHomeTests(TestCase):
             self.assertContains(response, "Dành cho sinh viên")
             self.assertContains(response, "Dành cho doanh nghiệp")
         self.assertContains(self.client.get(home_url), 'id="gioi-thieu"')
+
+    def test_auth_pages_share_brand_layout(self):
+        for name in ("accounts:login", "accounts:register-student", "accounts:register-employer"):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name))
+                self.assertContains(response, 'class="auth-page"')
+                self.assertContains(response, 'class="auth-card"')
+                self.assertContains(response, 'class="idn-mega-footer"')

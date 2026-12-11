@@ -362,3 +362,12 @@
 .idn-dashboard-hero p { color: #475569; }
 .idn-dashboard-hero .idn-progress { background: #B5D7C7; }
 .idn-dashboard-hero .idn-progress-bar { background: var(--color-primary); }
+
+/* Shared homepage visual language for profile and workspace forms. */
+.idn-profile-identity { background: var(--color-mint, #DCEFE5); border-color: #C5DFD1; }
+.idn-profile-identity .idn-avatar { background: #fff; }
+.idn-profile-section { background: #fff; }
+.idn-page-title { font-weight: 800; letter-spacing: -.025em; }
+.idn-btn, .idn-card { box-shadow: none; }
+.idn-field :is(input,select,textarea):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.idn-shell-content .form-control:focus, .idn-shell-content .form-select:focus { border-color: var(--color-primary); box-shadow: 0 0 0 .2rem rgba(4,120,87,.15); }
