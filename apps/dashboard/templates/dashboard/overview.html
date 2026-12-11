@@ -5,8 +5,8 @@
 <link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">
 <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
 {% include "accounts/_messages.html" %}
-<h1 class="h3 fw-bold">Tổng quan hệ thống</h1>
-<p class="text-muted">Quản trị người dùng, nội dung và hoạt động học việc.</p>
+<div class="idn-page-header"><div><h1 class="idn-page-title">Tổng quan hệ thống</h1>
+<p class="idn-page-subtitle">Quản trị người dùng, nội dung và hoạt động học việc.</p></div></div>
 {% if empty %}
   <div class="alert alert-light border" role="status">Tài khoản của bạn chưa được cấp quyền xem mục nào. Hãy liên hệ quản trị hệ thống.</div>
 {% endif %}

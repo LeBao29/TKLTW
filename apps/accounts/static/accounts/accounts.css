@@ -20,3 +20,17 @@
 .auth-link { color: var(--color-primary, #047857); }
 .auth-field .invalid-feedback, .auth-field .form-text { display: block; }
 .auth-alert-icon { font-weight: 700; margin-right: .35rem; }
+
+/* Mint surrounds the white authentication form; preserve the dark brand panel. */
+.auth-card { background: #fff; border: 1px solid var(--color-border, #E2E8F0); border-radius: 16px; padding: clamp(20px, 3vw, 36px); max-width: none; }
+
+.auth-shell { max-width: 1100px; }
+.auth-card { min-width: 0; box-shadow: none; }
+.auth-title { font-weight: 800; letter-spacing: -.035em; }
+.auth-card .form-control, .auth-card .form-select { border-radius: 8px; min-height: 44px; border-color: var(--color-border,#E2E8F0); }
+.auth-card .form-control:focus, .auth-card .form-select:focus { border-color: var(--color-primary,#047857); box-shadow: 0 0 0 .2rem rgba(4,120,87,.15); }
+.auth-card .is-invalid { border-color: var(--color-danger,#B91C1C); }
+.auth-card .input-group .form-control { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.auth-aside { align-self: start; min-height: 350px; }
+.btn-primary-cta { border-radius: 9px; }
+@media(max-width: 575px){.auth-shell{padding-block: 1rem}.role-tabs a{padding-inline: .5rem}}

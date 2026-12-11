@@ -16,6 +16,8 @@
       {% if url_companies %}
       <a class="idn-nav-link {% if request.resolver_match.app_name == 'companies' %}is-active{% endif %}" href="{{ url_companies }}">Doanh nghiệp</a>
       {% endif %}
+      {% url 'public-home' as url_public_home %}
+      {% if url_public_home %}<a class="idn-nav-link" href="{{ url_public_home }}#gioi-thieu">Giới thiệu</a>{% endif %}
     </nav>
 
     <div class="d-flex flex-wrap align-items-center gap-2">

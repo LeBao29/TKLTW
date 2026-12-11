@@ -1,0 +1,26 @@
+.home-hero{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:clamp(24px,4vw,64px);padding:32px 0;color:#111827}
+.home-eyebrow{font-size:14px;font-weight:700;letter-spacing:.06em;color:#047857;margin-bottom:24px}
+.home-hero h1{font-size:clamp(32px,3.6vw,52px);line-height:1.28;font-weight:800;letter-spacing:-.035em;margin:0 0 24px}
+.home-hero h1 span{color:#047857}
+.home-lead{color:#64748b;font-size:clamp(16px,1.5vw,21px);line-height:1.65;max-width:560px;margin-bottom:28px}
+.home-actions{display:flex;flex-wrap:wrap;gap:12px}
+.home-button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 20px;border:1px solid #047857;border-radius:9px;background:#047857;color:white;font-weight:700;text-decoration:none;cursor:pointer}
+.home-button:hover{background:#065f46;color:white}.home-outline{background:white;color:#111827;border-color:#e2e8f0}.home-outline:hover{background:#e4f2ec;color:#047857}
+.home-visual{position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:350px;background:#111827;border-radius:24px;padding:36px clamp(20px,3vw,48px);display:flex;flex-direction:column;justify-content:center;gap:22px}
+.home-visual:before,.home-visual:after{content:"";position:absolute;border-radius:50%;z-index:-1;width:220px;height:220px;background:#164e43;bottom:10px;left:20px}.home-visual:after{background:#203b43;left:auto;right:20px;top:20px;bottom:auto}
+.home-demo-card,.home-demo-schedule{background:white;border-radius:16px;padding:22px 24px;min-width:0}.home-demo-card strong{font-size:clamp(18px,1.8vw,25px);color:#111827}.home-demo-card p{color:#64748b;margin:5px 0 12px}.home-chip{display:inline-block;background:#e4f2ec;color:#047857;border-radius:7px;padding:5px 10px;font-size:13px}
+.home-demo-schedule{margin-left:18%;background:#e4f2ec;color:#047857}.home-demo-schedule strong{font-size:18px}.home-bars{height:64px;display:flex;align-items:flex-end;gap:12px;margin-top:12px}.home-bars i{flex:1;max-width:30px;height:55%;background:#9bc8b7;border-radius:4px}.home-bars i:nth-child(even){background:#047857;height:85%}.home-bars i:nth-child(3){height:42%}.home-bars i:nth-child(4){height:100%}.home-bars i:nth-child(5){height:68%}.home-demo-note{color:#d1e7df;font-size:11px;text-align:right}
+.home-search{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-bottom:26px}.home-search input{min-width:0;border:0;padding:12px;color:#111827;background:white}.home-search input+label+input{border-left:1px solid #e2e8f0}
+.home-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.home-section-head h2,.home-about h2{font-size:clamp(22px,2.2vw,29px);font-weight:800;margin:0;color:#111827}.home-section-head a,.home-job a{color:#047857;font-weight:700;text-decoration:none}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.home-job{display:flex;flex-direction:column;background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;overflow-wrap:anywhere}.home-job h3{font-size:19px;font-weight:700;color:#111827;margin:0 0 8px}.home-job p{color:#64748b;margin:0 0 10px}.home-job a{margin-top:auto;padding-top:6px}.home-empty{grid-column:1/-1;padding:24px;background:white;border:1px solid #e2e8f0;border-radius:12px;color:#64748b}.home-about{padding:32px 0}.home-about p{max-width:780px;color:#64748b;margin:12px 0 0}
+.home-button:focus-visible,.home-search input:focus-visible,.home-job a:focus-visible{outline:3px solid #34d399;outline-offset:3px}
+@media(max-width:900px){.home-hero{grid-template-columns:1fr}.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.home-search,.home-grid{grid-template-columns:1fr}.home-search input+label+input{border-left:0;border-top:1px solid #e2e8f0}.home-visual{min-height:300px;padding:20px}.home-demo-schedule{margin-left:0}.home-actions .home-button{width:100%}}
+
+/* Full-width alternating sections, content remains aligned to shared container. */
+.home-mint-band { background: var(--color-mint, #DCEFE5); padding-block: 16px 32px; }
+.home-white-band { background: var(--color-surface); padding-block: 36px; }
+.home-mint-band .home-search { margin-bottom: 0; }
+.home-about-band { padding-block: 12px; }
+.home-about { scroll-margin-top: calc(var(--navbar-height) + 20px); }
+.home-lead, .home-about p { color: #475569; }

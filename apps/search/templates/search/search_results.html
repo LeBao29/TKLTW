@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -11,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
 
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=mint-3">
     <style>
         :root {
             --color-ink: #111827;
@@ -176,6 +178,7 @@
 
         /* PAGE INTRODUCTION */
 
+        .search-mint-band { background: var(--color-mint, #DCEFE5); padding-bottom: 32px; }
         .page-intro {
             padding: 42px 0 24px;
         }
@@ -198,7 +201,7 @@
         .page-intro p {
             margin: 0;
             max-width: 720px;
-            color: var(--color-muted);
+            color: #475569;
         }
 
         /* SEARCH AND FILTERS */
@@ -839,13 +842,14 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/footer.css' %}">
 </head>
 
 <body>
 
 <header class="site-header">
     <div class="container header-inner">
-        <a class="brand" href="/opportunities/" aria-label="InternDN">
+        <a class="brand" href="/" aria-label="InternDN">
             <span class="brand-name">internDN</span><span class="brand-dot">.</span>
         </a>
 
@@ -853,7 +857,8 @@
             <a class="active" href="/opportunities/">Cơ hội học việc</a>
             {% url 'companies:public-list' as companies_url %}
             <a href="{{ companies_url|default:'#companies' }}">Doanh nghiệp</a>
-            <a href="#about">Giới thiệu</a>
+            {% url 'public-home' as public_home_url %}
+            {% if public_home_url %}<a href="{{ public_home_url }}#gioi-thieu">Giới thiệu</a>{% endif %}
         </nav>
 
         <div class="header-actions">
@@ -897,7 +902,8 @@
     </div>
 </header>
 
-<main class="container">
+<main>
+<div class="search-mint-band"><div class="container">
 
     <section class="page-intro">
         <div class="eyebrow">INTERNDN · OPPORTUNITIES</div>
@@ -1023,6 +1029,8 @@
         </form>
     </section>
 
+</div></div>
+<div class="container">
     <section>
         <div class="results-heading">
             <h2>Cơ hội dành cho bạn</h2>
@@ -1286,17 +1294,10 @@
             </aside>
         </div>
     </section>
+</div>
 </main>
 
-<footer class="site-footer">
-    <div class="container footer-inner">
-        <a class="brand" href="/opportunities/">
-            <span class="brand-name">internDN</span><span class="brand-dot">.</span>
-        </a>
-
-        <span>Khởi đầu đúng hướng. Vươn xa sự nghiệp.</span>
-    </div>
-</footer>
+{% include "components/footer.html" %}
 
 </body>
 </html>

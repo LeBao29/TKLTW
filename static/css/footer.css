@@ -1,0 +1,13 @@
+.idn-mega-footer{background:#111827;color:#d1d5db;padding:44px 0 24px;margin-top:32px;font-family:"Be Vietnam Pro",sans-serif;font-size:14px;line-height:1.65}
+.idn-mega-inner{width:min(1280px,calc(100% - 48px));margin:0 auto}
+.idn-mega-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:32px;align-items:start}
+.idn-mega-grid>*{min-width:0}
+.idn-mega-footer .idn-mega-logo{display:inline-block;color:#6ee7b7;font-size:28px;font-weight:800;letter-spacing:-.04em;margin-bottom:12px}
+.idn-mega-footer h2{color:#fff;font-size:16px;font-weight:700;margin:4px 0 16px;line-height:1.4}
+.idn-mega-footer a{display:block;color:#e5e7eb;text-decoration:none;margin:0 0 10px;overflow-wrap:anywhere}
+.idn-mega-footer a:hover{color:#6ee7b7;text-decoration:underline}
+.idn-mega-footer a:focus-visible{outline:2px solid #6ee7b7;outline-offset:4px}
+.idn-mega-footer p{margin:0 0 10px;color:#cbd5e1}
+.idn-mega-bottom{border-top:1px solid #475569;margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:12px;color:#cbd5e1}
+@media(max-width:900px){.idn-mega-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.idn-mega-grid{grid-template-columns:1fr;gap:22px}.idn-mega-inner{width:calc(100% - 32px)}.idn-mega-footer{padding-top:32px}.idn-mega-bottom{flex-direction:column}}
