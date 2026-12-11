@@ -1,1 +1,0 @@
-document.querySelectorAll('input[data-auto-upload="true"]').forEach(function(input){input.addEventListener("change",function(){if(input.files.length===1 && input.form){input.form.requestSubmit();}});});
