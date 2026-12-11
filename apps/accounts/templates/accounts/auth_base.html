@@ -7,7 +7,7 @@ có block `title` và `content`. Nếu layout chung đã hiển thị `messages`
 {% block title %}{% block auth_title %}Xác thực{% endblock %} · InternDN{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">
+<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}?v=mint-2">
 <div class="container auth-shell">
   <section class="auth-card" aria-labelledby="auth-heading">
     {% block auth_head %}{% endblock %}
