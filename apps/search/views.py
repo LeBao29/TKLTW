@@ -8,8 +8,10 @@ from apps.accounts.permissions import _allowed
 
 def public_home(request):
     """Public landing page: real, currently visible opportunities only."""
+    latest_jobs = list(public_jobs()[:7])
     return render(request, "search/home.html", {
-        "featured_jobs": public_jobs()[:3],
+        "featured_jobs": latest_jobs[:3],
+        "hero_jobs": latest_jobs,
     })
 
 

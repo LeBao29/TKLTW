@@ -1,7 +1,7 @@
 {% extends "layouts/public.html" %}
 {% load static %}
 {% block title %}InternDN — Khởi đầu đúng hướng{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=mint-3">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=carousel-1">{% endblock %}
 {% block body_class %}home-page{% endblock %}
 {% block public_content %}
 <div class="home-mint-band"><div class="idn-container">
@@ -20,17 +20,38 @@
       {% endif %}
     </div>
   </div>
-  <div class="home-visual" aria-label="Minh họa tính năng đối chiếu lịch và kỹ năng">
-    <div class="home-demo-card">
-      <strong>Python Developer Intern</strong>
-      <p>Kỹ năng · Lịch học · Nguyện vọng</p>
-      <span class="home-chip">Phù hợp 96% · Minh họa</span>
+  <div class="home-visual home-job-carousel" aria-label="Cơ hội học việc mới nhất" data-job-carousel>
+    <div class="home-carousel-header">
+      <span>✦ CƠ HỘI HỌC VIỆC MỚI NHẤT</span>
+      {% if hero_jobs|length > 1 %}
+      <div class="home-carousel-controls" hidden data-carousel-controls>
+        <button type="button" data-prev aria-label="Tin trước">‹</button>
+        <button type="button" data-next aria-label="Tin tiếp theo">›</button>
+        <button type="button" data-pause aria-label="Tạm dừng tự động chuyển tin" aria-pressed="false">Ⅱ</button>
+      </div>
+      {% endif %}
     </div>
-    <div class="home-demo-schedule">
-      <strong>Lịch học việc phù hợp</strong>
-      <div class="home-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    {% for job in hero_jobs %}
+    <article class="home-carousel-slide" data-slide {% if not forloop.first %}hidden{% endif %}>
+      <div class="home-carousel-company"><span class="home-company-mark" aria-hidden="true">{{ job.company.name|first|upper }}</span><span>{{ job.company.name }}</span></div>
+      <h2>{{ job.title }}</h2>
+      <p class="home-carousel-meta">{{ job.location }} · {{ job.get_mode_display }}</p>
+      <p class="home-carousel-description">{{ job.description|striptags|truncatewords:26 }}</p>
+      <div class="home-carousel-skills">{% for req in job.opportunityrequirement_set.all|slice:":3" %}<span>{{ req.skill.name }}</span>{% empty %}<span>{{ job.position.name }}</span>{% endfor %}</div>
+      <div class="home-carousel-bottom"><span>Tin học việc công khai</span><a href="{% url 'search:opportunity_search' %}?selected={{ job.pk }}">Xem chi tiết →</a></div>
+    </article>
+    {% empty %}
+    <article class="home-carousel-slide home-carousel-empty">
+      <h2>Cơ hội mới đang chờ bạn</h2>
+      <p>Hiện chưa có cơ hội học việc công khai. Các tin mới từ doanh nghiệp sẽ xuất hiện tại đây.</p>
+      <a href="{% url 'search:opportunity_search' %}">Khám phá cơ hội →</a>
+    </article>
+    {% endfor %}
+    {% if hero_jobs|length > 1 %}
+    <div class="home-carousel-dots" data-carousel-dots hidden>
+      {% for job in hero_jobs %}<button type="button" data-dot="{{ forloop.counter0 }}" aria-label="Tin {{ forloop.counter }}" {% if forloop.first %}aria-current="true"{% endif %}></button>{% endfor %}
     </div>
-    <small class="home-demo-note">Minh họa tính năng Matching</small>
+    {% endif %}
   </div>
 </section>
 <form class="home-search" method="get" action="{% url 'search:opportunity_search' %}" role="search">
@@ -66,3 +87,5 @@
 </section>
 </div></div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/home-carousel.js' %}" defer></script>{% endblock %}

@@ -42,3 +42,15 @@ class PublicHomeTests(TestCase):
                 self.assertContains(response, 'class="auth-page"')
                 self.assertContains(response, 'class="auth-card"')
                 self.assertContains(response, 'class="idn-mega-footer"')
+
+    def test_home_carousel_uses_real_public_jobs_and_limits_to_seven(self):
+        from types import SimpleNamespace
+        jobs = [SimpleNamespace(pk=i, title=f"Real job {i}", company=SimpleNamespace(name="Company"), location="Da Nang", description="Description", get_mode_display="Onsite", position=SimpleNamespace(name="Developer"), opportunityrequirement_set=SimpleNamespace(all=[])) for i in range(1, 9)]
+        with patch("apps.search.views.public_jobs", return_value=jobs):
+            response = self.client.get(reverse("public-home"))
+        self.assertEqual(len(response.context["hero_jobs"]), 7)
+        self.assertEqual(len(response.context["featured_jobs"]), 3)
+        self.assertContains(response, "data-slide", count=7)
+        self.assertContains(response, "?selected=7")
+        self.assertNotContains(response, "Real job 8")
+        self.assertNotContains(response, "96%")
