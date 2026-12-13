@@ -1,0 +1,311 @@
+
+{% extends layout %}
+
+{% block title %}Chi tiết đơn ứng tuyển{% endblock %}
+
+{% block breadcrumb %}
+    Đơn ứng tuyển / Chi tiết
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+
+        {% if is_student %}
+        <a href="{% url 'applications:student-list' %}">
+            &larr; Danh sách đơn ứng tuyển
+        </a>
+        {% else %}
+        <a href="{% url 'applications:employer-list' %}">
+            &larr; Danh sách ứng viên
+        </a>
+        {% endif %}
+
+        <h2 class="fw-bold mt-3">
+            Chi tiết đơn ứng tuyển #{{ application.pk }}
+        </h2>
+
+        <span class="badge text-bg-light border">
+            {{ application.get_status_display }}
+        </span>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-7">
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+                        Thông tin ứng tuyển
+                    </h5>
+
+                    <p>
+                        <strong>Cơ hội học việc:</strong>
+                        {{ application.opportunity.title }}
+                    </p>
+
+                    <p>
+                        <strong>Doanh nghiệp:</strong>
+                        {{ application.opportunity.company.name }}
+                    </p>
+
+                    <p>
+                        <strong>Sinh viên:</strong>
+                        {{ application.student.full_name }}
+                    </p>
+
+                    <p>
+                        <strong>Email:</strong>
+                        {{ application.student.user.email }}
+                    </p>
+
+                    <p>
+                        <strong>Ngày gửi:</strong>
+                        {{ application.submitted_at|date:"d/m/Y H:i" }}
+                    </p>
+
+                    <hr>
+
+                    <h6 class="fw-bold">
+                        Lời giới thiệu
+                    </h6>
+
+                    <div class="mb-3">
+                        {{ application.cover_note|default:"Không có lời giới thiệu."|linebreaksbr }}
+                    </div>
+
+                    {% if application.cv_file_snapshot %}
+
+                    <a href="{% url 'applications:download-cv' application.pk %}"
+                       class="idn-btn idn-btn--secondary">
+
+                        <i data-lucide="download"></i>
+                        Tải hồ sơ CV
+
+                    </a>
+
+                    {% else %}
+
+                   <p class="text-muted">
+    Không có thao tác cập nhật trạng thái
+    ứng tuyển ở thời điểm hiện tại.
+</p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        Lịch sử trạng thái
+                    </h5>
+
+                    {% for history in histories %}
+
+                    <div class="border-start border-3 ps-3 mb-4">
+
+                        <div class="fw-semibold">
+
+                            {% if history.from_status %}
+                                {{ history.get_from_status_display }}
+                                &rarr;
+                            {% endif %}
+
+                            {{ history.get_to_status_display }}
+
+                        </div>
+
+                        <small class="text-muted">
+                            {{ history.created_at|date:"d/m/Y H:i" }}
+                            · {{ history.actor.email }}
+                        </small>
+
+                        {% if history.reason %}
+                        <p class="mt-2 mb-0">
+                            {{ history.reason }}
+                        </p>
+                        {% endif %}
+
+                    </div>
+
+                    {% empty %}
+
+                    <p class="text-muted">
+                        Chưa có lịch sử cập nhật.
+                    </p>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-5">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        Thao tác
+                    </h5>
+
+                    {% url 'messaging:conversation' application.pk as conversation_url %}
+
+                    {% if conversation_url %}
+                        <div class="mb-4">
+                            <a href="{{ conversation_url }}"
+                               class="idn-btn idn-btn--secondary">
+
+                                <i data-lucide="message-circle"></i>
+                                Nhắn tin trao đổi
+
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    {% url 'interviews:list' application.pk as interview_url %}
+
+                    {% if interview_url %}
+                        <div class="mb-4">
+                            <a href="{{ interview_url }}"
+                               class="idn-btn idn-btn--secondary">
+
+                                <i data-lucide="calendar-days"></i>
+                                Lịch phỏng vấn
+
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    {% if application.status == 'IN_PROGRESS' or application.status == 'COMPLETED' or application.status == 'CANCELLED' %}
+
+                        {% url 'progress:detail' application.pk as progress_url %}
+
+                        {% if progress_url %}
+                            <div class="mb-4">
+                                <a href="{{ progress_url }}"
+                                   class="idn-btn idn-btn--secondary">
+
+                                    <i data-lucide="chart-no-axes-column"></i>
+                                    Tiến độ học việc
+
+                                </a>
+                            </div>
+                        {% endif %}
+
+                    {% endif %}
+
+
+                    {% if can_accept %}
+
+                    <form method="post"
+                          action="{% url 'applications:accept' application.pk %}"
+                          class="mb-4">
+
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="idn-btn idn-btn--primary">
+
+                            <i data-lucide="check"></i>
+                            Chấp nhận đề nghị học việc
+
+                        </button>
+
+                    </form>
+
+                    {% endif %}
+
+                    {% if can_withdraw %}
+
+                    <form method="post"
+                          action="{% url 'applications:withdraw' application.pk %}">
+
+                        {% csrf_token %}
+
+                        <h6>Rút đơn ứng tuyển</h6>
+
+                        <div class="mb-3">
+                            {{ withdraw_form.reason.label_tag }}
+                            {{ withdraw_form.reason }}
+                        </div>
+
+                        <p class="small text-muted">
+                            Sau khi rút đơn, bạn không thể
+                            ứng tuyển lại cơ hội này.
+                        </p>
+
+                        <button type="submit"
+                                class="btn btn-outline-danger"
+                                onclick="return confirm('Bạn có chắc chắn muốn rút đơn?')">
+
+                            Rút đơn
+
+                        </button>
+
+                    </form>
+
+                    {% endif %}
+
+                    {% if can_update %}
+
+                    <form method="post"
+                          action="{% url 'applications:update-status' application.pk %}">
+
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            {{ status_form.new_status.label_tag }}
+                            {{ status_form.new_status }}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ status_form.reason.label_tag }}
+                            {{ status_form.reason }}
+                        </div>
+
+                        <button type="submit"
+                                class="idn-btn idn-btn--primary">
+
+                            Cập nhật trạng thái
+
+                        </button>
+
+                    </form>
+
+                    {% endif %}
+
+                    {% if not can_accept and not can_withdraw and not can_update %}
+
+                    <p class="text-muted">
+                        Không có thao tác khả dụng
+                        ở trạng thái hiện tại.
+                    </p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

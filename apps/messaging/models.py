@@ -13,11 +13,22 @@ class Message(BaseModel):
     class Meta:
         constraints = [models.CheckConstraint(condition=~Q(sender=F('recipient')), name='message_distinct_parties')]
         indexes = [models.Index(fields=['application','created_at'], name='message_app_created_ix'), models.Index(fields=['recipient','read_at'], name='message_recipient_read_ix')]
+    @property
+    def is_read(self):
+        return self.read_at is not None
+
     def clean(self):
         super().clean()
         if not self.body.strip():
             raise ValidationError({'body':'Message must not be blank.'})
         if self.application_id and self.sender_id and self.recipient_id:
             parties = {self.application.student.user_id, self.application.opportunity.company.user_id}
-            if self.sender_id == self.recipient_id or {self.sender_id,self.recipient_id} != parties:
-                raise ValidationError('Sender and recipient must be the two application parties.')
+            errors = {}
+            if self.sender_id not in parties:
+                errors['sender'] = 'Sender must be an application party.'
+            if self.recipient_id not in parties:
+                errors['recipient'] = 'Recipient must be an application party.'
+            if self.sender_id == self.recipient_id:
+                errors['recipient'] = 'Sender and recipient must be distinct.'
+            if errors:
+                raise ValidationError(errors)

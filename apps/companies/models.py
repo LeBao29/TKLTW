@@ -48,3 +48,7 @@ class LegalDocument(BaseModel):
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(status__in=ReviewStatus.values), name='legal_status_valid')]
         indexes = [models.Index(fields=['company','created_at'], name='legal_company_created_ix'), models.Index(fields=['status','created_at'], name='legal_status_created_ix')]
+
+
+# Compatibility name used by application workflow.
+CompanyStatus = ReviewStatus

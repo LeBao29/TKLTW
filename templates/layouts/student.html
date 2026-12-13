@@ -11,9 +11,13 @@
     {% url 'students:profile' as url_student_profile %}
     {% url 'search:opportunity_search' as url_search %}
     {% url 'accounts:change-password' as url_change_pw %}
+    {% url 'applications:student-list' as url_applications %}
+    {% url 'notifications:list' as url_notifications %}
     {% url 'moderation:my-reports' as url_my_reports %}
 
     <ul class="idn-sidebar-nav">
+      {% if url_applications %}<li><a class="idn-sidebar-link" href="{{ url_applications }}"><i data-lucide="briefcase"></i><span>Đơn ứng tuyển</span></a></li>{% endif %}
+      {% if url_notifications %}<li><a class="idn-sidebar-link" href="{{ url_notifications }}"><i data-lucide="bell"></i><span>Thông báo</span></a></li>{% endif %}
       {% url 'schedules:student' as schedule_url %}{% if schedule_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'schedules' %}is-active{% endif %}" href="{{ schedule_url }}"><i data-lucide="calendar-days"></i><span>Thời khóa biểu</span></a></li>{% endif %}
       {% if url_student_home %}
       <li>

@@ -81,3 +81,7 @@ class OpportunityRequirement(BaseModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['opportunity','skill'], name='opp_requirement_skill_uq'), models.CheckConstraint(condition=Q(min_level__range=(1,5)), name='opp_requirement_level_ck')]
+
+
+# Compatibility name for application fixtures.
+WorkMode = OpportunityMode

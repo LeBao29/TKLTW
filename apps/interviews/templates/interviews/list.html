@@ -1,0 +1,197 @@
+
+{% extends layout %}
+
+{% block title %}Lịch phỏng vấn{% endblock %}
+
+{% block breadcrumb %}
+    Đơn ứng tuyển / Lịch phỏng vấn
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <a href="{% url 'applications:detail' application.pk %}">
+        &larr; Quay lại chi tiết đơn ứng tuyển
+    </a>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 my-4">
+
+        <div>
+            <h2 class="fw-bold">Lịch phỏng vấn</h2>
+
+            <p class="text-muted mb-1">
+                {{ application.opportunity.title }}
+            </p>
+
+            <small>
+                Đơn #{{ application.pk }}
+                · {{ application.get_status_display }}
+            </small>
+        </div>
+
+        {% if can_schedule %}
+            <a href="{% url 'interviews:schedule' application.pk %}"
+               class="idn-btn idn-btn--primary">
+                <i data-lucide="calendar-plus"></i>
+                Tạo lịch phỏng vấn
+            </a>
+        {% endif %}
+
+    </div>
+
+    {% for item in interviews %}
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                <h5 class="fw-bold mb-0">
+                    Lịch phỏng vấn #{{ item.pk }}
+                </h5>
+
+                <span class="badge
+                    {% if item.status == 'PENDING' %}
+                        text-bg-warning
+                    {% elif item.status == 'CONFIRMED' %}
+                        text-bg-success
+                    {% elif item.status == 'COMPLETED' %}
+                        text-bg-primary
+                    {% elif item.status == 'DECLINED' %}
+                        text-bg-danger
+                    {% else %}
+                        text-bg-secondary
+                    {% endif %}">
+
+                    {{ item.get_status_display }}
+
+                </span>
+
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <strong>Sinh viên</strong>
+                    <p>{{ application.student.full_name }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Doanh nghiệp</strong>
+                    <p>{{ application.opportunity.company.name }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Thời gian bắt đầu</strong>
+                    <p>{{ item.starts_at|date:"d/m/Y H:i" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Thời gian kết thúc</strong>
+                    <p>{{ item.ends_at|date:"d/m/Y H:i" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Hình thức</strong>
+                    <p>{{ item.get_mode_display }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Địa điểm hoặc đường dẫn</strong>
+                    <p style="overflow-wrap: anywhere;">
+                        {{ item.location_or_link }}
+                    </p>
+                </div>
+
+            </div>
+
+            {% if is_student %}
+
+                {% if item.status == 'PENDING' and application.status == 'INTERVIEW' %}
+
+                    <hr>
+
+                    <form method="post"
+                          action="{% url 'interviews:update-status' application.pk item.pk %}"
+                          class="d-flex flex-wrap gap-2">
+
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                name="new_status"
+                                value="CONFIRMED"
+                                class="btn btn-success">
+                            Xác nhận tham gia
+                        </button>
+
+                        <button type="submit"
+                                name="new_status"
+                                value="DECLINED"
+                                class="btn btn-outline-danger">
+                            Từ chối lịch
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            {% else %}
+
+                {% if item.status == 'PENDING' or item.status == 'CONFIRMED' %}
+
+                    <hr>
+
+                    <form method="post"
+                          action="{% url 'interviews:update-status' application.pk item.pk %}"
+                          class="d-flex flex-wrap gap-2">
+
+                        {% csrf_token %}
+
+                        {% if item.status == 'CONFIRMED' and application.status == 'INTERVIEW' %}
+
+                            <button type="submit"
+                                    name="new_status"
+                                    value="COMPLETED"
+                                    class="btn btn-success">
+                                Xác nhận đã phỏng vấn
+                            </button>
+
+                        {% endif %}
+
+                        <button type="submit"
+                                name="new_status"
+                                value="CANCELLED"
+                                class="btn btn-outline-danger"
+                                onclick="return confirm('Bạn có chắc chắn muốn hủy lịch?')">
+                            Hủy lịch
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% empty %}
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center py-5">
+                <i data-lucide="calendar"></i>
+                <h5 class="mt-3">Chưa có lịch phỏng vấn</h5>
+                <p class="text-muted mb-0">
+                    Lịch phỏng vấn sẽ được hiển thị tại đây.
+                </p>
+            </div>
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

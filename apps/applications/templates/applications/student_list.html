@@ -1,0 +1,153 @@
+
+{% extends "layouts/student.html" %}
+
+{% block title %}Đơn ứng tuyển của tôi{% endblock %}
+
+{% block breadcrumb %}
+    Sinh viên / Đơn ứng tuyển
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                Đơn ứng tuyển của tôi
+            </h2>
+
+            <p class="text-muted mb-0">
+                Theo dõi các yêu cầu học việc đã gửi.
+            </p>
+        </div>
+
+        <a href="{% url 'search:opportunity_search' %}"
+           class="idn-btn idn-btn--primary">
+
+            <i data-lucide="search"></i>
+            Tìm cơ hội học việc
+
+        </a>
+
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <div class="text-muted">
+                Tổng số đơn ứng tuyển
+            </div>
+
+            <h3 class="fw-bold mt-2 mb-0">
+                {{ applications|length }}
+            </h3>
+
+        </div>
+
+    </div>
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-body">
+
+            <h5 class="fw-bold mb-3">
+                Danh sách đơn ứng tuyển
+            </h5>
+
+            {% if applications %}
+
+            <div class="table-responsive">
+
+                <table class="table align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Cơ hội học việc</th>
+                            <th>Doanh nghiệp</th>
+                            <th>Ngày gửi</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for application in applications %}
+
+                        <tr>
+
+                            <td class="fw-semibold">
+                                {{ application.opportunity.title }}
+                            </td>
+
+                            <td>
+                                {{ application.opportunity.company.name }}
+                            </td>
+
+                            <td>
+                                {{ application.submitted_at|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td>
+                                <span class="badge text-bg-light border">
+                                    {{ application.get_status_display }}
+                                </span>
+                            </td>
+
+                            <td>
+
+                                <a href="{% url 'applications:detail' application.pk %}"
+                                   class="idn-btn idn-btn--secondary idn-btn--sm">
+
+                                    Xem chi tiết
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="text-center py-5">
+
+                <i data-lucide="clipboard-list"></i>
+
+                <h5 class="mt-3">
+                    Bạn chưa có đơn ứng tuyển
+                </h5>
+
+                <p class="text-muted">
+                    Hãy tìm kiếm cơ hội học việc phù hợp
+                    và gửi yêu cầu đến doanh nghiệp.
+                </p>
+
+                <a href="{% url 'search:opportunity_search' %}"
+                   class="idn-btn idn-btn--primary">
+
+                    Khám phá cơ hội học việc
+
+                </a>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
