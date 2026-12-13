@@ -40,6 +40,13 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 3600
 SECURE_CONTENT_TYPE_NOSNIFF = True
-EMAIL_BACKEND = "config.cloud_email.ResendEmailBackend"
+EMAIL_PROVIDER = os.environ.get("EMAIL_PROVIDER", "resend").strip().lower()
+_EMAIL_BACKENDS = {"resend": "config.cloud_email.ResendEmailBackend",
+                   "brevo": "config.cloud_email.BrevoEmailBackend"}
+if EMAIL_PROVIDER not in _EMAIL_BACKENDS:
+    raise ImproperlyConfigured("EMAIL_PROVIDER must be resend or brevo")
+EMAIL_BACKEND = _EMAIL_BACKENDS[EMAIL_PROVIDER]
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@interndn.invalid")
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
