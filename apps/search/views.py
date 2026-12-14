@@ -21,7 +21,7 @@ def real_opportunities(request):
     rows=[]
     for opp in public_jobs():
         result=match(student,opp,snapshot) if student else {}
-        rows.append(dict(id=opp.pk,title=opp.title,company=opp.company.name,position=opp.position.name,field=opp.position.field,location=opp.location,mode=opp.mode,hours_per_week=opp.hours_per_week,skills=[r.skill.name for r in opp.opportunityrequirement_set.all()],description=opp.description,verified=True,match_score=result.get("total_score"),skill_score=result.get("skill_score"),schedule_score=result.get("schedule_score"),preference_score=result.get("preference_score"),schedule_compatible=result.get("eligible",False),reasons=result.get("reasons",[])))
+        rows.append(dict(id=opp.pk,title=opp.title,company=opp.company.name,position=opp.position.name,field=opp.position.field,location=opp.location,mode=opp.mode,hours_per_week=opp.hours_per_week,skills=[r.skill.name for r in opp.opportunityrequirement_set.all()],description=opp.description,verified=True,match_score=result.get("total_score"),skill_score=result.get("skill_score"),schedule_score=result.get("schedule_score"),preference_score=result.get("preference_score"),schedule_compatible=result.get("eligible",False),reasons=result.get("reasons",[]),warnings=result.get("warnings",[]),has_student_profile=bool(student)))
     rows.sort(key=lambda x:(x["match_score"] is None,-(x["match_score"] or 0)))
     return rows
 

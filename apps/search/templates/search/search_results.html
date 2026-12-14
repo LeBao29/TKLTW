@@ -1226,17 +1226,26 @@
                                     </div>
                                 </div>
 
-                                {% if selected_opportunity.schedule_compatible %}
+                                {% if not selected_opportunity.has_student_profile %}
+                                    <div class="schedule-note">Đăng nhập bằng tài khoản sinh viên và hoàn thiện hồ sơ để xem đánh giá.</div>
+                                {% elif selected_opportunity.schedule_compatible %}
                                     <div class="schedule-note">
-                                        ✓ Lịch và hồ sơ đủ điều kiện
+                                        ✓ Lịch và dữ liệu đủ điều kiện đối chiếu
                                     </div>
                                 {% else %}
                                     <div class="schedule-note"
                                          style="color:var(--color-warning)">
-                                        ! Cần kiểm tra lại lịch học và hồ sơ
+                                        ! Các tiêu chí cần cải thiện
                                     </div>
                                 {% endif %}
-                            {% for reason in selected_opportunity.reasons %}<p class="demo-note">{{ reason }}</p>{% endfor %}</div>
+                            {% for reason in selected_opportunity.reasons %}<p class="demo-note">{{ reason }}</p>{% endfor %}
+                                {% for warning in selected_opportunity.warnings %}<p class="demo-note">{{ warning }}</p>{% endfor %}
+                                {% if selected_opportunity.has_student_profile %}
+                                  {% if selected_opportunity.skill_score == 0 %}<p class="demo-note">Kỹ năng đã khai báo chưa khớp yêu cầu của tin. <a href="{% url 'students:profile' %}">Kiểm tra kỹ năng</a>.</p>{% endif %}
+                                  {% if selected_opportunity.preference_score == 0 %}<p class="demo-note">Nguyện vọng chưa khớp vị trí, hình thức hoặc địa điểm đã khai báo. <a href="{% url 'students:profile' %}">Kiểm tra nguyện vọng</a>.</p>{% endif %}
+                                  {% if not selected_opportunity.schedule_compatible %}<p class="demo-note"><a href="{% url 'schedules:student' %}">Kiểm tra lịch rảnh và mục tiêu học việc</a>.</p>{% endif %}
+                                {% endif %}
+                            </div>
                         </section>
 
                         <section class="detail-section">

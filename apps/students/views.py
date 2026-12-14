@@ -283,6 +283,16 @@ class StudentSkillUpdateView(StudentOnlyMixin, UpdateView):
         return ctx
 
 
+class StudentSkillEvidenceDownloadView(StudentOnlyMixin, View):
+    def get(self, request, pk):
+        skill = get_object_or_404(StudentSkill, pk=pk, student=self.get_student_profile())
+        if not skill.evidence or not skill.evidence.storage.exists(skill.evidence.name):
+            messages.warning(request, "Tệp minh chứng không còn trong bộ lưu trữ. Vui lòng tải lại tệp.")
+            return redirect("students:skill-edit", pk=skill.pk)
+        return FileResponse(skill.evidence.open("rb"), as_attachment=True,
+                            filename=os.path.basename(skill.evidence.name))
+
+
 class StudentSkillDeleteView(StudentOnlyMixin, View):
     def post(self, request, pk):
         skill = get_object_or_404(StudentSkill, pk=pk, student=self.get_student_profile())

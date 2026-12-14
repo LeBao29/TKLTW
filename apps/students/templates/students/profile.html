@@ -64,7 +64,7 @@
                 <div class="idn-progress-bar" style="width: {% widthratio item.level 5 100 %}%;"></div>
               </div>
               {% if item.evidence %}
-                <div class="idn-muted small mt-1">Đã đính kèm minh chứng</div>
+                <div class="small mt-1"><a href="{% url 'students:skill-evidence' item.pk %}">Tải tệp minh chứng</a></div>
               {% endif %}
             </div>
           {% endfor %}

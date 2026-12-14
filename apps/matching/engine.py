@@ -14,7 +14,7 @@ def schedule_fit(rows, preference, job):
     if not preference or not any(r["kind"]=="FREE" for r in rows) or not shifts or not hours or not 1<=hours<=168 or not 0<=(last-first).days<=366:
         return None,False,["Thiếu dữ liệu lịch hoặc số giờ yêu cầu."],[]
     if preference["available_from"]>first.isoformat() or preference["available_to"]<last.isoformat():
-        reasons.append("Khoảng thời gian học việc không bao phủ toàn bộ tin.")
+        reasons.append("Khoảng thời gian bạn có thể học việc không bao phủ thời gian tuyển dụng. Kiểm tra mục tiêu học việc.")
     weeks={}
     mandatory_days=set()
     unavailable_days=set()
@@ -54,6 +54,11 @@ def schedule_fit(rows, preference, job):
             if preference["max_hours_per_week"]*60<min(raw_available,w["required"]): capped=True
         del w["unavailable_days"]
     if insufficient_offered: reasons.append("Tổng số giờ ca tiếp nhận trong tuần không đủ yêu cầu.")
+    if insufficient_offered and not any(w["offered"] for w in weeks.values()):
+        reasons.append("Không có ca tiếp nhận nào có hiệu lực trong khoảng thời gian học việc của tin.")
+    if insufficient_offered:
+        configured_days={r["weekday"] for r in shifts}
+        if configured_days: reasons.append("Các thứ doanh nghiệp đã khai báo ca: "+weekday_label(configured_days)+".")
     if mandatory_days: reasons.append("Xung đột ca bắt buộc: "+weekday_label(mandatory_days)+".")
     if insufficient_available:
         reasons.append("Tổng số giờ phù hợp trong tuần chưa đủ yêu cầu.")

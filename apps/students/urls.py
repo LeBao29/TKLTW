@@ -22,6 +22,7 @@ urlpatterns = [
     # MD010, MD011: Kỹ năng & mức độ thành thạo
     path("skills/add/", views.StudentSkillCreateView.as_view(), name="skill-create"),
     path("skills/<int:pk>/edit/", views.StudentSkillUpdateView.as_view(), name="skill-edit"),
+    path("skills/<int:pk>/evidence/", views.StudentSkillEvidenceDownloadView.as_view(), name="skill-evidence"),
     path("skills/<int:pk>/delete/", views.StudentSkillDeleteView.as_view(), name="skill-delete"),
     # MD012, MD013, MD014: Nguyện vọng học việc
     path("preferences/add/", views.PreferenceCreateView.as_view(), name="preference-create"),
