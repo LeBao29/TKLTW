@@ -125,6 +125,9 @@ class CertificateDetailView(ReviewDetailView):
         qs = services.get_model("students", "Certificate").objects.select_related("student", "reviewed_by")
         return get_object_or_404(qs, pk=self.kwargs["pk"])
 
+    def get_extra_context(self, obj):
+        return {"evidence_available": bool(obj.evidence and obj.evidence.storage.exists(obj.evidence.name))}
+
     def decide(self, form):
         services.review_certificate(
             actor=self.request.user, certificate_id=self.kwargs["pk"], decision=form.cleaned_data["decision"],
@@ -137,7 +140,11 @@ class CertificateEvidenceView(AdminPermissionRequiredMixin, View):
 
     def get(self, request, pk):
         cert = get_object_or_404(services.get_model("students", "Certificate"), pk=pk)
-        return serve_private_file(request, cert.evidence, action="certificate_evidence_viewed", target=cert)
+        try:
+            return serve_private_file(request, cert.evidence, action="certificate_evidence_viewed", target=cert)
+        except (Http404, FileNotFoundError):
+            messages.warning(request, "Không tìm thấy tệp minh chứng trong bộ lưu trữ. Yêu cầu sinh viên tải lại tệp trước khi xác minh.")
+            return redirect("moderation:certificate-detail", pk=cert.pk)
 
 
 # ----------------------------------------------------------------------- MD078

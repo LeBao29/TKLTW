@@ -122,9 +122,15 @@ class CertificateViewTests(ModerationTestCase):
         b"".join(resp.streaming_content)
         self.assertTrue(AuditLog.objects.filter(action="certificate_evidence_viewed", actor=self.admin).exists())
 
-    def test_missing_evidence_is_404(self):
+    def test_missing_evidence_redirects_to_detail(self):
         cert = self.make_certificate(self.profile, evidence=False)
-        self.assertEqual(self.client.get(reverse("moderation:certificate-evidence", args=[cert.pk])).status_code, 404)
+        self.assertRedirects(self.client.get(reverse("moderation:certificate-evidence", args=[cert.pk])), reverse("moderation:certificate-detail", args=[cert.pk]))
+
+    def test_lost_evidence_shows_warning(self):
+        self.cert.evidence.storage.delete(self.cert.evidence.name)
+        detail = reverse("moderation:certificate-detail", args=[self.cert.pk])
+        self.assertContains(self.client.get(detail), "Tệp không còn trong bộ lưu trữ")
+        self.assertRedirects(self.client.get(reverse("moderation:certificate-evidence", args=[self.cert.pk])), detail)
 
     def test_access_control(self):
         urls = [reverse("moderation:certificate-list"), reverse("moderation:certificate-detail", args=[self.cert.pk]),

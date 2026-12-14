@@ -10,7 +10,7 @@
   <dt class="col-sm-3">Ngày cấp</dt><dd class="col-sm-9">{{ object.issue_date|date:"d/m/Y"|default:"—" }}</dd>
   <dt class="col-sm-3">Số hiệu</dt><dd class="col-sm-9">{{ object.serial|default:"—" }}</dd>
   <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ object.status }}</dd>
-  <dt class="col-sm-3">Minh chứng</dt><dd class="col-sm-9">{% if object.evidence %}<a class="auth-link" target="_blank" rel="noopener" href="{% url 'moderation:certificate-evidence' object.pk %}">Mở tệp minh chứng</a>{% else %}<span class="text-danger">Chưa có tệp minh chứng</span>{% endif %}</dd>
+  <dt class="col-sm-3">Minh chứng</dt><dd class="col-sm-9">{% if evidence_available %}<a class="auth-link" target="_blank" rel="noopener" href="{% url 'moderation:certificate-evidence' object.pk %}">Mở tệp minh chứng</a>{% elif object.evidence %}<span class="text-danger">Tệp không còn trong bộ lưu trữ. Cần yêu cầu sinh viên tải lại trước khi xác minh.</span>{% else %}<span class="text-danger">Chưa có tệp minh chứng</span>{% endif %}</dd>
   {% if object.reviewed_at %}<dt class="col-sm-3">Đã xử lý</dt><dd class="col-sm-9">{{ object.reviewed_by.email }} · {{ object.reviewed_at|date:"d/m/Y H:i" }}{% if object.review_note %}<br>{{ object.review_note }}{% endif %}</dd>{% endif %}
 </dl>
 {% include "moderation/_decision_form.html" %}

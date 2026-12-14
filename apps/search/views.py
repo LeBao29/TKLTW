@@ -21,7 +21,7 @@ def real_opportunities(request):
     rows=[]
     for opp in public_jobs():
         result=match(student,opp,snapshot) if student else {}
-        rows.append(dict(id=opp.pk,title=opp.title,company=opp.company.name,position=opp.position.name,field=opp.position.field,location=opp.location,mode=opp.mode,hours_per_week=opp.hours_per_week,skills=[r.skill.name for r in opp.opportunityrequirement_set.all()],description=opp.description,verified=True,match_score=result.get("total_score"),skill_score=result.get("skill_score"),schedule_score=result.get("schedule_score"),preference_score=result.get("preference_score"),schedule_compatible=result.get("eligible",False),reasons=result.get("reasons",[]),warnings=result.get("warnings",[]),has_student_profile=bool(student)))
+        rows.append(dict(id=opp.pk,title=opp.title,company=opp.company.name,position=opp.position.name,field=opp.position.field,location=opp.location,mode=opp.mode,hours_per_week=opp.hours_per_week,start_date=opp.start_date,end_date=opp.end_date,deadline=opp.deadline,skills=[r.skill.name for r in opp.opportunityrequirement_set.all()],description=opp.description,verified=True,match_score=result.get("total_score"),skill_score=result.get("skill_score"),schedule_score=result.get("schedule_score"),preference_score=result.get("preference_score"),schedule_compatible=result.get("eligible",False),reasons=result.get("reasons",[]),warnings=result.get("warnings",[]),has_student_profile=bool(student)))
     rows.sort(key=lambda x:(x["match_score"] is None,-(x["match_score"] or 0)))
     return rows
 
@@ -123,7 +123,13 @@ def opportunity_search(request):
         from apps.applications.models import Application
         existing_application_id = Application.objects.filter(student__user=request.user, opportunity_id=selected_opportunity['id']).values_list('pk', flat=True).first()
 
+    interviews = []
+    if existing_application_id:
+        from apps.interviews.models import Interview
+        interviews = Interview.objects.filter(application_id=existing_application_id, status__in=["PENDING", "CONFIRMED"]).order_by("starts_at")
+
     context = {
+        "interviews": interviews,
         'existing_application_id': existing_application_id,
         "page_obj": page_obj,
         "selected_opportunity": selected_opportunity,

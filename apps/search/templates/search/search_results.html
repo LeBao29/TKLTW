@@ -1279,6 +1279,19 @@
                             </div>
                         </section>
 
+                        <section class="detail-section">
+                            <h3 class="section-title">Thời gian tuyển dụng và học việc</h3>
+                            <div class="detail-description">
+                                <p><strong>Hạn ứng tuyển:</strong> {{ selected_opportunity.deadline|date:"d/m/Y"|default:"Chưa công bố" }}</p>
+                                <p><strong>Bắt đầu học việc:</strong> {{ selected_opportunity.start_date|date:"d/m/Y"|default:"Chưa công bố" }}</p>
+                                <p><strong>Kết thúc học việc:</strong> {{ selected_opportunity.end_date|date:"d/m/Y"|default:"Chưa công bố" }}</p>
+                                <p><strong>Lịch phỏng vấn:</strong> {% if not interviews %}Doanh nghiệp sẽ thông báo riêng sau khi tiếp nhận hồ sơ.{% endif %}</p>
+                                {% for interview in interviews %}
+                                  <p>{{ interview.starts_at|date:"d/m/Y H:i" }} – {{ interview.ends_at|date:"d/m/Y H:i" }} · {% if interview.status == "CONFIRMED" %}Đã xác nhận{% else %}Chờ xác nhận{% endif %}</p>
+                                {% endfor %}
+                                {% if existing_application_id %}<a href="{% url 'interviews:list' existing_application_id %}">Xem lịch phỏng vấn của tôi</a>{% endif %}
+                            </div>
+                        </section>
                         <div class="detail-actions">
                             <button class="button button-outline"
                                     type="button"
