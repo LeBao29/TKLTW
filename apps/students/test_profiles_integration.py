@@ -178,3 +178,28 @@ class StudentsAppTest(TestCase):
         self.assertEqual(response.context["applications_count"], 0)
         self.assertContains(response, "Chưa có kết quả Matching")
         self.assertContains(response, "20%")
+
+    def test_certificate_private_evidence_edit_download_and_missing_file(self):
+        profile, _ = StudentProfile.objects.get_or_create(user=self.student1, defaults={"full_name": "SV 1"})
+        cert = Certificate.objects.create(student=profile, name="Python", issuer="Coursera",
+            evidence=SimpleUploadedFile("cert.png", VALID_PNG, content_type="image/png"))
+        edit = reverse("students:certificate-edit", args=[cert.pk])
+        download = reverse("students:certificate-evidence", args=[cert.pk])
+        self.client.force_login(self.student1)
+        response = self.client.get(edit)
+        self.assertContains(response, download)
+        self.assertNotContains(response, cert.evidence.url)
+        response = self.client.get(download)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b"".join(response.streaming_content), VALID_PNG)
+        response.close()
+        self.client.force_login(self.student2)
+        self.assertEqual(self.client.get(download).status_code, 404)
+        self.client.force_login(self.student1)
+        cert.evidence.storage.delete(cert.evidence.name)
+        self.assertRedirects(self.client.get(download), edit)
+        self.assertContains(self.client.get(edit), "Tệp minh chứng không còn trong bộ lưu trữ")
+        self.assertRedirects(self.client.post(edit, {"name": "Python", "issuer": "Coursera",
+            "evidence": SimpleUploadedFile("new.png", VALID_PNG, content_type="image/png")}), reverse("students:profile"))
+        cert.refresh_from_db()
+        self.assertTrue(cert.evidence.storage.exists(cert.evidence.name))

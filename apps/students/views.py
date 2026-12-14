@@ -200,6 +200,8 @@ class CertificateUpdateView(StudentOnlyMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        ctx["certificate"] = self.object
+        ctx["certificate_evidence_available"] = bool(self.object.evidence and self.object.evidence.storage.exists(self.object.evidence.name))
         ctx["page_title"] = "Cập nhật bằng cấp / chứng chỉ"
         ctx["page_subtitle"] = "Chỉnh sửa thông tin hoặc cập nhật tệp minh chứng (MD008, MD009)."
         ctx["submit_label"] = "Lưu thay đổi"
@@ -218,13 +220,17 @@ class CertificateDeleteView(StudentOnlyMixin, View):
 class CertificateEvidenceDownloadView(StudentOnlyMixin, View):
     def get(self, request, pk):
         cert = get_object_or_404(Certificate, pk=pk, student=self.get_student_profile())
-        if not cert.evidence or not cert.evidence.storage.exists(cert.evidence.name):
-            raise Http404("Tệp minh chứng không tồn tại.")
-        return FileResponse(
-            cert.evidence.open("rb"),
-            as_attachment=True,
-            filename=os.path.basename(cert.evidence.name),
-        )
+        try:
+            if not cert.evidence or not cert.evidence.storage.exists(cert.evidence.name):
+                raise FileNotFoundError
+            file = cert.evidence.open("rb")
+        except FileNotFoundError:
+            messages.warning(request, "Không tìm thấy tệp minh chứng trong bộ lưu trữ. Vui lòng chọn tệp mới và lưu thay đổi.")
+            return redirect("students:certificate-edit", pk=cert.pk)
+        response = FileResponse(file, as_attachment=True, filename=os.path.basename(cert.evidence.name))
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 # --- MD010, MD011: Kỹ năng ---

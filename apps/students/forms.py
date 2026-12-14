@@ -41,6 +41,10 @@ class StudentCVForm(forms.ModelForm):
         }
 
 
+class PrivateEvidenceInput(forms.ClearableFileInput):
+    template_name = 'students/widgets/private_evidence.html'
+
+
 class CertificateForm(forms.ModelForm):
     def clean_evidence(self):
         value = self.cleaned_data.get('evidence')
@@ -53,11 +57,8 @@ class CertificateForm(forms.ModelForm):
         fields = ["name", "issuer", "issue_date", "serial", "evidence"]
         widgets = {
             "issue_date": forms.DateInput(attrs={"type": "date"}),
+            "evidence": PrivateEvidenceInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"}),
         }
-
-
-class PrivateEvidenceInput(forms.ClearableFileInput):
-    template_name = 'students/widgets/private_evidence.html'
 
 
 class StudentSkillForm(forms.ModelForm):
