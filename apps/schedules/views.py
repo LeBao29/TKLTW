@@ -110,12 +110,17 @@ def remove(request,kind,pk):
 
 @role_required("EMPLOYER")
 @require_http_methods(["GET","POST"])
+@transaction.atomic
 def employer(request):
     jobs=Opportunity.objects.filter(company__user=request.user).order_by("title","pk")
     job_id=request.GET.get("job") or request.POST.get("job")
     job=get_object_or_404(jobs,pk=job_id) if job_id else jobs.first()
     form=ShiftForm()
     if job and request.method=="POST":
+        job=Opportunity.objects.select_for_update().get(pk=job.pk,company__user=request.user)
+        if job.status != "DRAFT":
+            messages.error(request,"Chỉ được sửa lịch tiếp nhận của tin nháp.")
+            return redirect("/employer/schedule/?job="+str(job.pk))
         if request.POST.get("action")=="delete":
             get_object_or_404(WorkSchedule,opportunity=job,pk=request.POST.get("pk")).delete()
             return redirect("/employer/schedule/?job="+str(job.pk))
