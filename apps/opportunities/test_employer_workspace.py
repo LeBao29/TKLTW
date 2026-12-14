@@ -1,7 +1,10 @@
 from django.urls import reverse
+from django.test import override_settings
+from config.test_settings import TEMPLATES
 from apps.moderation.tests.helpers import ModerationTestCase
 from apps.opportunities.models import Opportunity, OpportunityRequirement
 
+@override_settings(ROOT_URLCONF='config.schema_test_urls', TEMPLATES=TEMPLATES)
 class EmployerWorkspaceTests(ModerationTestCase):
     def url(self, name, pk=None):
         return reverse("opportunities:" + name, args=[pk] if pk else [])
