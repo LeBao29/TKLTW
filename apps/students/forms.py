@@ -56,13 +56,17 @@ class CertificateForm(forms.ModelForm):
         }
 
 
+class PrivateEvidenceInput(forms.ClearableFileInput):
+    template_name = 'students/widgets/private_evidence.html'
+
+
 class StudentSkillForm(forms.ModelForm):
     class Meta:
         model = StudentSkill
         fields = ["skill", "level", "evidence"]
         labels = {"skill": "Kỹ năng chuyên môn", "level": "Mức độ thành thạo", "evidence": "Tệp minh chứng"}
         help_texts = {"level": "Tự đánh giá từ 1 đến 5.", "evidence": "Không bắt buộc. PDF, JPG, PNG; tối đa 10 MB."}
-        widgets = {"evidence": forms.ClearableFileInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"})}
+        widgets = {"evidence": PrivateEvidenceInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"})}
     def clean_evidence(self):
         value = self.cleaned_data.get("evidence")
         if isinstance(value, UploadedFile):
