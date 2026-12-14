@@ -24,7 +24,25 @@ def opportunity_snapshot(opp):
     return dict(id=opp.pk,position=opp.position_id,mode=opp.mode,location=opp.location,requirements=[(r.skill_id,r.min_level,r.required) for r in opp.opportunityrequirement_set.all()],shifts=[dict(interval(r),mandatory=r.mandatory) for r in opp.workschedule_set.all()],hours_per_week=opp.hours_per_week,start_date=opp.start_date.isoformat() if opp.start_date else None,end_date=opp.end_date.isoformat() if opp.end_date else None,deadline=opp.deadline.isoformat() if opp.deadline else "",published_at=opp.published_at.isoformat() if opp.published_at else "",status=opp.status)
 
 def match(student,opp,snapshot=None):
-    result=calculate_snapshot(*(snapshot if snapshot is not None else student_snapshot(student)),opportunity_snapshot(opp),timezone.localdate())
+    profile, rows, preference = snapshot if snapshot is not None else student_snapshot(student)
+    job = opportunity_snapshot(opp)
+    result = calculate_snapshot(profile, rows, preference, job, timezone.localdate())
+    if "Thiếu dữ liệu lịch hoặc số giờ yêu cầu." in result["reasons"]:
+        details = []
+        if not preference:
+            details.append("Sinh viên chưa lưu mục tiêu học việc (số giờ tối đa/tuần và khoảng ngày).")
+        if not any(r["kind"] == "FREE" for r in rows):
+            details.append("Sinh viên chưa khai báo khung giờ rảnh trong Thời khóa biểu.")
+        if not job["shifts"]:
+            details.append("Doanh nghiệp chưa khai báo ca tiếp nhận.")
+        if not job["hours_per_week"] or not 1 <= job["hours_per_week"] <= 168:
+            details.append("Số giờ học việc mỗi tuần của tin chưa hợp lệ.")
+        if job["start_date"] and job["end_date"]:
+            from datetime import date
+            if not 0 <= (date.fromisoformat(job["end_date"]) - date.fromisoformat(job["start_date"])).days <= 366:
+                details.append("Khoảng thời gian học việc của tin phải từ 0 đến 366 ngày.")
+        if details:
+            result["reasons"] = [r for r in result["reasons"] if r != "Thiếu dữ liệu lịch hoặc số giờ yêu cầu."] + details
     names={str(r.skill_id):r.skill.name for r in opp.opportunityrequirement_set.all()}
     result["warnings"]=[w.rsplit(": ",1)[0]+": "+names.get(w.rsplit(": ",1)[-1],w.rsplit(": ",1)[-1]) for w in result["warnings"]]
     return result

@@ -7,3 +7,11 @@ urlpatterns = [path('', public_home, name='public-home'), *base_patterns, path('
 urlpatterns += [path("",include("apps.schedules.urls")),path("matching/",include("apps.matching.urls"))]
 
 urlpatterns += [path("employer/opportunities/", include("apps.opportunities.urls"))]
+
+urlpatterns += [
+    path("applications/", include("apps.applications.urls")),
+    path("notifications/", include("apps.notifications.urls")),
+    path("messaging/", include("apps.messaging.urls")),
+    path("interviews/", include("apps.interviews.urls")),
+    path("progress/", include("apps.progress.urls")),
+]

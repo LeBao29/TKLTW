@@ -1193,7 +1193,7 @@
                                 </div>
 
                                 <p class="demo-note">
-                                    Điểm tính từ hồ sơ và lịch học thực tế. Đăng nhập sinh viên và khai báo đủ dữ liệu để xem điểm.
+                                    Điểm tính từ hồ sơ và lịch học thực tế, chỉ để tham khảo; không tự động chặn ứng tuyển.
                                 </p>
 
                                 <div class="score-row">
@@ -1278,12 +1278,15 @@
                                 ♡ Lưu yêu thích
                             </button>
 
-                            <button class="button button-primary"
-                                    type="button"
-                                    disabled
-                                    title="Chức năng ứng tuyển do module ứng tuyển đảm nhiệm">
-                                Ứng tuyển →
-                            </button>
+                            {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
+                                {% if existing_application_id %}
+                                <a class="button button-primary" href="{% url 'applications:detail' existing_application_id %}">Xem đơn đã gửi →</a>
+                                {% else %}
+                                <a class="button button-primary" href="{% url 'applications:submit' selected_opportunity.id %}">Ứng tuyển →</a>
+                                {% endif %}
+                            {% elif not request.user.is_authenticated %}
+                                <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'applications:submit' selected_opportunity.id %}">Đăng nhập để ứng tuyển →</a>
+                            {% endif %}
                         </div>
                     </div>
                 {% else %}

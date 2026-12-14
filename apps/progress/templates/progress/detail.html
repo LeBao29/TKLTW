@@ -1,0 +1,529 @@
+
+{% extends layout %}
+
+{% block title %}
+    Tiến độ học việc
+{% endblock %}
+
+{% block breadcrumb %}
+    Đơn ứng tuyển / Tiến độ học việc
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <a href="{% url 'applications:detail' application.pk %}">
+        &larr; Quay lại chi tiết đơn ứng tuyển
+    </a>
+
+    <!-- HEADER -->
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 my-4">
+
+        <div>
+            <h2 class="fw-bold">Tiến độ học việc</h2>
+
+            <p class="text-muted mb-1">
+                {{ application.opportunity.title }}
+            </p>
+
+            <small>
+                Đơn #{{ application.pk }}
+            </small>
+        </div>
+
+        <span class="badge
+            {% if application.status == 'COMPLETED' %}
+                text-bg-success
+            {% elif application.status == 'IN_PROGRESS' %}
+                text-bg-primary
+            {% else %}
+                text-bg-secondary
+            {% endif %}">
+
+            {{ application.get_status_display }}
+
+        </span>
+
+    </div>
+
+    <!-- APPLICATION INFORMATION -->
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <strong>Sinh viên</strong>
+
+                    <p class="mb-0">
+                        {{ application.student.full_name }}
+                    </p>
+
+                    <small class="text-muted">
+                        {{ application.student.user.email }}
+                    </small>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Doanh nghiệp</strong>
+
+                    <p class="mb-0">
+                        {{ application.opportunity.company.name }}
+                    </p>
+                </div>
+
+            </div>
+
+            <hr>
+
+<div class="d-flex justify-content-between mb-2">
+
+    <strong>Tiến độ gần nhất</strong>
+
+    <strong class="text-success">
+        {{ latest_percent }}%
+    </strong>
+
+</div>
+
+<div class="progress" style="height: 12px;">
+
+    <div class="progress-bar bg-success"
+         role="progressbar"
+         style="width: {{ latest_percent }}%;"
+         aria-valuenow="{{ latest_percent }}"
+         aria-valuemin="0"
+         aria-valuemax="100">
+    </div>
+
+</div>
+
+            {% if latest_progress %}
+                <small class="text-muted d-block mt-2">
+                    Báo cáo ngày
+                    {{ latest_progress.report_date|date:"d/m/Y" }}
+                </small>
+            {% else %}
+                <small class="text-muted d-block mt-2">
+                    Chưa có nhật ký học việc.
+                </small>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- FINAL EVALUATION -->
+
+    {% if final_evaluation %}
+
+        <div class="card border-success shadow-sm mb-4">
+
+            <div class="card-body p-4">
+
+                <h5 class="text-success fw-bold">
+                    <i data-lucide="award"></i>
+                    Đánh giá cuối kỳ
+                </h5>
+
+                {% if final_evaluation.score is not None %}
+                    <h2 class="text-success my-3">
+                        {{ final_evaluation.score }}/100
+                    </h2>
+                {% endif %}
+
+                <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ final_evaluation.comment }}</div>
+
+                <hr>
+
+                <small class="text-muted">
+                    Người đánh giá:
+                    {{ final_evaluation.reviewer.email }}
+                    <br>
+                    {{ final_evaluation.created_at|date:"d/m/Y H:i" }}
+                </small>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    {% if not is_in_progress %}
+
+        <div class="alert alert-info">
+            Quá trình học việc đã kết thúc.
+            Bạn có thể xem lại nhật ký và các đánh giá,
+            nhưng không thể cập nhật thêm.
+        </div>
+
+    {% endif %}
+
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN: PROGRESS -->
+
+        <div class="col-lg-7">
+
+            {% if can_add_progress %}
+
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-body p-4">
+
+                        <h5 class="fw-bold mb-4">
+                            <i data-lucide="notebook-pen"></i>
+                            Cập nhật nhật ký học việc
+                        </h5>
+
+                        <form method="post"
+                              action="{% url 'progress:create' application.pk %}">
+
+                            {% csrf_token %}
+
+                            {% for error in progress_form.non_field_errors %}
+                                <div class="alert alert-danger">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                            {% for field in progress_form %}
+
+                                <div class="mb-3">
+
+                                    <label class="form-label fw-semibold"
+                                           for="{{ field.id_for_label }}">
+                                        {{ field.label }}
+                                    </label>
+
+                                    {{ field }}
+
+                                    {% for error in field.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endfor %}
+
+                            <button type="submit"
+                                    class="idn-btn idn-btn--primary">
+
+                                <i data-lucide="save"></i>
+                                Lưu nhật ký
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+            <!-- PROGRESS HISTORY -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        <i data-lucide="history"></i>
+                        Lịch sử nhật ký học việc
+                    </h5>
+
+                    {% for item in progress_entries %}
+
+                        <div class="border rounded p-3 mb-3">
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+
+                                <strong>
+                                    {{ item.report_date|date:"d/m/Y" }}
+                                </strong>
+
+                                <span class="badge text-bg-success">
+                                    {{ item.progress_percent }}%
+                                </span>
+
+                            </div>
+
+                            <div class="progress mb-3"
+                                 style="height: 8px;">
+
+                                <div class="progress-bar bg-success"
+                                     style="width: {{ item.progress_percent }}%;">
+                                </div>
+
+                            </div>
+
+                            <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ item.content }}</div>
+
+                            <small class="text-muted d-block mt-3">
+                                Ghi nhận lúc:
+                                {{ item.created_at|date:"d/m/Y H:i" }}
+                            </small>
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="text-center text-muted py-4">
+                            Chưa có nhật ký học việc.
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: EVALUATIONS -->
+
+        <div class="col-lg-5">
+
+            {% if can_evaluate %}
+
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-body p-4">
+
+                        <h5 class="fw-bold mb-4">
+                            <i data-lucide="clipboard-check"></i>
+                            Nhận xét sinh viên
+                        </h5>
+
+                        <form method="post"
+                              action="{% url 'progress:evaluate' application.pk %}">
+
+                            {% csrf_token %}
+
+                            {% for error in evaluation_form.non_field_errors %}
+                                <div class="alert alert-danger">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                            {% for field in evaluation_form %}
+
+                                <div class="mb-3">
+
+                                    <label class="form-label fw-semibold"
+                                           for="{{ field.id_for_label }}">
+                                        {{ field.label }}
+                                    </label>
+
+                                    {{ field }}
+
+                                    {% for error in field.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endfor %}
+
+                            <button type="submit"
+                                    class="idn-btn idn-btn--primary">
+
+                                Gửi nhận xét
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+            <!-- EVALUATION HISTORY -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        <i data-lucide="message-square"></i>
+                        Nhận xét của doanh nghiệp
+                    </h5>
+
+                    {% for item in evaluations %}
+
+                        <div class="border rounded p-3 mb-3">
+
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+
+                                {% if item.is_final %}
+                                    <span class="badge text-bg-success">
+                                        Đánh giá cuối kỳ
+                                    </span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">
+                                        Nhận xét
+                                    </span>
+                                {% endif %}
+
+                                {% if item.score is not None %}
+
+                                    <strong class="text-success">
+                                        {{ item.score }}/100
+                                    </strong>
+
+                                {% endif %}
+
+                            </div>
+
+                            {% if item.progress %}
+
+                                <small class="text-muted d-block mb-2">
+
+                                    Nhật ký liên quan:
+                                    {{ item.progress.report_date|date:"d/m/Y" }}
+
+                                </small>
+
+                            {% endif %}
+
+                            <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ item.comment }}</div>
+
+                            <hr>
+
+                            <small class="text-muted">
+
+                                {{ item.reviewer.email }}
+
+                                <br>
+
+                                {{ item.created_at|date:"d/m/Y H:i" }}
+
+                            </small>
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="text-center text-muted py-4">
+                            Chưa có nhận xét từ doanh nghiệp.
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            <!-- COMPLETE LEARNING -->
+
+            {% if can_evaluate and not final_evaluation %}
+
+                <div class="card border-success shadow-sm mb-4">
+
+                    <div class="card-body p-4">
+
+                        <h5 class="fw-bold text-success mb-3">
+                            <i data-lucide="award"></i>
+                            Xác nhận hoàn thành học việc
+                        </h5>
+
+                        <div class="alert alert-warning small">
+
+                            Sau khi xác nhận, đơn sẽ chuyển sang
+                            trạng thái hoàn thành.
+
+                            Sinh viên và doanh nghiệp sẽ không
+                            thể cập nhật thêm nhật ký hoặc đánh giá.
+
+                        </div>
+
+                        <form method="post"
+                              action="{% url 'progress:complete' application.pk %}">
+
+                            {% csrf_token %}
+
+                            {% for error in completion_form.non_field_errors %}
+                                <div class="alert alert-danger">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                            {% for field in completion_form %}
+
+                                <div class="mb-3">
+
+                                    {% if field.name == 'confirm' %}
+
+                                        <div class="form-check">
+
+                                            {{ field }}
+
+                                            <label class="form-check-label"
+                                                   for="{{ field.id_for_label }}">
+
+                                                {{ field.label }}
+
+                                            </label>
+
+                                        </div>
+
+                                    {% else %}
+
+                                        <label class="form-label fw-semibold"
+                                               for="{{ field.id_for_label }}">
+
+                                            {{ field.label }}
+
+                                        </label>
+
+                                        {{ field }}
+
+                                    {% endif %}
+
+                                    {% for error in field.errors %}
+
+                                        <div class="text-danger small mt-1">
+                                            {{ error }}
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endfor %}
+
+                            <button type="submit"
+                                    class="btn btn-success"
+                                    onclick="return confirm('Bạn có chắc chắn muốn xác nhận hoàn thành học việc?')">
+
+                                <i data-lucide="check-circle"></i>
+                                Xác nhận hoàn thành
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

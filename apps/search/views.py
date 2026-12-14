@@ -118,7 +118,13 @@ def opportunity_search(request):
         visible_items[0] if visible_items else None,
     )
 
+    existing_application_id = None
+    if selected_opportunity and _allowed(request.user, ('STUDENT',)):
+        from apps.applications.models import Application
+        existing_application_id = Application.objects.filter(student__user=request.user, opportunity_id=selected_opportunity['id']).values_list('pk', flat=True).first()
+
     context = {
+        'existing_application_id': existing_application_id,
         "page_obj": page_obj,
         "selected_opportunity": selected_opportunity,
         "selected_id": (
