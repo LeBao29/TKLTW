@@ -566,6 +566,30 @@
             margin: 0;
         }
 
+        .work-schedule-list {
+            display: grid;
+            gap: 12px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .work-schedule-item {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 4px 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px solid var(--color-border);
+            border-radius: 9px;
+        }
+
+        .work-schedule-item span:last-child {
+            grid-column: 1 / -1;
+            color: var(--color-muted);
+            font-size: 11px;
+        }
+
         /* MATCH SCORE: DEMO ONLY */
 
         .match-box {
@@ -1268,6 +1292,23 @@
                                     {{ selected_opportunity.hours_per_week }} giờ/tuần
                                 </p>
                             </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3 class="section-title">Lịch tiếp nhận</h3>
+                            {% if work_schedules %}
+                                <ul class="work-schedule-list">
+                                    {% for item in work_schedules %}
+                                        <li class="work-schedule-item">
+                                            <strong>{{ item.weekday }}</strong>
+                                            <span>{{ item.start_time }} – {{ item.end_time }}</span>
+                                            <span>Áp dụng: {{ item.valid_from }} – {{ item.valid_to }}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="detail-description">Doanh nghiệp chưa cung cấp lịch tiếp nhận cho cơ hội này.</p>
+                            {% endif %}
                         </section>
 
                         <div class="detail-actions">

@@ -5,6 +5,7 @@ from django.shortcuts import render
 from apps.matching.services import public_jobs,match,student_snapshot
 from apps.students.models import StudentProfile
 from apps.accounts.permissions import _allowed
+from apps.schedules.models import WorkSchedule
 
 def public_home(request):
     """Public landing page: real, currently visible opportunities only."""
@@ -118,6 +119,29 @@ def opportunity_search(request):
         visible_items[0] if visible_items else None,
     )
 
+    weekday_names = (
+        "Thứ Hai",
+        "Thứ Ba",
+        "Thứ Tư",
+        "Thứ Năm",
+        "Thứ Sáu",
+        "Thứ Bảy",
+        "Chủ nhật",
+    )
+    work_schedules = []
+    if selected_opportunity:
+        schedules = WorkSchedule.objects.filter(
+            opportunity_id=selected_opportunity["id"]
+        ).order_by("weekday", "start_time")
+        for item in schedules:
+            work_schedules.append({
+                "weekday": weekday_names[item.weekday],
+                "start_time": f"{item.start_time // 60:02}:{item.start_time % 60:02}",
+                "end_time": f"{item.end_time // 60:02}:{item.end_time % 60:02}",
+                "valid_from": item.valid_from.strftime("%d/%m/%Y"),
+                "valid_to": item.valid_to.strftime("%d/%m/%Y"),
+            })
+
     existing_application_id = None
     if selected_opportunity and _allowed(request.user, ('STUDENT',)):
         from apps.applications.models import Application
@@ -125,6 +149,7 @@ def opportunity_search(request):
 
     context = {
         'existing_application_id': existing_application_id,
+        "work_schedules": work_schedules,
         "page_obj": page_obj,
         "selected_opportunity": selected_opportunity,
         "selected_id": (
