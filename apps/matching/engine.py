@@ -16,10 +16,18 @@ def schedule_fit(rows, preference, job):
     if preference["available_from"]>first.isoformat() or preference["available_to"]<last.isoformat():
         reasons.append("Khoảng thời gian học việc không bao phủ toàn bộ tin.")
     weeks={}
+    mandatory_days=set()
+    unavailable_days=set()
+    insufficient_offered=False
+    insufficient_available=False
+    capped=False
+    weekday_names=('Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật')
+    def weekday_label(days):
+        return ', '.join(weekday_names[d] for d in sorted(days))
     day=first
     while day<=last:
         key=(day-timedelta(days=day.weekday())).isoformat()
-        w=weeks.setdefault(key,dict(week=key,days=0,offered=0,available=0,mandatory=0,missing=0))
+        w=weeks.setdefault(key,dict(week=key,days=0,offered=0,available=0,mandatory=0,missing=0,unavailable_days=set()))
         w["days"]+=1
         def spans(items):
             return [(r["start_time"],r["end_time"]) for r in items if r["weekday"]==day.weekday() and r["valid_from"]<=day.isoformat()<=r["valid_to"]]
@@ -30,14 +38,27 @@ def schedule_fit(rows, preference, job):
         w["offered"]+=minutes(offered)
         w["available"]+=minutes(intersect(offered,free))
         w["mandatory"]+=minutes(mandatory)
-        w["missing"]+=minutes(subtract(mandatory,free))
+        missing=minutes(subtract(mandatory,free))
+        w["missing"]+=missing
+        if missing: mandatory_days.add(day.weekday())
+        if minutes(subtract(offered,free)): w["unavailable_days"].add(day.weekday())
         day+=timedelta(days=1)
     for w in weeks.values():
         w["required"]=max((hours*60*w["days"]+3)//7,w["mandatory"])
-        w["available"]=min(w["available"],w["required"],preference["max_hours_per_week"]*60)
-        if w["offered"]<w["required"]: reasons.append("Ca tiếp nhận không đủ giờ yêu cầu: "+w["week"])
-        if w["missing"]: reasons.append("Xung đột ca bắt buộc: "+w["week"])
-        if w["available"]<w["required"]: reasons.append("Thiếu giờ phù hợp: "+w["week"])
+        raw_available=w["available"]
+        w["available"]=min(raw_available,w["required"],preference["max_hours_per_week"]*60)
+        if w["offered"]<w["required"]: insufficient_offered=True
+        if w["available"]<w["required"]:
+            insufficient_available=True
+            unavailable_days.update(w["unavailable_days"])
+            if preference["max_hours_per_week"]*60<min(raw_available,w["required"]): capped=True
+        del w["unavailable_days"]
+    if insufficient_offered: reasons.append("Tổng số giờ ca tiếp nhận trong tuần không đủ yêu cầu.")
+    if mandatory_days: reasons.append("Xung đột ca bắt buộc: "+weekday_label(mandatory_days)+".")
+    if insufficient_available:
+        reasons.append("Tổng số giờ phù hợp trong tuần chưa đủ yêu cầu.")
+        if unavailable_days: reasons.append("Ca tiếp nhận chưa khớp lịch rảnh: "+weekday_label(unavailable_days)+".")
+        if capped: reasons.append("Giới hạn số giờ học việc tối đa mỗi tuần chưa đủ.")
     total=sum(w["required"] for w in weeks.values())
     return (100*sum(w["available"] for w in weeks.values())/total if total else None),not reasons,reasons,list(weeks.values())
 
