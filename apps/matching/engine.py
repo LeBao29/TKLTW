@@ -1,5 +1,5 @@
 """Pure matching service for normalized profile and opportunity snapshots."""
-from apps.schedules.comparison import schedule_fit, has_effective_shift
+from apps.schedules.comparison import schedule_fit, has_effective_shift, work_goal_warnings, weekly_capacity
 from .scoring import skill_score, preference_score, combine
 
 
@@ -35,14 +35,14 @@ def calculate_match(profile,rows,preference,job,today):
     result["required_hours"] = round(sum(w["required"] for w in weeks) / 60, 1)
     result["timetable_hours"] = round(sum(min(w.get("calendar_overlap", 0), w["required"]) for w in weeks) / 60, 1)
     if result["cap_reason"]:
-        # Explain the cap using actual calendar overlap, never call a
-        # self-imposed available date/hour limit a timetable collision.
-        if any(w.get("calendar_overlap", 0) for w in weeks) and not any(w["overlap"] for w in weeks):
-            result["cap_reason"] = "Có giờ rảnh theo thời khóa biểu, nhưng tất cả ca nằm ngoài khoảng ngày học việc đã khai báo. Điểm tối đa 0%."
-        elif any(w["missing"] for w in weeks) and not any(w.get("calendar_missing", 0) for w in weeks):
-            result["cap_reason"] = "Giới hạn ngày hoặc số giờ học việc đã khai báo không đáp ứng ca bắt buộc. Điểm tối đa 49%."
         reasons.append(result["cap_reason"])
-    result.update(skill_score=skill,schedule_score=schedule,preference_score=pref,reasons=reasons,warnings=warnings,weekly_breakdown=weeks,algorithm_version="v2")
+    result["goal_warnings"] = work_goal_warnings(preference, job)
+    result["weekly_offered_hours"] = None
+    if job.get("start_date") and job.get("end_date"):
+        from datetime import date
+        result["weekly_offered_hours"] = round(weekly_capacity(job.get("shifts", []),
+            date.fromisoformat(job["start_date"]), date.fromisoformat(job["end_date"])) / 60, 1)
+    result.update(skill_score=skill,schedule_score=schedule,preference_score=pref,reasons=reasons,warnings=warnings,weekly_breakdown=weeks,algorithm_version="v3-weekly-timetable")
     return result
 
 def recommend_opportunities(profile,rows,preference,jobs,feedback,today):

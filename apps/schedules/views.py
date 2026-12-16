@@ -80,7 +80,7 @@ def schedule(request):
             tab=action
         elif action=="clear_preference":
             StudentWorkPreference.objects.filter(student=student).delete()
-            messages.success(request,"Đã bỏ giới hạn ngày và số giờ học việc. Matching sẽ dùng toàn bộ giờ trống trong thời khóa biểu.")
+            messages.success(request,"Đã bỏ mục tiêu thời gian đã lưu. Điểm lịch vẫn dùng toàn bộ giờ trống trong thời khóa biểu.")
             return redirect("/student/schedule/?tab=availability")
         elif action=="preference":
             forms["preference"]=PreferenceForm(request.POST,instance=StudentWorkPreference.objects.filter(student=student).first())

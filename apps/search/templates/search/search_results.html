@@ -1221,7 +1221,9 @@
                                         {% if selected_opportunity.skills %}Kỹ năng 40% · Lịch 40% · Nguyện vọng 20%.
                                         {% else %}Tin không yêu cầu kỹ năng. Lịch và nguyện vọng được tính theo tỷ lệ 2:1.{% endif %}
                                         {% endif %}
-                                        {% if selected_opportunity.required_hours %}<br>Đáp ứng {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong toàn kỳ học việc (sau khi áp dụng giới hạn nếu có).{% if selected_opportunity.timetable_hours != None and selected_opportunity.timetable_hours > selected_opportunity.matched_hours %}<br>Giờ phù hợp theo thời khóa biểu trước khi áp dụng giới hạn: {{ selected_opportunity.timetable_hours|floatformat:"-1" }} giờ. <a href="{% url 'schedules:student' %}?tab=availability">Kiểm tra hoặc bỏ giới hạn</a>.{% endif %}{% endif %}
+                                        <br>Điểm lịch chỉ tính từ lịch học và giờ bận thực tế; mục tiêu ngày/giờ không trừ điểm.
+                                        {% if selected_opportunity.weekly_offered_hours != None %}<br>Doanh nghiệp khai báo {{ selected_opportunity.weekly_offered_hours|floatformat:"-1" }} giờ tiếp nhận/tuần, yêu cầu {{ selected_opportunity.hours_per_week }} giờ/tuần.{% endif %}
+                                        {% if selected_opportunity.required_hours %}<br>Đáp ứng {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong toàn kỳ học việc.{% endif %}
                                         <br>Nguyện vọng gồm vị trí (50 điểm), hình thức (30) và địa điểm (20). Chỉ tiêu chí đã khai báo và khớp mới được cộng điểm.
                                     {% endif %}
                                     <br>Điểm chỉ để tham khảo, không tự động chặn ứng tuyển.
@@ -1272,11 +1274,12 @@
                                     </div>
                                 {% endif %}
                             {% for reason in selected_opportunity.reasons %}<p class="demo-note">{{ reason }}</p>{% endfor %}
+                                {% for warning in selected_opportunity.goal_warnings %}<p class="demo-note">{{ warning }}</p>{% endfor %}
                                 {% for warning in selected_opportunity.warnings %}<p class="demo-note">{{ warning }}</p>{% endfor %}
                                 {% if selected_opportunity.has_student_profile %}
                                   {% if selected_opportunity.skill_score == 0 %}<p class="demo-note">Kỹ năng đã khai báo chưa khớp yêu cầu của tin. <a href="{% url 'students:profile' %}">Kiểm tra kỹ năng</a>.</p>{% endif %}
                                   {% if selected_opportunity.preference_score == 0 %}<p class="demo-note">Nguyện vọng chưa khớp vị trí, hình thức hoặc địa điểm đã khai báo. <a href="{% url 'students:profile' %}">Kiểm tra nguyện vọng</a>.</p>{% endif %}
-                                  {% if not selected_opportunity.schedule_compatible and not selected_opportunity.employer_schedule_missing %}<p class="demo-note"><a href="{% url 'schedules:student' %}">Kiểm tra lịch học, giờ bận và mục tiêu học việc</a>.</p>{% endif %}
+                                  {% if not selected_opportunity.schedule_compatible and not selected_opportunity.employer_schedule_missing %}<p class="demo-note"><a href="{% url 'schedules:student' %}">Kiểm tra lịch học và giờ bận</a>.</p>{% endif %}
                                 {% endif %}
                             </div>
                         </section>

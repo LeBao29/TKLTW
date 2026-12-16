@@ -72,7 +72,7 @@ def combine(skill, schedule, preference, eligible, *, missing_required=False,
     if no_overlap:
         cap, reason = 0, "Không có giờ rảnh trùng với ca tiếp nhận."
     elif mandatory_conflict:
-        cap, reason = 49, "Trùng ca bắt buộc hoặc vượt giới hạn giờ bắt buộc."
+        cap, reason = 49, "Trùng lịch học hoặc giờ bận với ca bắt buộc."
     elif schedule < 50:
         cap, reason = 49, "Đáp ứng dưới 50% số giờ yêu cầu."
     elif schedule < 80:

@@ -146,11 +146,14 @@ class MatchingV2Tests(TestCase):
         self.assertEqual(report["required_hours"], 4)
         self.assertTrue(report["eligible"])
 
-    def test_outside_dates_and_max_hours(self):
+    def test_outside_dates_and_max_hours_are_advisory_only(self):
         self.pref["available_to"] = "2026-12-20"
-        self.assertEqual(self.match()["total_score"], 0)
+        self.assertEqual(self.match()["total_score"], 100)
+        self.assertTrue(self.match()["goal_warnings"])
         self.pref.update(available_to=self.last, max_hours_per_week=2)
-        self.assertEqual(self.match()["total_score"], 49)
+        self.assertEqual(self.match()["total_score"], 100)
+        self.assertTrue(self.match()["schedule_compatible"])
+        self.assertTrue(self.match()["goal_warnings"])
 
     def test_skipped(self):
         self.assertFalse(recommend_opportunities(self.profile, self.rows, self.pref, [self.job], {1: "SKIPPED"}, self.today))
@@ -183,11 +186,11 @@ class MatchingV2Tests(TestCase):
         self.pref.update(max_hours_per_week=16, available_to="2026-12-27")
         result = self.match()
         self.assertEqual(result["timetable_hours"], 16)
-        self.assertEqual(result["matched_hours"], 8)
-        self.assertAlmostEqual(result["schedule_score"], 25)
+        self.assertEqual(result["matched_hours"], 16)
+        self.assertAlmostEqual(result["schedule_score"], 50)
         self.assertFalse(any("Xung đột ca bắt buộc:" in r for r in result["reasons"]))
         self.assertFalse(any("Ca tiếp nhận chưa khớp lịch rảnh:" in r for r in result["reasons"]))
-        self.assertTrue(any("nằm ngoài khoảng ngày" in r for r in result["reasons"]))
+        self.assertTrue(any("chỉ tham khảo" in r for r in result["goal_warnings"]))
         self.pref = None
         result = self.match()
         self.assertEqual(result["matched_hours"], 16)
@@ -203,13 +206,14 @@ class MatchingV2Tests(TestCase):
         self.assertIn("Xung đột ca bắt buộc: Thứ 7.", result["reasons"])
         self.assertNotIn("Xung đột ca bắt buộc: Thứ 7, Chủ nhật.", result["reasons"])
 
-    def test_zero_overlap_due_to_goal_dates_is_explained_without_false_conflict(self):
+    def test_goal_dates_never_zero_out_free_weekend(self):
         self.job.update(shifts=[self.slot(5)])
         self.pref.update(available_to="2026-12-25")
         result = self.match()
         self.assertEqual(result["timetable_hours"], 4)
-        self.assertEqual(result["schedule_score"], 0)
-        self.assertIn("Có giờ rảnh theo thời khóa biểu", result["cap_reason"])
+        self.assertEqual(result["schedule_score"], 100)
+        self.assertEqual(result["matched_hours"], 4)
+        self.assertTrue(result["goal_warnings"])
         self.assertFalse(any("Xung đột ca bắt buộc:" in r for r in result["reasons"]))
 
     def test_comparison_conflict_details_only_contain_real_busy_slots(self):
@@ -218,4 +222,25 @@ class MatchingV2Tests(TestCase):
         report = compare([], [self.slot(5)], self.pref, date.fromisoformat(self.first),
                          date.fromisoformat(self.last), hours_per_week=4)
         self.assertEqual(report["conflicts"], [])
-        self.assertEqual(report["score"], 0)
+        self.assertEqual(report["score"], 100)
+        self.assertTrue(report["goal_warnings"])
+
+    def test_weekend_only_shifts_full_match_with_stale_goal(self):
+        self.job.update(hours_per_week=16, end_date="2027-01-03", shifts=[
+            dict(self.slot(5), end_time=960, mandatory=True),
+            dict(self.slot(6), end_time=960, mandatory=True)])
+        self.rows = [self.slot(d, kind="STUDY") for d in range(5)]
+        self.pref.update(max_hours_per_week=1, available_from="2026-01-01",
+                         available_to="2026-01-02")
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 100)
+        self.assertEqual(result["matched_hours"], 32)
+        self.assertEqual(result["required_hours"], 32)
+        self.assertEqual(result["weekly_offered_hours"], 16)
+        self.assertTrue(result["schedule_compatible"])
+        self.assertEqual(len(result["goal_warnings"]), 2)
+        self.assertFalse(any("Xung đột" in reason for reason in result["reasons"]))
+        self.job["hours_per_week"] = 48
+        result = self.match()
+        self.assertAlmostEqual(result["schedule_score"], 100/3)
+        self.assertIn("Tổng số giờ ca tiếp nhận trong tuần không đủ yêu cầu.", result["reasons"])
