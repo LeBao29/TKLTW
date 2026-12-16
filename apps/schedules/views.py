@@ -12,7 +12,7 @@ from apps.matching.services import match
 from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
 from .comparison import shift_occurs
 from .forms import StudyForm,AvailabilityForm,ShiftForm,PreferenceForm
-from .intervals import free_intervals
+from .intervals import free_intervals, minutes
 from .weekly_importers import parse_weekly_upload
 from .weekly import WEEKLY_FROM,WEEKLY_TO,normalize_subject,unique_weekly
 from apps.students.models import StudentProfile
@@ -153,8 +153,12 @@ def employer(request):
         form=ShiftForm(job=job,instance=get_object_or_404(WorkSchedule,opportunity=job,pk=request.GET["edit"]))
     candidates=[dict(application=a,result=match(a.student,job)) for a in Application.objects.filter(opportunity=job).select_related("student")] if job else []
     shifts = []
+    weekly_minutes = 0
     if job:
+        slots_by_day = {day: [] for day in range(7)}
         for row in WorkSchedule.objects.filter(opportunity=job).order_by("weekday", "start_time"):
-            active = shift_occurs(row.weekday, row.valid_from, row.valid_to, job.start_date, job.end_date)
+            active = shift_occurs(row.weekday, job.start_date, job.end_date)
             shifts.append(dict(display(row), active=active))
-    return render(request,"schedules/employer.html",dict(jobs=jobs,job=job,form=form,shifts=shifts,candidates=candidates))
+            slots_by_day[row.weekday].append((row.start_time, row.end_time))
+        weekly_minutes = sum(minutes(slots) for slots in slots_by_day.values())
+    return render(request,"schedules/employer.html",dict(jobs=jobs,job=job,form=form,shifts=shifts,candidates=candidates,weekly_hours=round(weekly_minutes/60,2),weekly_shortage=bool(job and job.hours_per_week and weekly_minutes < job.hours_per_week * 60)))

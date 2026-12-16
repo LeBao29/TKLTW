@@ -48,26 +48,32 @@ class AvailabilityForm(WeeklyIntervalForm):
         self.instance.kind = Availability.Kind.BUSY
         return data
 
-class ShiftForm(IntervalForm):
+class ShiftForm(WeeklyIntervalForm):
+    class Meta:
+        model = WorkSchedule
+        fields = ("weekday", "start_time", "end_time")
+
     def __init__(self, *args, job=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.job = job
-        if job and not self.instance.pk:
-            self.initial.setdefault("valid_from", job.start_date)
-            self.initial.setdefault("valid_to", job.end_date)
 
     def clean(self):
         data = super().clean()
-        if all(k in data for k in ("weekday", "valid_from", "valid_to")):
-            if not shift_occurs(data["weekday"], data["valid_from"], data["valid_to"],
-                                getattr(self.job, "start_date", None), getattr(self.job, "end_date", None)):
-                self.add_error("valid_to", "Thứ đã chọn phải xuất hiện ít nhất một lần trong khoảng áp dụng ca và kỳ học việc.")
+        job = self.job
+        if not job or not job.start_date or not job.end_date:
+            raise forms.ValidationError("Hãy nhập ngày bắt đầu và kết thúc học việc trong tin trước khi thêm ca.")
+        if "weekday" in data and not shift_occurs(data["weekday"], job.start_date, job.end_date):
+            self.add_error("weekday", "Thứ đã chọn không xuất hiện trong kỳ học việc.")
+        self.instance.opportunity = job
+        self.instance.valid_from = job.start_date
+        self.instance.valid_to = job.end_date
+        if all(k in data for k in self.Meta.fields):
+            slots = WorkSchedule.objects.filter(opportunity=job, **{k: data[k] for k in self.Meta.fields})
+            if slots.exclude(pk=self.instance.pk).exists():
+                raise forms.ValidationError("Ca này đã có trong lịch hằng tuần.")
         return data
 
-    class Meta:
-        model=WorkSchedule
-        fields=("weekday","start_time","end_time","valid_from","valid_to","mandatory")
-        labels={"mandatory":"Ca bắt buộc"}
+
 class PreferenceForm(forms.ModelForm):
     class Meta:
         model=StudentWorkPreference

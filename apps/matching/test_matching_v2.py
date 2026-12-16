@@ -28,31 +28,40 @@ class MatchingV2Tests(TestCase):
     def match(self):
         return calculate_match(self.profile, self.rows, self.pref, self.job, self.today)
 
-    def test_saturday_shift_only_valid_on_friday(self):
+    def test_legacy_friday_dates_do_not_cancel_saturdays(self):
         shift = dict(self.slot(5), valid_from="2026-12-18", valid_to="2026-12-18", end_time=960)
         self.job.update(start_date="2026-01-01", end_date="2027-01-01", hours_per_week=48, shifts=[shift])
+        self.pref = None
         result = self.match()
-        self.assertTrue(result["employer_schedule_missing"])
-        self.assertEqual(result["status"], "INCOMPLETE")
-        self.assertEqual(result["skill_score"], 100)
-        self.assertIsNone(result["total_score"])
-        self.assertIsNone(result["schedule_score"])
-        self.assertEqual(result["weekly_breakdown"], [])
-        self.assertEqual(result["cap_reason"], "")
+        self.assertFalse(result["employer_schedule_missing"])
+        self.assertEqual(result["matched_hours"], 52 * 8)
+        self.assertIsNone(result["provisional_score"])
+        self.assertAlmostEqual(result["schedule_score"], 16.6, places=1)
 
-    def test_shift_dates_clipped_to_job_and_valid_boundary(self):
-        shift = dict(self.slot(5), valid_from="2026-12-19", valid_to="2026-12-25")
-        self.job["shifts"] = [shift]
+    def test_weekly_36_of_48_without_student_limits(self):
+        self.pref = None
+        self.job.update(hours_per_week=48, end_date="2027-01-03", shifts=[
+            dict(weekday=d, start_time=480, end_time=960) for d in range(6)])
+        self.rows = [dict(self.slot(d, kind=kind), end_time=end, valid_to="2027-01-03")
+                     for d, kind, end in [(0, "STUDY", 960), (1, "BUSY", 720)]]
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 75)
+        self.assertEqual(result["matched_hours"], 72)
+        self.assertEqual(result["required_hours"], 96)
+        self.rows.clear()
+        self.assertEqual(self.match()["schedule_score"], 100)
+
+    def test_job_boundary_controls_shift_occurrence(self):
+        self.job.update(shifts=[self.slot(5)], end_date="2026-12-25")
         self.assertTrue(self.match()["employer_schedule_missing"])
-        shift["valid_to"] = "2026-12-26"
+        self.job["end_date"] = "2026-12-26"
         self.assertEqual(self.match()["total_score"], 100)
         self.rows = [self.slot(5, kind="BUSY")]
-        self.assertFalse(self.match()["employer_schedule_missing"])
         self.assertEqual(self.match()["total_score"], 0)
 
     def test_estimate_does_not_replace_full_score_or_enable_recommendations(self):
         self.assertIsNone(self.match()["provisional_score"])
-        self.job["shifts"] = [dict(self.slot(5), valid_from="2026-12-25", valid_to="2026-12-25")]
+        self.job["shifts"] = []
         self.profile["preferences"] = [{"mode": "REMOTE"}]
         result = self.match()
         self.assertEqual(result["provisional_score"], 66.7)
@@ -99,7 +108,7 @@ class MatchingV2Tests(TestCase):
 
     def test_incomplete_and_zero_are_distinct(self):
         self.assertEqual(self.match()["total_score"], 100)
-        self.assertIsNone(calculate_match(self.profile, [], None, self.job, self.today)["total_score"])
+        self.assertEqual(calculate_match(self.profile, [], None, self.job, self.today)["total_score"], 100)
         self.profile["preferences"] = []
         self.assertIsNone(self.match()["total_score"])
 

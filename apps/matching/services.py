@@ -21,7 +21,7 @@ def student_snapshot(student):
     return profile,rows,pref
 
 def opportunity_snapshot(opp):
-    return dict(id=opp.pk,position=opp.position_id,mode=opp.mode,location=opp.location,requirements=[(r.skill_id,r.min_level,r.required) for r in opp.opportunityrequirement_set.all()],shifts=[dict(interval(r),mandatory=r.mandatory) for r in opp.workschedule_set.all()],hours_per_week=opp.hours_per_week,start_date=opp.start_date.isoformat() if opp.start_date else None,end_date=opp.end_date.isoformat() if opp.end_date else None,deadline=opp.deadline.isoformat() if opp.deadline else "",published_at=opp.published_at.isoformat() if opp.published_at else "",status=opp.status)
+    return dict(id=opp.pk,position=opp.position_id,mode=opp.mode,location=opp.location,requirements=[(r.skill_id,r.min_level,r.required) for r in opp.opportunityrequirement_set.all()],shifts=[dict(interval(r), mandatory=r.mandatory, valid_from=opp.start_date.isoformat() if opp.start_date else None, valid_to=opp.end_date.isoformat() if opp.end_date else None) for r in opp.workschedule_set.all()],hours_per_week=opp.hours_per_week,start_date=opp.start_date.isoformat() if opp.start_date else None,end_date=opp.end_date.isoformat() if opp.end_date else None,deadline=opp.deadline.isoformat() if opp.deadline else "",published_at=opp.published_at.isoformat() if opp.published_at else "",status=opp.status)
 
 def match(student,opp,snapshot=None):
     profile, rows, preference = snapshot if snapshot is not None else student_snapshot(student)
@@ -29,8 +29,6 @@ def match(student,opp,snapshot=None):
     result = calculate_snapshot(profile, rows, preference, job, timezone.localdate())
     if "Thiếu dữ liệu lịch hoặc số giờ yêu cầu." in result["reasons"]:
         details = []
-        if not preference:
-            details.append("Sinh viên chưa lưu mục tiêu học việc (số giờ tối đa/tuần và khoảng ngày).")
         if not job["shifts"]:
             details.append("Doanh nghiệp chưa khai báo ca tiếp nhận.")
         if not job["hours_per_week"] or not 1 <= job["hours_per_week"] <= 168:

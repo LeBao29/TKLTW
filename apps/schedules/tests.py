@@ -70,13 +70,30 @@ class ScheduleTests(TestCase):
         from apps.matching.services import student_snapshot
         self.assertNotIn("valid_from",StudyForm().fields)
         self.assertNotIn("valid_to",AvailabilityForm().fields)
-        self.assertIn("valid_to",ShiftForm().fields)
+        self.assertEqual(set(ShiftForm().fields), {"weekday", "start_time", "end_time"})
         self.assertEqual(normalize_subject("21321922 - 24-0104\nTư tưởng Hồ Chí Minh\nPhòng: A5-404C"),"Tư tưởng Hồ Chí Minh")
         self.assertEqual(normalize_subject("Toán 1"),"Toán 1")
         StudentSchedule.objects.create(student=self.student,subject="Toán 1",**self.interval)
         rows=student_snapshot(self.student)[1]
         self.assertEqual(rows[0]["valid_from"],"0001-01-01")
         self.assertEqual(rows[0]["valid_to"],"9999-12-31")
+
+    def test_employer_shift_uses_job_dates_and_rejects_duplicates(self):
+        from .forms import ShiftForm
+        data = dict(weekday="5", start_time="08:00", end_time="16:00",
+                    valid_from="2026-12-18", valid_to="2026-12-18")
+        self.assertFalse(ShiftForm(data, job=self.opp).is_valid())
+        self.opp.start_date = date(2026, 12, 18)
+        self.opp.end_date = date(2026, 12, 18)
+        self.assertFalse(ShiftForm(data, job=self.opp).is_valid())
+        self.opp.end_date = date(2027, 1, 1)
+        self.opp.save()
+        form = ShiftForm(data, job=self.opp)
+        self.assertTrue(form.is_valid(), form.errors)
+        shift = form.save()
+        self.assertEqual((shift.valid_from, shift.valid_to), (self.opp.start_date, self.opp.end_date))
+        self.assertFalse(ShiftForm(data, job=self.opp).is_valid())
+        self.assertTrue(ShiftForm(data, instance=shift, job=self.opp).is_valid())
 
     def test_weekly_import_four_columns(self):
         from io import BytesIO
