@@ -9,3 +9,6 @@ Email OTP requires RESEND_API_KEY and DEFAULT_FROM_EMAIL with a verified sender.
 ### Optional Brevo transactional email
 
 Set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY` (transactional email access), and `DEFAULT_FROM_EMAIL` (verified Brevo sender) in Render Environment. Save and deploy. Existing installations default to Resend if EMAIL_PROVIDER is unset. Never commit credentials. Verify transactional sending is enabled and test OTP delivery to multiple recipients; API acceptance does not guarantee inbox delivery. A verified sending domain may be required for reliable delivery. No database migration is needed for this change.
+
+### Neon media storage
+Production uses DatabaseStorage and the additive mediafiles migration. The runtime role needs SELECT, INSERT, DELETE on interndn_media_file; grant these via the Neon owner if not inherited from default privileges. Existing local media is not copied automatically; re-upload missing files or import a backup with original names. Maximum file size is 5 MiB. Private files are served only through existing authorized Django views. No Supabase configuration is required.
