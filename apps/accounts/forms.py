@@ -52,9 +52,11 @@ class OtpCodeField(forms.CharField):
 
 # ----------------------------------------------------------------------- Đăng ký
 class BaseRegistrationForm(BootstrapFormMixin, forms.Form):
-    email = forms.EmailField(label="Email", max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+    email = forms.EmailField(label="Email", max_length=254, help_text="Bắt buộc để nhận OTP xác thực tài khoản.", widget=forms.EmailInput(attrs={"autocomplete": "email"}))
     phone = forms.CharField(
-        label="Số điện thoại", required=False, max_length=20, widget=forms.TextInput(attrs={"autocomplete": "tel"})
+        label="Số điện thoại", required=False, max_length=20,
+        help_text="Không bắt buộc. Có thể dùng để đăng nhập sau khi xác thực email; không gửi OTP SMS.",
+        widget=forms.TextInput(attrs={"autocomplete": "tel"})
     )
     password1 = forms.CharField(
         label="Mật khẩu", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})

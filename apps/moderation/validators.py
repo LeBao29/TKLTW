@@ -1,9 +1,11 @@
-"""Kiểm tra tệp tải lên: định dạng, dung lượng ≤ 10 MB và loại tệp thực tế (magic bytes)."""
+"""Kiểm tra tệp tải lên: định dạng, dung lượng theo chính sách lưu trữ và loại tệp thực tế (magic bytes)."""
 import os
 
 from django.core.exceptions import ValidationError
 
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+from core.file_limits import MAX_PRIVATE_FILE_BYTES, validate_private_file_size
+
+MAX_UPLOAD_BYTES = MAX_PRIVATE_FILE_BYTES
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
 CONTENT_TYPES = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 
@@ -28,8 +30,7 @@ def validate_evidence_file(upload) -> None:
     ext = extension_of(upload.name)
     if ext not in ALLOWED_EXTENSIONS:
         raise ValidationError("Chỉ chấp nhận tệp PDF, JPG hoặc PNG.", code="bad_extension")
-    if upload.size > MAX_UPLOAD_BYTES:
-        raise ValidationError("Tệp vượt quá dung lượng tối đa 10 MB.", code="too_large")
+    validate_private_file_size(upload)
     head = upload.read(16)
     upload.seek(0)
     if not _matches_magic(ext, head):

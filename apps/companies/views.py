@@ -144,13 +144,16 @@ class LegalDocumentDownloadView(EmployerOnlyMixin, View):
     def get(self, request, pk):
         company = self.get_company_profile()
         doc = get_object_or_404(LegalDocument, pk=pk, company=company)
-        if not doc.file or not doc.file.storage.exists(doc.file.name):
-            raise Http404("Tệp giấy phép không tồn tại.")
-        return FileResponse(
-            doc.file.open("rb"),
-            as_attachment=True,
-            filename=os.path.basename(doc.file.name),
-        )
+        try:
+            if not doc.file:
+                raise FileNotFoundError
+            handle = doc.file.open("rb")
+        except FileNotFoundError as exc:
+            raise Http404("Tệp giấy phép không tồn tại.") from exc
+        response = FileResponse(handle, as_attachment=True, filename=os.path.basename(doc.file.name))
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 # --- MD059: Xem thông tin doanh nghiệp công khai ---

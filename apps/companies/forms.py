@@ -1,6 +1,7 @@
 import re
 
 from django import forms
+from core.file_limits import MAX_PRIVATE_FILE_MIB
 from django.core.files.uploadedfile import UploadedFile
 from apps.students.validators import validate_image_file, validate_evidence_file
 from apps.students.widgets import PrivateProfileImageInput
@@ -58,7 +59,7 @@ class LegalDocumentSubmitForm(forms.Form):
         widget=forms.DateInput(attrs={"type": "date"}),
     )
     file = forms.FileField(
-        label="Tệp giấy phép kinh doanh (PDF/JPG/PNG, tối đa 10 MB)",
+        label=f"Tệp giấy phép kinh doanh (PDF/JPG/PNG, tối đa {MAX_PRIVATE_FILE_MIB} MB)",
         validators=[*LegalDocument._meta.get_field("file").validators, validate_evidence_file],
     )
 

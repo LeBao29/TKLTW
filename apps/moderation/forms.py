@@ -1,4 +1,5 @@
 from django import forms
+from core.file_limits import MAX_PRIVATE_FILE_MIB
 from django.utils import timezone
 
 from apps.accounts.admin_forms import PAGE_SIZES
@@ -43,15 +44,8 @@ class ReportForm(BootstrapFormMixin, forms.Form):
         error_messages={"min_length": "Mô tả cần ít nhất 20 ký tự."},
     )
     evidence = forms.FileField(
-        label="Minh chứng (PDF/JPG/PNG, tối đa 5 MB)", required=False, validators=[validate_evidence_file]
+        label=f"Minh chứng (PDF/JPG/PNG, tối đa {MAX_PRIVATE_FILE_MIB} MB)", required=False, validators=[validate_evidence_file]
     )
-
-    def clean_evidence(self):
-        evidence = self.cleaned_data.get("evidence")
-        # DatabaseStorage limits individual stored files to 5 MiB in production.
-        if evidence and evidence.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Tệp minh chứng vượt quá dung lượng tối đa 5 MB.")
-        return evidence
 
 
 # ---------------------------------------------------------------- tin học việc (MD031, 083–085)

@@ -4,6 +4,7 @@ from pathlib import PurePosixPath
 from django import forms
 from django.contrib import admin
 from django.db import models
+from core.file_limits import validate_private_file_size, MAX_PRIVATE_FILE_MIB
 
 
 class PrivateAdminFileInput(forms.ClearableFileInput):
@@ -28,3 +29,11 @@ class PrivateFileModelAdmin(admin.ModelAdmin):
         models.FileField: {"widget": PrivateAdminFileInput},
         models.ImageField: {"widget": PrivateAdminFileInput},
     }
+
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if field is not None and isinstance(db_field, models.FileField):
+            field.validators.append(validate_private_file_size)
+            field.help_text = f"{field.help_text} Tệp tối đa {MAX_PRIVATE_FILE_MIB} MB.".strip()
+        return field

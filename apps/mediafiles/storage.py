@@ -6,7 +6,7 @@ from django.core.files.storage import Storage
 from django.db import IntegrityError, transaction
 from .models import StoredFile
 
-MAX_BYTES = 5 * 1024 * 1024
+from core.file_limits import MAX_PRIVATE_FILE_BYTES as MAX_BYTES
 
 class DatabaseStorage(Storage):
     def _open(self, name, mode="rb"):

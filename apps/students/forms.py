@@ -1,4 +1,5 @@
 from django import forms
+from core.file_limits import MAX_PRIVATE_FILE_MIB
 from django.core.files.uploadedfile import UploadedFile
 from .validators import validate_image_file, validate_pdf_file, validate_evidence_file
 from .widgets import PrivateProfileImageInput
@@ -61,6 +62,7 @@ class CertificateForm(forms.ModelForm):
     class Meta:
         model = Certificate
         fields = ["name", "issuer", "issue_date", "serial", "evidence"]
+        help_texts = {"evidence": f"Không bắt buộc. PDF, JPG, PNG; tối đa {MAX_PRIVATE_FILE_MIB} MB."}
         widgets = {
             "issue_date": forms.DateInput(attrs={"type": "date"}),
             "evidence": PrivateEvidenceInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"}),
@@ -72,7 +74,7 @@ class StudentSkillForm(forms.ModelForm):
         model = StudentSkill
         fields = ["skill", "level", "evidence"]
         labels = {"skill": "Kỹ năng chuyên môn", "level": "Mức độ thành thạo", "evidence": "Tệp minh chứng"}
-        help_texts = {"level": "Tự đánh giá từ 1 đến 5.", "evidence": "Không bắt buộc. PDF, JPG, PNG; tối đa 10 MB."}
+        help_texts = {"level": "Tự đánh giá từ 1 đến 5.", "evidence": f"Không bắt buộc. PDF, JPG, PNG; tối đa {MAX_PRIVATE_FILE_MIB} MB."}
         widgets = {"evidence": PrivateEvidenceInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"})}
     def clean_evidence(self):
         value = self.cleaned_data.get("evidence")

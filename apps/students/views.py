@@ -177,7 +177,7 @@ class CertificateCreateView(StudentOnlyMixin, CreateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["page_title"] = "Thêm bằng cấp / chứng chỉ"
-        ctx["page_subtitle"] = "Tải lên tệp minh chứng PDF/JPG/PNG tối đa 10 MB (MD007, MD009)."
+        ctx["page_subtitle"] = "Tải lên tệp minh chứng PDF/JPG/PNG tối đa 5 MB (MD007, MD009)."
         ctx["submit_label"] = "Thêm chứng chỉ"
         ctx["is_multipart"] = True
         return ctx
