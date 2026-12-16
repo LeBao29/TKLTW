@@ -44,6 +44,10 @@ class StudentCVForm(forms.ModelForm):
 class PrivateEvidenceInput(forms.ClearableFileInput):
     template_name = 'students/widgets/private_evidence.html'
 
+    def is_initial(self, value):
+        # Private files are downloaded through authorized views, not storage.url().
+        return bool(value and getattr(value, 'name', None))
+
 
 class CertificateForm(forms.ModelForm):
     def clean_evidence(self):
