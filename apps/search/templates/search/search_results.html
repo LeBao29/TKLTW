@@ -1094,7 +1094,7 @@
 
                         <div class="card-footer">
                             <span class="match-mini">
-                                {% if item.match_score != None %}{{ item.match_score|floatformat:1 }}% · {{ item.match_label }}{% else %}Chưa đủ dữ liệu{% endif %}
+                                {% if item.match_score != None %}{{ item.match_score|floatformat:1 }}% · {{ item.match_label }}{% elif item.provisional_score != None %}{{ item.provisional_score|floatformat:1 }}% · Tạm tính{% else %}Chưa đủ dữ liệu{% endif %}
                             </span>
 
                             <span class="work-hours">
@@ -1187,17 +1187,22 @@
 
                             <div class="match-box">
                                 <div class="match-heading">
-                                    <strong>Điểm phù hợp tổng thể</strong>
+                                    <strong>{% if selected_opportunity.provisional_score != None %}Điểm phù hợp tạm tính{% else %}Điểm phù hợp tổng thể{% endif %}</strong>
                                     <div class="score">
-                                        {% if selected_opportunity.match_score != None %}{{ selected_opportunity.match_score|floatformat:1 }}%{% else %}—{% endif %}
+                                        {% if selected_opportunity.match_score != None %}{{ selected_opportunity.match_score|floatformat:1 }}%{% elif selected_opportunity.provisional_score != None %}{{ selected_opportunity.provisional_score|floatformat:1 }}%{% else %}—{% endif %}
                                     </div>
                                 </div>
 
                                 <p class="demo-note">
                                     {% if selected_opportunity.has_student_profile %}
+                                        {% if selected_opportunity.provisional_score != None %}
+                                            {% if selected_opportunity.skills %}Kỹ năng chiếm 2/3, nguyện vọng chiếm 1/3 điểm tạm tính.{% else %}Tin không yêu cầu kỹ năng nên điểm tạm tính chỉ dựa trên nguyện vọng.{% endif %}
+                                            Chưa tính lịch học việc.
+                                        {% else %}
                                         <strong>{{ selected_opportunity.match_label }}</strong> ·
                                         {% if selected_opportunity.skills %}Kỹ năng 40% · Lịch 40% · Nguyện vọng 20%.
                                         {% else %}Tin không yêu cầu kỹ năng. Lịch và nguyện vọng được tính theo tỷ lệ 2:1.{% endif %}
+                                        {% endif %}
                                         {% if selected_opportunity.required_hours %}<br>Đáp ứng {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong toàn kỳ học việc.{% endif %}
                                         <br>Nguyện vọng gồm vị trí (50 điểm), hình thức (30) và địa điểm (20). Chỉ tiêu chí đã khai báo và khớp mới được cộng điểm.
                                     {% endif %}

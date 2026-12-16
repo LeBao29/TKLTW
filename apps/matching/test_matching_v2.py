@@ -50,6 +50,22 @@ class MatchingV2Tests(TestCase):
         self.assertFalse(self.match()["employer_schedule_missing"])
         self.assertEqual(self.match()["total_score"], 0)
 
+    def test_estimate_does_not_replace_full_score_or_enable_recommendations(self):
+        self.assertIsNone(self.match()["provisional_score"])
+        self.job["shifts"] = [dict(self.slot(5), valid_from="2026-12-25", valid_to="2026-12-25")]
+        self.profile["preferences"] = [{"mode": "REMOTE"}]
+        result = self.match()
+        self.assertEqual(result["provisional_score"], 66.7)
+        self.assertIsNone(result["total_score"])
+        self.assertFalse(result["eligible"])
+        self.assertFalse(recommend_opportunities(self.profile, [], self.pref, [self.job], {}, self.today))
+        self.profile["levels"] = {}
+        self.assertIsNone(self.match()["provisional_score"])
+        self.job.update(shifts=[], requirements=[])
+        self.assertEqual(self.match()["provisional_score"], 0)
+        self.profile["preferences"] = []
+        self.assertIsNone(self.match()["provisional_score"])
+
     def test_exact_and_district(self):
         self.assertEqual(self.match()["total_score"], 100)
         self.assertTrue(location_matches("Q. Hai Chau", "Quận Hải Châu, Đà Nẵng"))

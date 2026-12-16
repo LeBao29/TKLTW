@@ -22,6 +22,13 @@ def calculate_match(profile,rows,preference,job,today):
         no_overlap=not any(w["overlap"] for w in weeks),
     )
     result["employer_schedule_missing"] = schedule is None and not has_effective_shift(job)
+    # Keep the estimate separate from ranking, eligibility and the full score.
+    result["provisional_score"] = None
+    if result["employer_schedule_missing"] and pref is not None:
+        if not req:
+            result["provisional_score"] = round(pref, 1)
+        elif skill is not None:
+            result["provisional_score"] = round((40 * skill + 20 * pref) / 60, 1)
     result["schedule_compatible"] = eligible
     result["has_requirements"] = bool(req)
     result["matched_hours"] = round(sum(w["available"] for w in weeks) / 60, 1)
