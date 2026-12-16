@@ -70,7 +70,7 @@ class ScheduleTests(TestCase):
         from apps.matching.services import student_snapshot
         self.assertNotIn("valid_from",StudyForm().fields)
         self.assertNotIn("valid_to",AvailabilityForm().fields)
-        self.assertEqual(set(ShiftForm().fields), {"weekday", "start_time", "end_time"})
+        self.assertEqual(set(ShiftForm().fields), {"weekday", "start_time", "end_time", "mandatory"})
         self.assertEqual(normalize_subject("21321922 - 24-0104\nTư tưởng Hồ Chí Minh\nPhòng: A5-404C"),"Tư tưởng Hồ Chí Minh")
         self.assertEqual(normalize_subject("Toán 1"),"Toán 1")
         StudentSchedule.objects.create(student=self.student,subject="Toán 1",**self.interval)
@@ -188,3 +188,19 @@ class ScheduleTests(TestCase):
         self.assertIsNone(student_snapshot(self.student)[2])
         self.assertTrue(StudentSchedule.objects.filter(pk=study.pk).exists())
         self.assertTrue(Availability.objects.filter(pk=busy.pk).exists())
+
+    def test_shift_form_saves_mandatory_and_flexible(self):
+        from .forms import ShiftForm
+        self.opp.start_date = date(2026, 12, 21)
+        self.opp.end_date = date(2026, 12, 27)
+        self.opp.save()
+        data = dict(weekday="5", start_time="08:00", end_time="16:00")
+        form = ShiftForm(data, job=self.opp)
+        self.assertTrue(form.is_valid(), form.errors)
+        shift = form.save()
+        self.assertFalse(shift.mandatory)
+        form = ShiftForm(dict(data, mandatory="on"), instance=shift, job=self.opp)
+        self.assertTrue(form.is_valid(), form.errors)
+        shift = form.save()
+        self.assertTrue(shift.mandatory)
+        self.assertFalse(ShiftForm(data, job=self.opp).is_valid())

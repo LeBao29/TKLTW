@@ -49,9 +49,12 @@ class AvailabilityForm(WeeklyIntervalForm):
         return data
 
 class ShiftForm(WeeklyIntervalForm):
+    mandatory = forms.BooleanField(required=False, label="Bắt buộc tham gia toàn bộ ca",
+                                   help_text="Không tích: ca linh hoạt, tính theo tỷ lệ số phút rảnh.")
+
     class Meta:
         model = WorkSchedule
-        fields = ("weekday", "start_time", "end_time")
+        fields = ("weekday", "start_time", "end_time", "mandatory")
 
     def __init__(self, *args, job=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -67,8 +70,9 @@ class ShiftForm(WeeklyIntervalForm):
         self.instance.opportunity = job
         self.instance.valid_from = job.start_date
         self.instance.valid_to = job.end_date
-        if all(k in data for k in self.Meta.fields):
-            slots = WorkSchedule.objects.filter(opportunity=job, **{k: data[k] for k in self.Meta.fields})
+        slot_keys = ("weekday", "start_time", "end_time")
+        if all(k in data for k in slot_keys):
+            slots = WorkSchedule.objects.filter(opportunity=job, **{k: data[k] for k in slot_keys})
             if slots.exclude(pk=self.instance.pk).exists():
                 raise forms.ValidationError("Ca này đã có trong lịch hằng tuần.")
         return data

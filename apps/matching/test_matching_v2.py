@@ -36,12 +36,13 @@ class MatchingV2Tests(TestCase):
         self.assertFalse(result["employer_schedule_missing"])
         self.assertEqual(result["matched_hours"], 52 * 8)
         self.assertIsNone(result["provisional_score"])
-        self.assertAlmostEqual(result["schedule_score"], 16.6, places=1)
+        self.assertEqual(result["schedule_score"], 100)
+        self.assertAlmostEqual(result["duration_score"], 16.6, places=1)
 
     def test_weekly_36_of_48_without_student_limits(self):
         self.pref = None
         self.job.update(hours_per_week=48, end_date="2027-01-03", shifts=[
-            dict(weekday=d, start_time=480, end_time=960) for d in range(6)])
+            dict(weekday=d, start_time=480, end_time=960, mandatory=False) for d in range(6)])
         self.rows = [dict(self.slot(d, kind=kind), end_time=end, valid_to="2027-01-03")
                      for d, kind, end in [(0, "STUDY", 960), (1, "BUSY", 720)]]
         result = self.match()
@@ -105,7 +106,7 @@ class MatchingV2Tests(TestCase):
     def test_study_conflict(self):
         self.rows.append(dict(self.slot(0, kind="STUDY"), end_time=600))
         result = self.match()
-        self.assertEqual(result["schedule_score"], 50)
+        self.assertEqual(result["schedule_score"], 0)
         self.assertEqual(result["total_score"], 49)
 
     def test_required_skill_excluded_from_recommendations(self):
@@ -174,7 +175,7 @@ class MatchingV2Tests(TestCase):
         self.rows = [dict(self.slot(0, kind="BUSY"), start_time=720, end_time=780)]
         self.assertEqual(self.match()["schedule_score"], 100)
         self.rows.append(dict(self.slot(0, kind="STUDY"), start_time=540, end_time=600))
-        self.assertEqual(self.match()["schedule_score"], 75)
+        self.assertEqual(self.match()["schedule_score"], 0)
         self.rows.clear()
         self.assertEqual(self.match()["schedule_score"], 100)
 
@@ -187,14 +188,15 @@ class MatchingV2Tests(TestCase):
         result = self.match()
         self.assertEqual(result["timetable_hours"], 16)
         self.assertEqual(result["matched_hours"], 16)
-        self.assertAlmostEqual(result["schedule_score"], 50)
+        self.assertEqual(result["schedule_score"], 100)
+        self.assertEqual(result["duration_score"], 50)
         self.assertFalse(any("Xung đột ca bắt buộc:" in r for r in result["reasons"]))
         self.assertFalse(any("Ca tiếp nhận chưa khớp lịch rảnh:" in r for r in result["reasons"]))
         self.assertTrue(any("chỉ tham khảo" in r for r in result["goal_warnings"]))
         self.pref = None
         result = self.match()
         self.assertEqual(result["matched_hours"], 16)
-        self.assertEqual(result["schedule_score"], 50)
+        self.assertEqual(result["schedule_score"], 100)
         self.assertFalse(any("Xung đột" in r for r in result["reasons"]))
 
     def test_actual_weekend_busy_interval_still_reports_conflict(self):
@@ -202,7 +204,7 @@ class MatchingV2Tests(TestCase):
         self.pref = None
         self.rows = [self.slot(5, kind="BUSY")]
         result = self.match()
-        self.assertEqual(result["schedule_score"], 50)
+        self.assertEqual(result["schedule_score"], 0)
         self.assertIn("Xung đột ca bắt buộc: Thứ 7.", result["reasons"])
         self.assertNotIn("Xung đột ca bắt buộc: Thứ 7, Chủ nhật.", result["reasons"])
 
@@ -242,5 +244,52 @@ class MatchingV2Tests(TestCase):
         self.assertFalse(any("Xung đột" in reason for reason in result["reasons"]))
         self.job["hours_per_week"] = 48
         result = self.match()
-        self.assertAlmostEqual(result["schedule_score"], 100/3)
+        self.assertEqual(result["schedule_score"], 100)
+        self.assertAlmostEqual(result["duration_score"], 33.3, places=1)
         self.assertIn("Tổng số giờ ca tiếp nhận trong tuần không đủ yêu cầu.", result["reasons"])
+
+    def test_flexible_saturday_8_to_16_with_busy_7_to_11(self):
+        self.job.update(hours_per_week=8, shifts=[
+            dict(self.slot(5, mandatory=False), start_time=480, end_time=960)])
+        self.rows = [dict(self.slot(5, kind="BUSY"), start_time=420, end_time=660)]
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 62.5)
+        self.assertEqual(result["daily_breakdown"][0]["free_minutes"], 300)
+        self.assertEqual(result["daily_breakdown"][0]["offered_minutes"], 480)
+        self.assertFalse(result["mandatory_conflict"])
+        self.job["shifts"][0]["mandatory"] = True
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 0)
+        self.assertTrue(result["mandatory_conflict"])
+
+    def test_equal_weight_each_day_not_weighted_by_shift_duration(self):
+        self.job.update(hours_per_week=10, shifts=[
+            dict(self.slot(0, mandatory=False), end_time=600),
+            dict(self.slot(5, mandatory=False), end_time=960)])
+        self.rows = [dict(self.slot(5, kind="STUDY"), end_time=720)]
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 75)
+        self.assertEqual(result["duration_score"], 60)
+        self.job["shifts"][1]["mandatory"] = True
+        self.assertEqual(self.match()["schedule_score"], 0)
+
+    def test_one_minute_missed_mandatory_zeroes_entire_score(self):
+        self.job.update(hours_per_week=12, shifts=[
+            self.slot(0, mandatory=False), self.slot(5, mandatory=False), self.slot(6, mandatory=True)])
+        self.rows = [dict(self.slot(6, kind="BUSY"), start_time=719, end_time=720)]
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 0)
+        self.assertFalse(result["eligible"])
+        self.assertEqual([d["score"] for d in result["daily_breakdown"]], [100, 100, 0])
+        self.assertFalse(recommend_opportunities(self.profile, self.rows, self.pref, [self.job], {}, self.today))
+
+    def test_overlapping_shifts_on_same_day_count_once(self):
+        self.job.update(hours_per_week=8, shifts=[
+            dict(self.slot(5, mandatory=False), end_time=960),
+            dict(self.slot(5, mandatory=True), start_time=600, end_time=720)])
+        self.rows = [dict(self.slot(5, kind="BUSY"), start_time=480, end_time=600)]
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 75)
+        self.assertEqual(len(result["daily_breakdown"]), 1)
+        self.assertEqual(result["daily_breakdown"][0]["offered_minutes"], 480)
+        self.assertFalse(result["mandatory_conflict"])

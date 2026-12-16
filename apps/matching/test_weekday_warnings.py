@@ -14,7 +14,7 @@ class WeekdayWarningTests(SimpleTestCase):
                           max_hours_per_week=20)
         score, eligible, reasons, weeks = schedule_fit(rows, preference, job)
         self.assertFalse(eligible)
-        self.assertAlmostEqual(score, 100/3)
+        self.assertEqual(score, 0)
         self.assertEqual(len(weeks), 2)
         self.assertIn("Xung đột ca bắt buộc: Thứ 4.", reasons)
         self.assertIn("Ca tiếp nhận chưa khớp lịch rảnh: Thứ 4.", reasons)

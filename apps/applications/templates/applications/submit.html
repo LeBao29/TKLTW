@@ -97,7 +97,7 @@
                         <strong>Mức độ phù hợp</strong>
                         <p class="mb-1">{% if match_result.total_score != None %}{{ match_result.total_score|floatformat:1 }}% · {% endif %}{{ match_result.label }}</p>
                         {% if match_result.schedule_score != None %}
-                            <p class="mb-1">Điểm phù hợp lịch: {{ match_result.schedule_score|floatformat:1 }}%</p>
+                            <p class="mb-1">Điểm tương thích lịch: {{ match_result.schedule_score|floatformat:1 }}%</p>{% if match_result.duration_score != None %}<p class="mb-1">Đáp ứng thời lượng: {{ match_result.duration_score|floatformat:1 }}%</p>{% endif %}
                         {% else %}
                             <p class="mb-1">Chưa đủ dữ liệu để tính điểm lịch.</p>
                         {% endif %}

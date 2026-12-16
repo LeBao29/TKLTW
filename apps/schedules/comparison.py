@@ -41,6 +41,7 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     # The schedule score uses the actual recurring timetable only.
     # Optional work-goal dates/hours are advisory, not busy intervals.
     weeks={}
+    # Group by weekday so a partial final week cannot give a weekday extra weight.
     mandatory_days=set()
     unavailable_days=set()
     insufficient_offered=False
@@ -52,7 +53,7 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     day=first
     while day<=last:
         key=(day-timedelta(days=day.weekday())).isoformat()
-        w=weeks.setdefault(key,dict(week=key,days=0,offered=0,available=0,mandatory=0,missing=0,calendar_overlap=0,calendar_missing=0,unavailable_days=set()))
+        w=weeks.setdefault(key,dict(week=key,days=0,offered=0,available=0,mandatory=0,missing=0,calendar_overlap=0,calendar_missing=0,daily=[]))
         w["days"]+=1
         # Repeat employer shifts throughout the job period, including legacy rows.
         weekday = day.weekday()
@@ -70,12 +71,16 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
         if calendar_gaps:
             mandatory_days.add(weekday)
         if minutes(subtract(offered, free)):
-            w["unavailable_days"].add(weekday)
+            unavailable_days.add(weekday)
         if conflicts is not None:
             for a, b in calendar_gaps:
                 conflicts.append(dict(date=day.isoformat(), start=f"{a//60:02}:{a%60:02}", end=f"{b//60:02}:{b%60:02}"))
 
-        w["offered"] += minutes(offered)
+        offered_minutes = minutes(offered)
+        if offered_minutes:
+            w["daily"].append(dict(weekday=weekday, offered=offered_minutes, overlap=calendar_overlap,
+                                   mandatory=minutes(mandatory), missing=minutes(calendar_gaps)))
+        w["offered"] += offered_minutes
         w["available"] += calendar_overlap
         w["mandatory"] += minutes(mandatory)
         w["missing"] += minutes(calendar_gaps)
@@ -83,22 +88,49 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     for w in weeks.values():
         w["required"] = w["offered"] if all_offered else max((hours*60*w["days"]+3)//7, w["mandatory"])
         raw_available=w["available"]
-        # Optional shifts cannot replace missed mandatory minutes.
+        # Duration is a separate metric; retain actual overlapping minutes.
         w["overlap"] = raw_available
-        w["available"] = min(raw_available, w["required"] - w["missing"])
+        w["available"] = min(raw_available, w["required"])
         w["compatible"] = w["available"]
         if w["offered"]<w["required"]: insufficient_offered=True
         if w["available"]<w["required"]:
             insufficient_available=True
-            unavailable_days.update(w["unavailable_days"])
-        del w["unavailable_days"]
     if insufficient_offered: reasons.append("Tổng số giờ ca tiếp nhận trong tuần không đủ yêu cầu.")
-    if mandatory_days: reasons.append("Xung đột ca bắt buộc: "+weekday_label(mandatory_days)+".")
+    if mandatory_days:
+        reasons.append("Xung đột ca bắt buộc: "+weekday_label(mandatory_days)+".")
+        reasons.append("Không đáp ứng đầy đủ ít nhất một ca bắt buộc: toàn bộ điểm lịch bằng 0%.")
     if insufficient_available:
         reasons.append("Tổng số giờ phù hợp trong tuần chưa đủ yêu cầu.")
-        if unavailable_days: reasons.append("Ca tiếp nhận chưa khớp lịch rảnh: "+weekday_label(unavailable_days)+".")
-    total=sum(w["required"] for w in weeks.values())
-    return (100*sum(w["available"] for w in weeks.values())/total if total else None),bool(total) and not reasons,reasons,list(weeks.values())
+    if unavailable_days:
+        reasons.append("Ca tiếp nhận chưa khớp lịch rảnh: "+weekday_label(unavailable_days)+".")
+    week_list = list(weeks.values())
+    daily = weekday_breakdown(week_list)
+    if not daily:
+        return None, False, reasons, week_list
+    score = 0.0 if mandatory_days else sum(d["score"] for d in daily) / len(daily)
+    # Schedule compatibility concerns the offered shifts, not employer capacity.
+    return score, score > 0 and not mandatory_days, reasons, week_list
+
+
+def weekday_breakdown(weeks):
+    """Equal weight per configured weekday; overlapping shifts are counted once."""
+    names = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
+    totals = {}
+    for week in weeks:
+        for day in week["daily"]:
+            value = totals.setdefault(day["weekday"], dict(offered=0, overlap=0, mandatory=0, missing=0, count=0))
+            for field in ("offered", "overlap", "mandatory", "missing"):
+                value[field] += day[field]
+            value["count"] += 1
+    return [
+        dict(weekday=weekday, label=names[weekday],
+             offered_minutes=value["offered"] / value["count"],
+             free_minutes=value["overlap"] / value["count"],
+             mandatory=bool(value["mandatory"]), mandatory_conflict=bool(value["missing"]),
+             score=0.0 if value["missing"] else 100 * value["overlap"] / value["offered"])
+        for weekday, value in sorted(totals.items())
+    ]
+
 
 
 def work_goal_warnings(preference, job):
@@ -127,4 +159,4 @@ def compare(rows, shifts, preference, start, end, hours_per_week=None):
     return dict(status="READY" if score is not None else "INCOMPLETE", weeks=weeks,
                 eligible=eligible, score=round(score, 2) if score is not None else None,
                 compatible_hours=round(sum(w["compatible"] for w in weeks)/60, 2),
-                conflicts=conflicts, reasons=reasons, goal_warnings=work_goal_warnings(preference, job))
+                daily_breakdown=weekday_breakdown(weeks), conflicts=conflicts, reasons=reasons, goal_warnings=work_goal_warnings(preference, job))

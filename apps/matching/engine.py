@@ -1,5 +1,5 @@
 """Pure matching service for normalized profile and opportunity snapshots."""
-from apps.schedules.comparison import schedule_fit, has_effective_shift, work_goal_warnings, weekly_capacity
+from apps.schedules.comparison import schedule_fit, has_effective_shift, work_goal_warnings, weekly_capacity, weekday_breakdown
 from .scoring import skill_score, preference_score, combine
 
 
@@ -30,10 +30,14 @@ def calculate_match(profile,rows,preference,job,today):
         elif skill is not None:
             result["provisional_score"] = round((40 * skill + 20 * pref) / 60, 1)
     result["schedule_compatible"] = eligible
+    result["mandatory_conflict"] = any(w["missing"] for w in weeks)
+    result["daily_breakdown"] = weekday_breakdown(weeks)
     result["has_requirements"] = bool(req)
     result["matched_hours"] = round(sum(w["available"] for w in weeks) / 60, 1)
     result["required_hours"] = round(sum(w["required"] for w in weeks) / 60, 1)
-    result["timetable_hours"] = round(sum(min(w.get("calendar_overlap", 0), w["required"]) for w in weeks) / 60, 1)
+    result["timetable_hours"] = round(sum(w.get("calendar_overlap", 0) for w in weeks) / 60, 1)
+    total_required = sum(w["required"] for w in weeks)
+    result["duration_score"] = round(100 * sum(w["available"] for w in weeks) / total_required, 1) if total_required else None
     if result["cap_reason"]:
         reasons.append(result["cap_reason"])
     result["goal_warnings"] = work_goal_warnings(preference, job)
@@ -42,7 +46,7 @@ def calculate_match(profile,rows,preference,job,today):
         from datetime import date
         result["weekly_offered_hours"] = round(weekly_capacity(job.get("shifts", []),
             date.fromisoformat(job["start_date"]), date.fromisoformat(job["end_date"])) / 60, 1)
-    result.update(skill_score=skill,schedule_score=schedule,preference_score=pref,reasons=reasons,warnings=warnings,weekly_breakdown=weeks,algorithm_version="v3-weekly-timetable")
+    result.update(skill_score=skill,schedule_score=schedule,preference_score=pref,reasons=reasons,warnings=warnings,weekly_breakdown=weeks,algorithm_version="v4-daily-mandatory-gate")
     return result
 
 def recommend_opportunities(profile,rows,preference,jobs,feedback,today):

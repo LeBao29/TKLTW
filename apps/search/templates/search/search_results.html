@@ -1221,9 +1221,9 @@
                                         {% if selected_opportunity.skills %}Kỹ năng 40% · Lịch 40% · Nguyện vọng 20%.
                                         {% else %}Tin không yêu cầu kỹ năng. Lịch và nguyện vọng được tính theo tỷ lệ 2:1.{% endif %}
                                         {% endif %}
-                                        <br>Điểm lịch chỉ tính từ lịch học và giờ bận thực tế; mục tiêu ngày/giờ không trừ điểm.
+                                        <br>Điểm lịch là trung bình tỷ lệ phút rảnh từng ngày có ca. Thiếu bất kỳ phút nào của một ca bắt buộc thì toàn bộ điểm lịch bằng 0%.
                                         {% if selected_opportunity.weekly_offered_hours != None %}<br>Doanh nghiệp khai báo {{ selected_opportunity.weekly_offered_hours|floatformat:"-1" }} giờ tiếp nhận/tuần, yêu cầu {{ selected_opportunity.hours_per_week }} giờ/tuần.{% endif %}
-                                        {% if selected_opportunity.required_hours %}<br>Đáp ứng {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong toàn kỳ học việc.{% endif %}
+                                        {% if selected_opportunity.required_hours %}<br>Đáp ứng thời lượng: {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong kỳ học việc ({{ selected_opportunity.duration_score|floatformat:1 }}%, tách riêng khỏi điểm lịch).{% endif %}
                                         <br>Nguyện vọng gồm vị trí (50 điểm), hình thức (30) và địa điểm (20). Chỉ tiêu chí đã khai báo và khớp mới được cộng điểm.
                                     {% endif %}
                                     <br>Điểm chỉ để tham khảo, không tự động chặn ứng tuyển.
@@ -1263,9 +1263,11 @@
                                     <div class="schedule-note">Đăng nhập bằng tài khoản sinh viên và hoàn thiện hồ sơ để xem đánh giá.</div>
                                 {% elif selected_opportunity.employer_schedule_missing %}
                                     <div class="schedule-note">Chờ doanh nghiệp cập nhật lịch tiếp nhận</div>
+                                {% elif selected_opportunity.mandatory_conflict %}
+                                    <div class="schedule-note" style="color:var(--color-warning)">Không đáp ứng ca bắt buộc · Điểm lịch 0%</div>
                                 {% elif selected_opportunity.schedule_compatible %}
                                     <div class="schedule-note">
-                                        ✓ Lịch đáp ứng yêu cầu của tin
+                                        {% if selected_opportunity.schedule_score == 100 %}✓ Rảnh toàn bộ ca đã khai báo{% else %}✓ Có thể tham gia ca linh hoạt, không xung đột ca bắt buộc{% endif %}
                                     </div>
                                 {% else %}
                                     <div class="schedule-note"
@@ -1273,6 +1275,15 @@
                                         Cần kiểm tra lại lịch học việc
                                     </div>
                                 {% endif %}
+                            {% if selected_opportunity.daily_breakdown %}
+                                <div class="demo-note"><strong>Đối chiếu từng ngày có ca</strong></div>
+                                {% for day in selected_opportunity.daily_breakdown %}
+                                    <div class="score-row">
+                                        <span>{{ day.label }} · {{ day.free_minutes|floatformat:"-1" }}/{{ day.offered_minutes|floatformat:"-1" }} phút{% if day.mandatory_conflict %} · Thiếu ca bắt buộc{% elif day.mandatory %} · Có ca bắt buộc{% else %} · Linh hoạt{% endif %}</span>
+                                        <strong>{{ day.score|floatformat:1 }}%</strong>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
                             {% for reason in selected_opportunity.reasons %}<p class="demo-note">{{ reason }}</p>{% endfor %}
                                 {% for warning in selected_opportunity.goal_warnings %}<p class="demo-note">{{ warning }}</p>{% endfor %}
                                 {% for warning in selected_opportunity.warnings %}<p class="demo-note">{{ warning }}</p>{% endfor %}
