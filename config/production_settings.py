@@ -50,12 +50,3 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@interndn.inva
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
-
-# Private durable media; existing Django authorization views serve files.
-_media_vars = ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_STORAGE_BUCKET")
-if any(os.environ.get(k) for k in _media_vars):
-    STORAGES["default"] = {"BACKEND": "core.supabase_storage.SupabaseStorage", "OPTIONS": {
-        "project_url": required_env("SUPABASE_URL"),
-        "key": required_env("SUPABASE_SERVICE_ROLE_KEY"),
-        "bucket": required_env("SUPABASE_STORAGE_BUCKET"),
-    }}
