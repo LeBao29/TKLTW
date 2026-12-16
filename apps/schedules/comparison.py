@@ -1,6 +1,6 @@
 """Calendar comparison shared by matching and application previews."""
 from datetime import date, timedelta
-from apps.schedules.intervals import minutes,subtract,intersect
+from apps.schedules.intervals import minutes, subtract, intersect, free_intervals
 
 def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     if not job.get("start_date") or not job.get("end_date"):
@@ -10,7 +10,7 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     hours=job.get("hours_per_week")
     shifts=job.get("shifts",[])
     reasons=[]
-    if not preference or not any(r["kind"]=="FREE" for r in rows) or not shifts or not hours or not 1<=hours<=168 or not 0<=(last-first).days<=366:
+    if not preference or not shifts or not hours or not 1<=hours<=168 or not 0<=(last-first).days<=366:
         return None,False,["Thiếu dữ liệu lịch hoặc số giờ yêu cầu."],[]
     if preference["available_from"]>first.isoformat() or preference["available_to"]<last.isoformat():
         reasons.append("Khoảng thời gian bạn có thể học việc không bao phủ thời gian tuyển dụng. Kiểm tra mục tiêu học việc.")
@@ -23,6 +23,7 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     weekday_names=('Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật')
     def weekday_label(days):
         return ', '.join(weekday_names[d] for d in sorted(days))
+    blocked = [r for r in rows if r["kind"] in ("STUDY", "BUSY")]
     day=first
     while day<=last:
         key=(day-timedelta(days=day.weekday())).isoformat()
@@ -32,7 +33,7 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
             return [(r["start_time"],r["end_time"]) for r in items if r["weekday"]==day.weekday() and r["valid_from"]<=day.isoformat()<=r["valid_to"]]
         offered=spans(shifts)
         mandatory=spans([s for s in shifts if s.get("mandatory", True)])
-        free=subtract(spans([r for r in rows if r["kind"]=="FREE"]),spans([r for r in rows if r["kind"] in ("STUDY","BUSY")]))
+        free = free_intervals(spans(blocked))
         if not preference["available_from"]<=day.isoformat()<=preference["available_to"]: free=[]
         w["offered"]+=minutes(offered)
         w["available"]+=minutes(intersect(offered,free))

@@ -13,7 +13,7 @@ def evaluate_application(rows, shifts, preference, *, hours_per_week=None, start
         return {"status":"INCOMPLETE","weeks":[],"eligible":False,"score":None,"reason":str(exc)}
     result.update(first=first.isoformat(),last=last.isoformat())
     if result["status"]=="INCOMPLETE":
-        result["reason"]="Cần khai báo giờ rảnh, số giờ học việc và khoảng ngày có thể học việc."
+        result["reason"]="Kiểm tra số giờ mỗi tuần, khoảng ngày học việc và ca tiếp nhận."
     result["required_hours"]=round(sum(w["required"] for w in result["weeks"])/60,2)
     result["missing_hours"]=round(sum(w["required"]-w["compatible"] for w in result["weeks"])/60,2)
     return result

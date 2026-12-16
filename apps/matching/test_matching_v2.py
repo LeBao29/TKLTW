@@ -19,7 +19,7 @@ class MatchingV2Tests(TestCase):
                         requirements=[(1, 5, True)], shifts=[self.slot(0, mandatory=True), self.slot(1, mandatory=False)],
                         hours_per_week=4, start_date=self.first, end_date=self.last,
                         deadline=self.first, status="PUBLISHED", published_at=self.first)
-        self.rows = [self.slot(0, kind="FREE")]
+        self.rows = []
 
     def slot(self, day, **kwargs):
         return dict(weekday=day, start_time=480, end_time=720,
@@ -35,14 +35,14 @@ class MatchingV2Tests(TestCase):
         self.assertFalse(location_matches("Sơn Trà, Đà Nẵng", "Hải Châu, Đà Nẵng"))
 
     def test_optional_cannot_replace_mandatory(self):
-        self.rows = [self.slot(1, kind="FREE")]
+        self.rows = [self.slot(0, kind="STUDY")]
         result = self.match()
         self.assertFalse(result["eligible"])
         self.assertEqual(result["total_score"], 49)
         self.assertEqual(result["schedule_score"], 0)
 
     def test_no_overlap(self):
-        self.rows = [self.slot(2, kind="FREE")]
+        self.rows = [self.slot(0, kind="STUDY"), self.slot(1, kind="BUSY")]
         self.assertEqual(self.match()["total_score"], 0)
 
     def test_study_conflict(self):
@@ -60,9 +60,8 @@ class MatchingV2Tests(TestCase):
         self.assertFalse(recommend_opportunities(self.profile, self.rows, self.pref, [self.job], {}, self.today))
 
     def test_incomplete_and_zero_are_distinct(self):
-        self.rows = []
-        self.assertIsNone(self.match()["total_score"])
-        self.rows = [self.slot(0, kind="FREE")]
+        self.assertEqual(self.match()["total_score"], 100)
+        self.assertIsNone(calculate_match(self.profile, [], None, self.job, self.today)["total_score"])
         self.profile["preferences"] = []
         self.assertIsNone(self.match()["total_score"])
 
@@ -98,3 +97,23 @@ class MatchingV2Tests(TestCase):
 
     def test_skipped(self):
         self.assertFalse(recommend_opportunities(self.profile, self.rows, self.pref, [self.job], {1: "SKIPPED"}, self.today))
+
+
+    def test_old_free_rows_do_not_restrict_or_override(self):
+        self.rows = [self.slot(6, kind="FREE")]
+        self.assertEqual(self.match()["schedule_score"], 100)
+        self.rows.extend([self.slot(0, kind="FREE"), self.slot(0, kind="BUSY")])
+        self.assertEqual(self.match()["schedule_score"], 0)
+
+    def test_empty_space_and_overlapping_commitments(self):
+        from apps.schedules.intervals import free_intervals
+        self.assertEqual(free_intervals([]), [(0, 1440)])
+        self.assertEqual(free_intervals([(0, 1440)]), [])
+        self.assertEqual(free_intervals([(600, 660), (540, 630), (780, 900)]),
+                         [(0, 540), (660, 780), (900, 1440)])
+        self.rows = [dict(self.slot(0, kind="BUSY"), start_time=720, end_time=780)]
+        self.assertEqual(self.match()["schedule_score"], 100)
+        self.rows.append(dict(self.slot(0, kind="STUDY"), start_time=540, end_time=600))
+        self.assertEqual(self.match()["schedule_score"], 75)
+        self.rows.clear()
+        self.assertEqual(self.match()["schedule_score"], 100)

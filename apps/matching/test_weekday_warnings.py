@@ -7,7 +7,7 @@ class WeekdayWarningTests(SimpleTestCase):
         def slot(day, **extra):
             return dict(weekday=day, start_time=480, end_time=600,
                         valid_from="2026-01-01", valid_to="2026-12-31", **extra)
-        rows = [slot(0, kind="FREE")]
+        rows = [slot(2, kind="BUSY")]
         job = dict(start_date="2026-01-05", end_date="2026-01-18",
                    hours_per_week=6, shifts=[slot(0), slot(2, mandatory=True)])
         preference = dict(available_from="2026-01-01", available_to="2026-12-31",
@@ -29,5 +29,5 @@ class WeekdayWarningTests(SimpleTestCase):
                    hours_per_week=4, shifts=[slot])
         preference = dict(available_from="2026-01-01", available_to="2026-12-31",
                           max_hours_per_week=20)
-        _, _, reasons, _ = schedule_fit([dict(slot, kind="FREE")], preference, job)
+        _, _, reasons, _ = schedule_fit([], preference, job)
         self.assertFalse(any("Thứ 2" in reason for reason in reasons))

@@ -129,3 +129,27 @@ class ScheduleTests(TestCase):
         self.assertEqual(rows[0]["start_time"],420)
         self.assertContains(self.client.get(reverse("schedules:student"),{"tab":"import"}),"Tải Excel mẫu")
         self.assertEqual(self.client.post(url).status_code,405)
+
+
+    def test_only_busy_is_editable_and_legacy_free_is_ignored(self):
+        from django.urls import reverse
+        from apps.matching.services import student_snapshot
+        from .forms import AvailabilityForm
+        self.assertNotIn("kind", AvailabilityForm().fields)
+        user = self.student.user
+        user.status = "ACTIVE"
+        user.save(update_fields=["status"])
+        self.client.force_login(user)
+        url = reverse("schedules:student")
+        old = Availability.objects.create(student=self.student, kind="FREE", **self.interval)
+        self.assertEqual(student_snapshot(self.student)[1], [])
+        self.assertEqual(self.client.get(url, {"tab": "availability", "edit": old.pk}).status_code, 404)
+        data = dict(action="availability", weekday=0, start_time="10:00", end_time="11:00")
+        self.assertEqual(self.client.post(url, dict(data, kind="FREE")).status_code, 200)
+        self.assertEqual(Availability.objects.filter(student=self.student).count(), 1)
+        self.assertRedirects(self.client.post(url, data), url + "?tab=availability")
+        self.assertEqual(student_snapshot(self.student)[1][0]["kind"], "BUSY")
+        response = self.client.get(url)
+        self.assertEqual(response.context["days"][0]["free_slots"], ["00:00–10:00", "11:00–24:00"])
+        self.assertContains(response, "Cả ngày")
+        self.assertTrue(Availability.objects.filter(pk=old.pk, kind="FREE").exists())

@@ -1251,7 +1251,7 @@
                                 {% if selected_opportunity.has_student_profile %}
                                   {% if selected_opportunity.skill_score == 0 %}<p class="demo-note">Kỹ năng đã khai báo chưa khớp yêu cầu của tin. <a href="{% url 'students:profile' %}">Kiểm tra kỹ năng</a>.</p>{% endif %}
                                   {% if selected_opportunity.preference_score == 0 %}<p class="demo-note">Nguyện vọng chưa khớp vị trí, hình thức hoặc địa điểm đã khai báo. <a href="{% url 'students:profile' %}">Kiểm tra nguyện vọng</a>.</p>{% endif %}
-                                  {% if not selected_opportunity.schedule_compatible %}<p class="demo-note"><a href="{% url 'schedules:student' %}">Kiểm tra lịch rảnh và mục tiêu học việc</a>.</p>{% endif %}
+                                  {% if not selected_opportunity.schedule_compatible %}<p class="demo-note"><a href="{% url 'schedules:student' %}">Kiểm tra lịch học, giờ bận và mục tiêu học việc</a>.</p>{% endif %}
                                 {% endif %}
                             </div>
                         </section>

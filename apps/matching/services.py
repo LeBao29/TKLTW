@@ -15,7 +15,7 @@ def interval(obj,kind=None):
 def student_snapshot(student):
     profile=dict(levels=dict(student.studentskill_set.values_list("skill_id","level")),preferences=[dict(position=p.position_id,mode=p.mode,location=p.location) for p in student.preference_set.all()])
     rows=[interval(r,"STUDY") for r in unique_weekly(StudentSchedule.objects.filter(student=student))]
-    rows.extend(interval(r,r.kind) for r in unique_weekly(Availability.objects.filter(student=student)))
+    rows.extend(interval(r,r.kind) for r in unique_weekly(Availability.objects.filter(student=student, kind=Availability.Kind.BUSY)))
     p=StudentWorkPreference.objects.filter(student=student).first()
     pref=dict(max_hours_per_week=p.max_hours_per_week,available_from=p.available_from.isoformat(),available_to=p.available_to.isoformat()) if p else None
     return profile,rows,pref
@@ -31,8 +31,6 @@ def match(student,opp,snapshot=None):
         details = []
         if not preference:
             details.append("Sinh viên chưa lưu mục tiêu học việc (số giờ tối đa/tuần và khoảng ngày).")
-        if not any(r["kind"] == "FREE" for r in rows):
-            details.append("Sinh viên chưa khai báo khung giờ rảnh trong Thời khóa biểu.")
         if not job["shifts"]:
             details.append("Doanh nghiệp chưa khai báo ca tiếp nhận.")
         if not job["hours_per_week"] or not 1 <= job["hours_per_week"] <= 168:

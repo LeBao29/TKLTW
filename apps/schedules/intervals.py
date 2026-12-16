@@ -28,3 +28,8 @@ def intersect(left,right):
 
 def minutes(intervals):
     return sum(b-a for a,b in union(intervals))
+
+
+def free_intervals(blocked):
+    """Complement of study and personal commitments in a half-open local day."""
+    return subtract([(0, 1440)], blocked)

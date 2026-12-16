@@ -11,11 +11,32 @@ from apps.applications.models import Application
 from apps.matching.services import match
 from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
 from .forms import StudyForm,AvailabilityForm,ShiftForm,PreferenceForm
+from .intervals import free_intervals
 from .weekly_importers import parse_weekly_upload
 from .weekly import WEEKLY_FROM,WEEKLY_TO,normalize_subject,unique_weekly
 from apps.students.models import StudentProfile
 
 KINDS={"study":(StudentSchedule,StudyForm),"availability":(Availability,AvailabilityForm)}
+def editable_slots(model, student):
+    qs = model.objects.filter(student=student)
+    return qs.filter(kind=Availability.Kind.BUSY) if model is Availability else qs
+
+
+def weekly_day(day, studies, busy):
+    events = sorted(
+        (r for r in studies + busy if r.weekday == day.weekday()),
+        key=lambda r: (r.start_time, r.end_time),
+    )
+    gaps = free_intervals([(r.start_time, r.end_time) for r in events])
+    def clock(value):
+        return f"{value // 60:02}:{value % 60:02}"
+    return dict(
+        date=day,
+        events=[dict(display(r), busy=isinstance(r, Availability)) for r in events],
+        free_slots=[f"{clock(a)}–{clock(b)}" for a, b in gaps],
+    )
+
+
 def display(obj):
     return dict(pk=obj.pk,subject=normalize_subject(obj.subject) if isinstance(obj,StudentSchedule) else (obj.get_kind_display() if isinstance(obj,Availability) else "Ca tiếp nhận"),weekday=["T2","T3","T4","T5","T6","T7","CN"][obj.weekday],start=f"{obj.start_time//60:02}:{obj.start_time%60:02}",end=f"{obj.end_time//60:02}:{obj.end_time%60:02}",first=obj.valid_from,last=obj.valid_to,mandatory=getattr(obj,"mandatory",False))
 
@@ -52,7 +73,7 @@ def schedule(request):
         action=request.POST.get("action")
         if action in KINDS:
             model,cls=KINDS[action]
-            obj=get_object_or_404(model,student=student,pk=request.POST["pk"]) if request.POST.get("pk") else None
+            obj=get_object_or_404(editable_slots(model, student),pk=request.POST["pk"]) if request.POST.get("pk") else None
             forms[action]=cls(request.POST,instance=obj)
             if save_form(forms[action],student,"student"): return redirect("/student/schedule/?tab="+action)
             tab=action
@@ -83,16 +104,16 @@ def schedule(request):
             return redirect("/student/schedule/")
     elif request.GET.get("edit") and tab in KINDS:
         model,cls=KINDS[tab]
-        forms[tab]=cls(instance=get_object_or_404(model,student=student,pk=request.GET["edit"]))
+        forms[tab]=cls(instance=get_object_or_404(editable_slots(model, student),pk=request.GET["edit"]))
     studies=list(unique_weekly(StudentSchedule.objects.filter(student=student).order_by("weekday","start_time","-updated_at","-pk")))
-    availability=list(unique_weekly(Availability.objects.filter(student=student).order_by("weekday","start_time","-updated_at","-pk")))
+    availability=list(unique_weekly(editable_slots(Availability, student).order_by("weekday","start_time","-updated_at","-pk")))
     try: week=date.fromisoformat(request.GET.get("week",""))
     except ValueError: week=timezone.localdate()
     week-=timedelta(days=week.weekday())
     days=[]
     for i in range(7):
         day=week+timedelta(days=i)
-        days.append(dict(date=day,events=[display(r) for r in studies if r.weekday==i]))
+        days.append(weekly_day(day, studies, availability))
     return render(request,"schedules/student.html",dict(tab=tab,forms=forms,studies=[display(r) for r in studies],availability=[display(r) for r in availability],days=days,previous=week-timedelta(days=7),following=week+timedelta(days=7),preview=preview,errors=errors,can_confirm=bool(preview and not errors)))
 
 @role_required("STUDENT")
@@ -102,7 +123,7 @@ def remove(request,kind,pk):
     if kind not in KINDS: from django.http import Http404; raise Http404
     with transaction.atomic():
         StudentProfile.objects.select_for_update().get(pk=student.pk)
-        obj=get_object_or_404(KINDS[kind][0],student=student,pk=pk)
+        obj=get_object_or_404(editable_slots(KINDS[kind][0], student),pk=pk)
         qs=type(obj).objects.filter(student=student,weekday=obj.weekday,start_time=obj.start_time,end_time=obj.end_time)
         if isinstance(obj,Availability): qs=qs.filter(kind=obj.kind)
         qs.delete()

@@ -38,8 +38,15 @@ class StudyForm(WeeklyIntervalForm):
 class AvailabilityForm(WeeklyIntervalForm):
     class Meta:
         model=Availability
-        fields=("kind","weekday","start_time","end_time")
-        labels={"kind":"Bận / rảnh"}
+        fields=("weekday","start_time","end_time")
+
+    def clean(self):
+        data = super().clean()
+        if self.data.get("kind") not in (None, "BUSY"):
+            raise forms.ValidationError("Giờ rảnh được tính tự động. Chỉ cần nhập giờ bận.")
+        self.instance.kind = Availability.Kind.BUSY
+        return data
+
 class ShiftForm(IntervalForm):
     class Meta:
         model=WorkSchedule
