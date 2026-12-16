@@ -1,6 +1,7 @@
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from .validators import validate_image_file, validate_pdf_file, validate_evidence_file
+from .widgets import PrivateProfileImageInput
 from django.core.exceptions import ValidationError
 
 from .models import Certificate, Preference, StudentCV, StudentProfile, StudentSkill
@@ -11,6 +12,7 @@ class StudentProfileForm(forms.ModelForm):
         model = StudentProfile
         fields = ["full_name", "major", "year", "avatar", "bio"]
         widgets = {
+            "avatar": PrivateProfileImageInput(attrs={"accept": ".jpg,.jpeg,.png,.webp"}),
             "bio": forms.Textarea(attrs={"rows": 4, "placeholder": "Giới thiệu ngắn gọn về định hướng và dự án của bạn..."}),
         }
 

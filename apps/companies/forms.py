@@ -3,6 +3,7 @@ import re
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from apps.students.validators import validate_image_file, validate_evidence_file
+from apps.students.widgets import PrivateProfileImageInput
 from django.core.exceptions import ValidationError
 
 from .models import CompanyProfile, LegalDocument
@@ -18,6 +19,7 @@ class CompanyProfileForm(forms.ModelForm):
         model = CompanyProfile
         fields = ["name", "field", "address", "logo", "description"]
         widgets = {
+            "logo": PrivateProfileImageInput(attrs={"accept": ".jpg,.jpeg,.png,.webp"}),
             "description": forms.Textarea(
                 attrs={"rows": 5, "placeholder": "Giới thiệu môi trường làm việc, sản phẩm và định hướng đào tạo sinh viên..."}
             ),
