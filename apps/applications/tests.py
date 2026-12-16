@@ -28,6 +28,15 @@ class ApplicationDataTests(TestCase):
     def test_unique_application(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Application.objects.create(student=self.student, opportunity=self.opp)
+    def test_withdrawn_attempts_allow_new_application_but_not_two_current(self):
+        self.application.status = 'WITHDRAWN'
+        self.application.save(update_fields=['status'])
+        Application.objects.create(student=self.student, opportunity=self.opp, status='WITHDRAWN')
+        current = Application.objects.create(student=self.student, opportunity=self.opp)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Application.objects.create(student=self.student, opportunity=self.opp)
+        self.assertEqual(Application.objects.filter(student=self.student, opportunity=self.opp).count(), 3)
+        self.assertEqual(current.status, 'SUBMITTED')
     def test_invalid_status(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Application.objects.filter(pk=self.application.pk).update(status='INVALID')

@@ -147,9 +147,13 @@ def opportunity_search(request):
     )
 
     existing_application_id = None
+    has_withdrawn_application = False
     if selected_opportunity and _allowed(request.user, ('STUDENT',)):
-        from apps.applications.models import Application
-        existing_application_id = Application.objects.filter(student__user=request.user, opportunity_id=selected_opportunity['id']).values_list('pk', flat=True).first()
+        from apps.applications.models import Application, ApplicationStatus
+        attempts = Application.objects.filter(student__user=request.user, opportunity_id=selected_opportunity['id'])
+        existing_application_id = attempts.exclude(status=ApplicationStatus.WITHDRAWN).values_list('pk', flat=True).first()
+        if not existing_application_id:
+            has_withdrawn_application = attempts.filter(status=ApplicationStatus.WITHDRAWN).exists()
 
     interviews = []
     if existing_application_id:
@@ -161,6 +165,7 @@ def opportunity_search(request):
         "is_favorite": bool(selected_opportunity and selected_opportunity["id"] in favorite_ids),
         "interviews": interviews,
         'existing_application_id': existing_application_id,
+        'has_withdrawn_application': has_withdrawn_application,
         "page_obj": page_obj,
         "selected_opportunity": selected_opportunity,
         "selected_id": (

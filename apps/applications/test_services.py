@@ -382,13 +382,42 @@ class ApplicationServiceTests(TestCase):
         self.assertEqual(Notification.objects.count(), 0)
 
     # AS30
-    def test_30_cannot_reapply_after_withdrawal(self):
-        withdraw_application(
-            application_id=self.application.pk,
-            actor=self.student1.user,
-        )
+    def test_30_can_reapply_repeatedly_after_withdrawal(self):
+        current = self.application
+        attempt_ids = [current.pk]
+        for idx in range(3):
+            withdraw_application(
+                application_id=current.pk, actor=self.student1.user,
+                reason="Rút đơn để nộp hồ sơ mới",
+            )
+            current.refresh_from_db()
+            self.assertEqual(current.status, S.WITHDRAWN)
+            current = self.submit(actor=self.student1.user, cover_note=f"Attempt {idx}")
+            self.assertEqual(current.status, S.SUBMITTED)
+            self.assertNotIn(current.pk, attempt_ids)
+            attempt_ids.append(current.pk)
+            self.assertEqual(current.cover_note, f"Attempt {idx}")
+            self.assertTrue(ApplicationHistory.objects.filter(application=current, to_status=S.SUBMITTED).exists())
+            with self.assertRaises(ValidationError):
+                self.submit(actor=self.student1.user)
+        self.assertEqual(Application.objects.filter(student=self.student1, opportunity=self.opportunity1, status=S.WITHDRAWN).count(), 3)
+        self.assertEqual(Application.objects.filter(student=self.student1, opportunity=self.opportunity1).exclude(status=S.WITHDRAWN).count(), 1)
 
+    def test_31_withdrawn_application_does_not_bypass_closed_opportunity(self):
+        withdraw_application(application_id=self.application.pk, actor=self.student1.user)
+        self.opportunity1.status = OpportunityStatus.PAUSED
+        self.opportunity1.save(update_fields=["status"])
         with self.assertRaises(ValidationError):
             self.submit(actor=self.student1.user)
-
         self.assert_status(S.WITHDRAWN)
+
+    def test_32_withdrawal_cancels_active_interview(self):
+        from apps.interviews.models import Interview, InterviewStatus
+        start = timezone.now() + timedelta(days=1)
+        interview = Interview.objects.create(
+            application=self.application, starts_at=start, ends_at=start+timedelta(hours=1),
+            mode="ONLINE", location_or_link="https://example.com", status=InterviewStatus.CONFIRMED,
+        )
+        withdraw_application(application_id=self.application.pk, actor=self.student1.user)
+        interview.refresh_from_db()
+        self.assertEqual(interview.status, InterviewStatus.CANCELLED)

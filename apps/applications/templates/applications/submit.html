@@ -21,11 +21,11 @@
         </a>
 
         <h2 class="fw-bold mt-3">
-            Gửi yêu cầu học việc
+            {% if is_reapplication %}Ứng tuyển lại{% else %}Gửi yêu cầu học việc{% endif %}
         </h2>
 
         <p class="text-muted">
-            Kiểm tra thông tin và chọn hồ sơ ứng tuyển.
+            Kiểm tra thông tin và chọn hồ sơ ứng tuyển.{% if is_reapplication %} Đơn mới sẽ được lưu riêng, không thay đổi lịch sử đơn đã rút.{% endif %}
         </p>
 
     </div>

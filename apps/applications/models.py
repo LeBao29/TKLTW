@@ -26,7 +26,7 @@ class Application(BaseModel):
     status = models.CharField(max_length=20, choices=ApplicationStatus.choices, default=ApplicationStatus.SUBMITTED)
     submitted_at = models.DateTimeField(default=timezone.now)
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['student','opportunity'], name='application_student_opp_uq'), models.CheckConstraint(condition=Q(status__in=ApplicationStatus.values), name='application_status_valid')]
+        constraints = [models.UniqueConstraint(fields=['student','opportunity'], condition=~Q(status='WITHDRAWN'), name='application_student_opp_current_uq'), models.CheckConstraint(condition=Q(status__in=ApplicationStatus.values), name='application_status_valid')]
         indexes = [models.Index(fields=f, name=n) for f,n in [(['opportunity','status'],'app_opp_status_ix'),(['student','status'],'app_student_status_ix'),(['status','submitted_at'],'app_status_submitted_ix')]]
 
 class HistoryQuerySet(models.QuerySet):

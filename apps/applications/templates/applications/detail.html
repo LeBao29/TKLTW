@@ -245,8 +245,7 @@
                         </div>
 
                         <p class="small text-muted">
-                            Sau khi rút đơn, bạn không thể
-                            ứng tuyển lại cơ hội này.
+                            Sau khi rút đơn, bạn có thể ứng tuyển lại nếu tin vẫn nhận hồ sơ và còn chỉ tiêu. Lịch sử đơn cũ được giữ lại.
                         </p>
 
                         <button type="submit"
@@ -289,7 +288,14 @@
 
                     {% endif %}
 
-                    {% if not can_accept and not can_withdraw and not can_update %}
+                    {% if can_reapply %}
+                        <p class="text-muted">Đơn này đã được rút. Bạn có thể gửi đơn mới cho cùng cơ hội.</p>
+                        <a class="idn-btn idn-btn--primary" href="{% url 'applications:submit' application.opportunity_id %}">Ứng tuyển lại</a>
+                    {% elif replacement_application_id %}
+                        <a class="idn-btn idn-btn--primary" href="{% url 'applications:detail' replacement_application_id %}">Xem đơn mới nhất</a>
+                    {% endif %}
+
+                    {% if not can_accept and not can_withdraw and not can_update and not can_reapply and not replacement_application_id %}
 
                     <p class="text-muted">
                         Không có thao tác khả dụng

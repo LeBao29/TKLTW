@@ -1349,7 +1349,7 @@
                                 {% if existing_application_id %}
                                 <a class="button button-primary" href="{% url 'applications:detail' existing_application_id %}">Xem đơn đã gửi →</a>
                                 {% else %}
-                                <a class="button button-primary" href="{% url 'applications:submit' selected_opportunity.id %}">Ứng tuyển →</a>
+                                <a class="button button-primary" href="{% url 'applications:submit' selected_opportunity.id %}">{% if has_withdrawn_application %}Ứng tuyển lại{% else %}Ứng tuyển{% endif %} →</a>
                                 {% endif %}
                             {% elif not request.user.is_authenticated %}
                                 <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'applications:submit' selected_opportunity.id %}">Đăng nhập để ứng tuyển →</a>

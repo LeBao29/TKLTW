@@ -90,7 +90,7 @@ def get_student_applications(*, user):
         "student",
         "opportunity",
         "opportunity__company",
-    )
+    ).order_by("-submitted_at", "-pk")
 
 
 def get_employer_applications(*, user):
@@ -109,7 +109,7 @@ def get_employer_applications(*, user):
         "student",
         "opportunity",
         "opportunity__company",
-    )
+    ).order_by("-submitted_at", "-pk")
 
 
 def get_accessible_application(*, user, application_id):
@@ -285,6 +285,14 @@ def change_application_status(
         reason=reason,
     )
 
+    # A withdrawn application cannot retain an active interview.
+    if new_status == S.WITHDRAWN:
+        from apps.interviews.models import Interview, InterviewStatus
+        Interview.objects.filter(
+            application=application,
+            status__in=[InterviewStatus.PENDING, InterviewStatus.CONFIRMED],
+        ).update(status=InterviewStatus.CANCELLED, updated_at=timezone.now())
+
     recipients = {
         application.student.user_id:
             application.student.user,
@@ -427,12 +435,14 @@ def submit_application(
                     "Tài khoản doanh nghiệp không hoạt động."
                 )
 
+            # Withdrawn attempts remain immutable history; create a fresh
+            # application (and fresh CV snapshot) for each permitted retry.
             if Application.objects.filter(
                 student=student,
                 opportunity=opportunity,
-            ).exists():
+            ).exclude(status=S.WITHDRAWN).exists():
                 raise ValidationError(
-                    "Bạn đã từng ứng tuyển cơ hội này."
+                    "Bạn đã có đơn ứng tuyển cho cơ hội này. Chỉ có thể gửi lại sau khi rút đơn."
                 )
 
             reserved_count = Application.objects.filter(

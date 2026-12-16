@@ -7,7 +7,7 @@ from django.utils import timezone
 from apps.accounts.permissions import role_required
 from apps.students.services import get_or_create_student_profile
 from apps.opportunities.models import Opportunity
-from apps.applications.models import Application
+from apps.applications.models import Application, ApplicationStatus
 from apps.matching.services import match
 from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
 from .comparison import shift_occurs
@@ -151,7 +151,7 @@ def employer(request):
         if save_form(form,job,"opportunity"): return redirect("/employer/schedule/?job="+str(job.pk))
     elif job and request.GET.get("edit"):
         form=ShiftForm(job=job,instance=get_object_or_404(WorkSchedule,opportunity=job,pk=request.GET["edit"]))
-    candidates=[dict(application=a,result=match(a.student,job)) for a in Application.objects.filter(opportunity=job).select_related("student")] if job else []
+    candidates=[dict(application=a,result=match(a.student,job)) for a in Application.objects.filter(opportunity=job).exclude(status=ApplicationStatus.WITHDRAWN).select_related("student")] if job else []
     shifts = []
     weekly_minutes = 0
     if job:

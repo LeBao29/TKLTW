@@ -70,6 +70,7 @@ def application_submit(request, opportunity_id):
     )
 
     match_result = match(student, opportunity)
+    is_reapplication = Application.objects.filter(student=student, opportunity=opportunity, status=S.WITHDRAWN).exists()
 
     form = ApplicationSubmitForm(
         request.POST if request.method == "POST" else None,
@@ -108,6 +109,7 @@ def application_submit(request, opportunity_id):
             "form": form,
             "opportunity": opportunity,
             "match_result": match_result,
+            "is_reapplication": is_reapplication,
         },
     )
 
@@ -127,7 +129,20 @@ def application_detail(request, pk):
         )
     )
 
+    replacement_application_id = None
+    can_reapply = False
+    if is_student and application.status == S.WITHDRAWN:
+        replacement_application_id = Application.objects.filter(
+            student=application.student, opportunity=application.opportunity,
+        ).exclude(status=S.WITHDRAWN).values_list("pk", flat=True).first()
+        can_reapply = (
+            replacement_application_id is None
+            and public_queryset().filter(pk=application.opportunity_id).exists()
+        )
+
     context = {
+        "can_reapply": can_reapply,
+        "replacement_application_id": replacement_application_id,
         "application": application,
         "histories": application.applicationhistory_set.select_related(
             "actor"
