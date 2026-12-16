@@ -12,3 +12,10 @@ Set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY` (transactional email access), and `D
 
 ### Neon media storage
 Production uses DatabaseStorage and the additive mediafiles migration. The runtime role needs SELECT, INSERT, DELETE on interndn_media_file; grant these via the Neon owner if not inherited from default privileges. Existing local media is not copied automatically; re-upload missing files or import a backup with original names. Maximum file size is 5 MiB. Private files are served only through existing authorized Django views. No Supabase configuration is required.
+
+
+### Opportunity lifecycle (MD024, MD030, MD031, MD083, MD092)
+
+Published or paused listings expire after the application deadline or learning end date (inclusive dates in the configured Vietnam timezone). The search, application form, employer/admin lists and statistics enforce this immediately, even while Render is asleep. Production traffic persists due expiry states automatically, with a throttled check. For scheduled maintenance, run `python manage.py expire_opportunities` under the production settings with the intended runtime database; the command changes statuses only and is idempotent. No dedicated cron service is required for correct display or application eligibility.
+
+Renewal is available to the owner of published, paused or expired listings. Extending the deadline (and end date if needed) submits the existing listing for re-review without deleting applications or prior moderation records. The revision action hides an existing listing and permits editing its schedule and details in draft, followed by re-submission. Previously reviewed listings cannot be hard-deleted through the employer workspace. The reviewer sees the learning period, weekly shifts and any validation issues. Approval checks the job dates, requested hours and distinct configured shift minutes. No schema migration is required.

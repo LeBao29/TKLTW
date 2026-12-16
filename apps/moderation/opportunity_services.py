@@ -15,6 +15,7 @@ from apps.accounts.admin_services import AdminActionError, require_permission
 from apps.accounts.audit import log_event
 from apps.accounts.models import UserStatus
 
+from apps.opportunities.lifecycle import effective_status, with_effective_status
 from . import content_rules
 from .models import ModerationKind, ModerationOutcome, ModerationRecord, Report
 from .notify import notify
@@ -79,9 +80,11 @@ def is_publicly_visible(opportunity) -> bool:
     deadline = _to_date(getattr(opportunity, "deadline", None))
     return bool(
         opportunity.status == PUBLISHED
+        and effective_status(opportunity) == PUBLISHED
         and (deadline is None or deadline >= timezone.localdate())
         and company.status == "VERIFIED"
         and company.user.status == UserStatus.ACTIVE
+        and company.user.is_active
     )
 
 
@@ -91,15 +94,17 @@ def public_queryset(qs=None, today=None):
 
     qs = qs if qs is not None else opportunity_model().objects.all()
     today = today or timezone.localdate()
-    return qs.filter(status=PUBLISHED, company__status="VERIFIED", company__user__status=UserStatus.ACTIVE).filter(
-        Q(deadline__isnull=True) | Q(deadline__gte=today)
+    return qs.filter(status=PUBLISHED, company__status="VERIFIED", company__user__status=UserStatus.ACTIVE, company__user__is_active=True).filter(
+        Q(deadline__isnull=True) | Q(deadline__gte=today),
+        Q(end_date__isnull=True) | Q(end_date__gte=today),
     )
 
 
-def status_counts() -> dict:
+def status_counts(queryset=None, today=None) -> dict:
     from django.db.models import Count
 
-    rows = opportunity_model().objects.values_list("status").annotate(n=Count("pk"))
+    qs = queryset if queryset is not None else opportunity_model().objects.all()
+    rows = with_effective_status(qs, today).order_by().values_list("current_status").annotate(n=Count("pk"))
     counts = {status: 0 for status in ALL_STATUSES}
     counts.update(dict(rows))
     return counts
@@ -134,6 +139,22 @@ def completeness_problems(opportunity) -> list:
         problems.append("Thiếu hạn đăng.")
     elif deadline < timezone.localdate():
         problems.append("Hạn đăng đã qua.")
+    first = _to_date(getattr(opportunity, "start_date", None))
+    last = _to_date(getattr(opportunity, "end_date", None))
+    hours = getattr(opportunity, "hours_per_week", None)
+    if not first or not last:
+        problems.append("Thiếu ngày bắt đầu hoặc kết thúc học việc.")
+    elif not 0 <= (last - first).days <= 366:
+        problems.append("Khoảng học việc không hợp lệ (tối đa 367 ngày).")
+    elif last < timezone.localdate():
+        problems.append("Kỳ học việc đã kết thúc.")
+    if deadline and last and deadline > last:
+        problems.append("Hạn ứng tuyển không được sau ngày kết thúc học việc.")
+    if not hours or not 1 <= hours <= 168:
+        problems.append("Số giờ học việc mỗi tuần phải từ 1 đến 168.")
+    if not getattr(opportunity, "slots", None):
+        problems.append("Thiếu số lượng tuyển.")
+
     for app_label, model, label in (
         ("opportunities", "OpportunityRequirement", "yêu cầu kỹ năng"),
         ("schedules", "WorkSchedule", "lịch học việc"),
@@ -144,10 +165,20 @@ def completeness_problems(opportunity) -> list:
             continue
         if not related.objects.filter(opportunity=opportunity).exists():
             problems.append(f"Thiếu {label}.")
+    if first and last and 0 <= (last-first).days <= 366 and hours and 1 <= hours <= 168:
+        from apps.schedules.comparison import weekly_capacity
+        shifts = list(get_model("schedules", "WorkSchedule").objects.filter(opportunity=opportunity)
+                      .values("weekday", "start_time", "end_time"))
+        if shifts:
+            offered = weekly_capacity(shifts, first, last)
+            if not offered:
+                problems.append("Không có ca tiếp nhận nằm trong kỳ học việc.")
+            elif offered < hours * 60:
+                problems.append(f"Lịch tiếp nhận chỉ có {offered/60:g}/{hours} giờ mỗi tuần. Hãy bổ sung ca.")
     company = opportunity.company
     if company.status != "VERIFIED":
         problems.append("Doanh nghiệp chưa được xác thực.")
-    if company.user.status != UserStatus.ACTIVE:
+    if company.user.status != UserStatus.ACTIVE or not company.user.is_active:
         problems.append("Tài khoản doanh nghiệp không ở trạng thái hoạt động.")
     return problems
 
@@ -157,6 +188,7 @@ def _lock(opportunity_id):
     opp = opportunity_model().objects.select_for_update().select_related("company__user").filter(pk=opportunity_id).first()
     if opp is None:
         raise AdminActionError("Không tìm thấy tin học việc.", "not_found")
+    opp.status = effective_status(opp)
     return opp
 
 
@@ -194,7 +226,7 @@ def review_opportunity(*, actor, opportunity_id, decision, reason="", request=No
         previous = opp.status
         opp.status = decision
         fields = ["status", "updated_at"]
-        if decision == PUBLISHED:
+        if decision == PUBLISHED and opp.published_at is None:
             opp.published_at = timezone.now()
             fields.append("published_at")
         opp.save(update_fields=fields)

@@ -1,12 +1,27 @@
 {% extends "layouts/employer.html" %}
 {% block breadcrumb %}Doanh nghiệp / Quản lý tin học việc{% endblock %}
 {% block content %}
-<div class="idn-page-header"><div><h1 class="idn-page-title">{{ job.title }}</h1>{% include "components/status_badge.html" with status=job.status label=job.get_status_display %}</div><a class="idn-btn idn-btn--secondary" href="{% url 'opportunities:list' %}">Danh sách tin</a></div>
+<div class="idn-page-header"><div><h1 class="idn-page-title">{{ job.title }}</h1>{% include "components/status_badge.html" with status=current_status label=status_label %}</div><a class="idn-btn idn-btn--secondary" href="{% url 'opportunities:list' %}">Danh sách tin</a></div>
 <section class="idn-card mb-3"><h2 class="idn-card-title">Thông tin tin học việc</h2><p>{{ job.position }} · {{ job.location }} · {{ job.get_mode_display|default:"—" }}</p><p>Số lượng: {{ job.slots|default:"—" }} · Số giờ/tuần: {{ job.hours_per_week|default:"—" }} · Hạn: {{ job.deadline|date:"d/m/Y"|default:"—" }}</p><p><strong>Thời gian học việc:</strong> {{ job.start_date|date:"d/m/Y"|default:"Chưa khai báo" }} – {{ job.end_date|date:"d/m/Y"|default:"Chưa khai báo" }}</p><p>Lịch phỏng vấn được đặt riêng trong mục <a href="{% url 'applications:employer-list' %}">Quản lý ứng viên</a>.</p><div>{{ job.description|linebreaks }}</div>{% if editable or job.status == 'REJECTED' %}<a class="idn-btn idn-btn--secondary" href="{% url 'opportunities:edit' job.pk %}">Chỉnh sửa tin</a>{% endif %}{% if review and job.status == 'REJECTED' %}<p class="mt-3">Lý do từ chối: {{ review.reason }}</p>{% endif %}</section>
 <section class="idn-card mb-3"><h2 class="idn-card-title">Yêu cầu kỹ năng</h2>{% for item in requirements %}<div class="d-flex justify-content-between align-items-center border-bottom py-2"><span>{{ item.skill.name }} · Mức {{ item.min_level }} · {% if item.required %}Bắt buộc{% else %}Ưu tiên{% endif %}</span>{% if editable %}<form method="post" action="{% url 'opportunities:requirement' job.pk %}">{% csrf_token %}<button class="idn-btn idn-btn--secondary idn-btn--sm" name="remove" value="{{ item.pk }}">Xóa</button></form>{% endif %}</div>{% empty %}<p>Chưa có yêu cầu kỹ năng.</p>{% endfor %}
 {% if editable %}<form method="post" action="{% url 'opportunities:requirement' job.pk %}" class="mt-3 idn-field">{% csrf_token %}{{ requirement_form.as_p }}<button class="idn-btn idn-btn--primary">Thêm / cập nhật kỹ năng</button></form>{% endif %}</section>
 <section class="idn-card mb-3"><h2 class="idn-card-title">Lịch tiếp nhận</h2><p>{{ shift_count }} ca tiếp nhận đã khai báo.</p><a class="idn-btn idn-btn--secondary" href="{% url 'schedules:employer' %}?job={{ job.pk }}">Xem lịch tiếp nhận</a></section>
 <section class="idn-card"><h2 class="idn-card-title">Trạng thái và kiểm duyệt</h2>{% if problems %}<ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>{% endif %}
 <form method="post" action="{% url 'opportunities:action' job.pk %}" class="d-flex gap-2 flex-wrap">{% csrf_token %}
-{% if editable %}<button class="idn-btn idn-btn--primary" name="action" value="submit">Gửi Admin kiểm duyệt</button><button class="idn-btn idn-btn--secondary" name="action" value="delete" onclick="return confirm('Xóa vĩnh viễn tin nháp này?')">Xóa tin nháp</button>{% elif job.status == 'PUBLISHED' %}<button class="idn-btn idn-btn--secondary" name="action" value="pause">Tạm dừng</button><button class="idn-btn idn-btn--secondary" name="action" value="close">Đóng tin</button>{% elif job.status == 'PAUSED' %}<button class="idn-btn idn-btn--primary" name="action" value="resume">Đăng lại</button><button class="idn-btn idn-btn--secondary" name="action" value="close">Đóng tin</button>{% else %}<p class="mb-0">Trạng thái: {{ job.get_status_display }}</p>{% endif %}</form></section>
+{% if editable %}<button class="idn-btn idn-btn--primary" name="action" value="submit">Gửi Admin kiểm duyệt</button>{% if can_delete %}<button class="idn-btn idn-btn--secondary" name="action" value="delete" onclick="return confirm('Xóa vĩnh viễn tin nháp này?')">Xóa tin nháp</button>{% endif %}{% elif current_status == 'PUBLISHED' %}<button class="idn-btn idn-btn--secondary" name="action" value="pause">Tạm dừng</button><button class="idn-btn idn-btn--secondary" name="action" value="close">Đóng tin</button>{% elif current_status == 'PAUSED' %}<button class="idn-btn idn-btn--primary" name="action" value="resume">Đăng lại</button><button class="idn-btn idn-btn--secondary" name="action" value="close">Đóng tin</button>{% else %}<p class="mb-0">Trạng thái: {{ status_label }}</p>{% endif %}</form></section>
+{% if can_renew %}
+<section class="idn-card mt-3">
+<h2 class="idn-card-title">Gia hạn tin học việc</h2>
+<p>Hạn mới cùng lịch tiếp nhận sẽ được Admin kiểm duyệt. Tin tạm ẩn trong thời gian chờ duyệt. Các đơn ứng tuyển trước đó được giữ nguyên.</p>
+<form method="post" action="{% url 'opportunities:action' job.pk %}" class="idn-field">
+{% csrf_token %}{{ renewal_form.as_p }}
+<button class="idn-btn idn-btn--primary" name="action" value="renew">Gửi yêu cầu gia hạn</button>
+</form>
+<hr>
+<form method="post" action="{% url 'opportunities:action' job.pk %}">
+{% csrf_token %}
+<button class="idn-btn idn-btn--secondary" name="action" value="revise" onclick="return confirm('Tạm ẩn tin để sửa nội dung và lịch tiếp nhận, sau đó gửi Admin kiểm duyệt lại?')">Chỉnh sửa và gửi duyệt lại</button>
+</form>
+</section>
+{% endif %}
 {% endblock %}

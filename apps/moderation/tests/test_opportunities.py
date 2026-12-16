@@ -44,6 +44,8 @@ class OpportunityServiceTests(ModerationTestCase):
             "hạn đăng đã qua": dict(deadline=timezone.localdate() - timedelta(days=1)),
             "thiếu yêu cầu": dict(requirement=False),
             "thiếu lịch": dict(schedule=False),
+            "thiếu ngày": dict(start_date=None),
+            "lịch không đủ giờ": dict(hours_per_week=48),
             "thiếu mô tả": dict(description="  "),
         }
         for label, kwargs in cases.items():
@@ -257,6 +259,16 @@ class OpportunityViewTests(ModerationTestCase):
         self.assertContains(self.client.get(url, {"q": "khongco"}), "Không có tin nào")
         items = {o.title: o.is_public for o in resp.context["items"]}
         self.assertEqual(items, {"Tin chờ duyệt": False, "Tin đang đăng": True})
+
+    def test_expired_filter_and_detail_label(self):
+        expired = self.make_ready_opportunity(status="PUBLISHED", title="Tin hết hạn thực tế",
+                                              deadline=timezone.localdate()-timedelta(days=1))
+        response = self.client.get(reverse("moderation:opportunity-list"), {"status": "EXPIRED"})
+        self.assertContains(response, expired.title)
+        self.assertNotContains(response, self.live.title)
+        detail = self.client.get(reverse("moderation:opportunity-detail", args=[expired.pk]))
+        self.assertEqual(detail.context["opp"].status_label, "Hết hạn")
+        self.assertFalse(detail.context["is_public"])
 
     def test_date_range_filter(self):
         old = self.make_ready_opportunity(title="Tin cũ")

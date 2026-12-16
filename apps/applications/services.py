@@ -407,8 +407,8 @@ def submit_application(
                 )
 
             if (
-                opportunity.deadline
-                and opportunity.deadline < timezone.localdate()
+                (opportunity.deadline and opportunity.deadline < timezone.localdate())
+                or (opportunity.end_date and opportunity.end_date < timezone.localdate())
             ):
                 raise ValidationError(
                     "Tin học việc đã hết hạn ứng tuyển."

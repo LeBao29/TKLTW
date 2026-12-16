@@ -75,6 +75,16 @@ class MatchingV2Tests(TestCase):
         self.profile["preferences"] = []
         self.assertIsNone(self.match()["provisional_score"])
 
+    def test_weekly_capacity_does_not_double_count_shifts(self):
+        from apps.schedules.comparison import weekly_capacity
+        first, last = date(2026, 12, 21), date(2026, 12, 27)
+        shifts = [dict(weekday=0, start_time=480, end_time=960),
+                  dict(weekday=0, start_time=600, end_time=900)]
+        self.assertEqual(weekly_capacity(shifts, first, last), 480)
+        self.assertEqual(weekly_capacity(shifts, date(2026, 12, 22), last), 0)
+        shifts += [dict(weekday=d, start_time=480, end_time=960) for d in range(1, 6)]
+        self.assertEqual(weekly_capacity(shifts, first, last), 48*60)
+
     def test_exact_and_district(self):
         self.assertEqual(self.match()["total_score"], 100)
         self.assertTrue(location_matches("Q. Hai Chau", "Quận Hải Châu, Đà Nẵng"))

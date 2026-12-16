@@ -32,14 +32,14 @@ class OpportunityListView(AdminPermissionRequiredMixin, ListView):
         return (form.cleaned_data.get("per_page") or 20) if form.is_valid() else 20
 
     def get_queryset(self):
-        qs = svc.opportunity_model().objects.select_related("company__user").order_by("-created_at", "-pk")
+        qs = svc.with_effective_status(svc.opportunity_model().objects.select_related("company__user")).order_by("-created_at", "-pk")
         form = self.get_filter_form()
         if form.is_valid():
             data = form.cleaned_data
             if q := data.get("q", "").strip():
                 qs = qs.filter(Q(title__icontains=q) | Q(company__name__icontains=q))
             if data.get("status"):
-                qs = qs.filter(status=data["status"])
+                qs = qs.filter(current_status=data["status"])
             if data.get("created_from"):
                 qs = qs.filter(created_at__date__gte=data["created_from"])
             if data.get("created_to"):
@@ -51,7 +51,7 @@ class OpportunityListView(AdminPermissionRequiredMixin, ListView):
         counts = svc.status_counts()
         for opp in ctx["items"]:
             opp.is_public = svc.is_publicly_visible(opp)
-            opp.status_label = svc.STATUS_LABELS.get(opp.status, opp.status)
+            opp.status_label = svc.STATUS_LABELS.get(opp.current_status, opp.current_status)
         ctx.update(
             filter_form=self.get_filter_form(),
             status_cards=[(s, svc.STATUS_LABELS[s], counts[s]) for s in svc.ALL_STATUSES],
@@ -68,17 +68,24 @@ class OpportunityDetailView(AdminPermissionRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         opp = get_object_or_404(svc.opportunity_model().objects.select_related("company__user"), pk=self.kwargs["pk"])
         user = self.request.user
-        opp.status_label = svc.STATUS_LABELS.get(opp.status, opp.status)
+        current = svc.effective_status(opp)
+        weekdays = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+        shifts = [
+            {"day": weekdays[row.weekday], "start": f"{row.start_time//60:02}:{row.start_time%60:02}",
+             "end": f"{row.end_time//60:02}:{row.end_time%60:02}"}
+            for row in opp.workschedule_set.order_by("weekday", "start_time")
+        ]
+        opp.status_label = svc.STATUS_LABELS.get(current, current)
         ctx.update(
-            opp=opp,
+            opp=opp, shifts=shifts,
             is_public=svc.is_publicly_visible(opp),
             flags=content_rules.scan_opportunity(opp),
             problems=svc.completeness_problems(opp) if opp.status == svc.PENDING else [],
             records=ModerationRecord.objects.filter(opportunity=opp).select_related("actor"),
             related_reports=Report.objects.filter(target_opportunity=opp) if user.has_perm("moderation.handle_report") else [],
             can_review=opp.status == svc.PENDING and user.has_perm(svc.PERM_REVIEW),
-            can_check=opp.status in svc.CHECKABLE and user.has_perm(svc.PERM_MODERATE),
-            can_remove=opp.status in svc.REMOVABLE and user.has_perm(svc.PERM_MODERATE),
+            can_check=current in svc.CHECKABLE and user.has_perm(svc.PERM_MODERATE),
+            can_remove=current in svc.REMOVABLE and user.has_perm(svc.PERM_MODERATE),
             review_form=kwargs.get("review_form") or OpportunityReviewForm(),
             check_form=kwargs.get("check_form") or ContentCheckForm(),
             remove_form=kwargs.get("remove_form") or RemoveOpportunityForm(),

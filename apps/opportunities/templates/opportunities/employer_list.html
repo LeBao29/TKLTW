@@ -3,8 +3,9 @@
 {% block breadcrumb %}Doanh nghiệp / Tin học việc{% endblock %}
 {% block content %}
 <div class="idn-page-header"><div><h1 class="idn-page-title">Quản lý tin học việc</h1><p class="idn-page-subtitle">Tạo tin, theo dõi kiểm duyệt và quản lý tuyển dụng.</p></div><a class="idn-btn idn-btn--primary" href="{% url 'opportunities:create' %}"><i data-lucide="plus"></i> Đăng tin mới</a></div>
+<section class="idn-card mb-3"><form method="get" class="d-flex align-items-end gap-2 flex-wrap"><div class="idn-field"><label for="status">Trạng thái tin</label><select id="status" name="status" class="form-select"><option value="">Tất cả trạng thái</option>{% for code,label in status_choices %}<option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><button class="idn-btn idn-btn--primary">Lọc</button><a class="idn-btn idn-btn--secondary" href="{% url 'opportunities:list' %}">Xóa lọc</a></form></section>
 <section class="idn-card"><div class="idn-table-wrap"><table class="idn-table"><thead><tr><th>Tiêu đề</th><th>Vị trí</th><th>Hạn ứng tuyển</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-{% for job in jobs %}<tr><td><strong>{{ job.title }}</strong></td><td>{{ job.position }}</td><td>{{ job.deadline|date:"d/m/Y"|default:"—" }}</td><td>{% include "components/status_badge.html" with status=job.status label=job.get_status_display %}</td><td><a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'opportunities:detail' job.pk %}">Quản lý</a></td></tr>
-{% empty %}<tr><td colspan="5" class="text-center py-5">Chưa có tin học việc. Hãy tạo tin đầu tiên.</td></tr>{% endfor %}
+{% for job in jobs %}<tr><td><strong>{{ job.title }}</strong></td><td>{{ job.position }}</td><td>{{ job.deadline|date:"d/m/Y"|default:"—" }}</td><td>{% include "components/status_badge.html" with status=job.current_status label=job.status_label %}</td><td><a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'opportunities:detail' job.pk %}">Quản lý</a></td></tr>
+{% empty %}<tr><td colspan="5" class="text-center py-5">Không có tin phù hợp với bộ lọc.</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endblock %}

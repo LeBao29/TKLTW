@@ -183,7 +183,7 @@ def build_opportunities_report(rng: periods.DateRange, granularity: str) -> Repo
     report.has_period_data = any(v for label, v in kpi[:3])
     report.tables.append(Table("overview", f"Tổng quan trong kỳ ({rng.label()})", ["Chỉ số", "Số lượng"], kpi))
 
-    by_status = dict(created.values_list("status").annotate(n=Count("pk")))
+    by_status = opp_svc.status_counts(created, today=periods.today_vn())
     rows = [[label, by_status.get(code, 0)] for code, label in OPPORTUNITY_STATUS_LABELS.items()]
     other = sum(n for code, n in by_status.items() if code not in OPPORTUNITY_STATUS_LABELS)
     if other:

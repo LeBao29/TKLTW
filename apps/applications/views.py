@@ -5,15 +5,12 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from apps.accounts.models import UserRole, UserStatus
+from apps.accounts.models import UserRole
 from apps.accounts.permissions import role_required
-from apps.companies.models import CompanyStatus
-from apps.opportunities.models import Opportunity, OpportunityStatus
 from apps.students.models import StudentProfile
 from apps.matching.services import match
+from apps.moderation.opportunity_services import public_queryset
 
-from django.db.models import Q
-from django.utils import timezone
 
 from .forms import (
     ApplicationSubmitForm,
@@ -68,14 +65,7 @@ def application_submit(request, opportunity_id):
     )
 
     opportunity = get_object_or_404(
-        Opportunity.objects.filter(
-            Q(deadline__isnull=True)
-            | Q(deadline__gte=timezone.localdate()),
-            status=OpportunityStatus.PUBLISHED,
-            company__status=CompanyStatus.VERIFIED,
-            company__user__status=UserStatus.ACTIVE,
-            company__user__is_active=True,
-        ),
+        public_queryset(),
         pk=opportunity_id,
     )
 

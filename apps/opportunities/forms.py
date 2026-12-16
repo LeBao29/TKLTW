@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from .models import Opportunity, OpportunityRequirement
 
 class OpportunityForm(forms.ModelForm):
@@ -20,6 +21,27 @@ class OpportunityForm(forms.ModelForm):
         if deadline and end and deadline > end:
             self.add_error("deadline", "Hạn ứng tuyển không được sau ngày kết thúc.")
         return data
+
+class RenewalForm(forms.Form):
+    deadline = forms.DateField(label="Hạn ứng tuyển mới", widget=forms.DateInput(attrs={"type": "date"}))
+    end_date = forms.DateField(label="Ngày kết thúc học việc mới", widget=forms.DateInput(attrs={"type": "date"}))
+
+    def __init__(self, *args, job, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.job = job
+        self.initial.setdefault("end_date", job.end_date)
+
+    def clean(self):
+        data = super().clean()
+        deadline, end = data.get("deadline"), data.get("end_date")
+        if deadline and (deadline < timezone.localdate() or (self.job.deadline and deadline <= self.job.deadline)):
+            self.add_error("deadline", "Hạn mới phải còn hiệu lực và sau hạn cũ.")
+        if end and self.job.end_date and end < self.job.end_date:
+            self.add_error("end_date", "Không được rút ngắn kỳ học việc khi gia hạn.")
+        if deadline and end and deadline > end:
+            self.add_error("deadline", "Hạn ứng tuyển phải trước hoặc bằng ngày kết thúc học việc.")
+        return data
+
 
 class RequirementForm(forms.ModelForm):
     class Meta:

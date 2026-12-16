@@ -18,14 +18,15 @@ class OpportunityStatisticsTests(DashboardTestCase):
     def setUp(self):
         super().setUp()
         far = TODAY + timedelta(days=30)
-        self.a = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="HYBRID", deadline=far),
+        dates = {"start_date": TODAY, "end_date": TODAY + timedelta(days=60)}
+        self.a = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="HYBRID", deadline=far, **dates),
                                  created_at=utc(2026, 11, 30, 17, 30), published_at=utc(2026, 12, 2, 3))  # tạo 01/12 00:30 VN
-        self.b = self.set_fields(self.make_ready_opportunity(status="PENDING", mode="HYBRID", deadline=far), created_at=utc(2026, 12, 3, 3))
-        self.c = self.set_fields(self.make_ready_opportunity(status="REMOVED", mode="REMOTE", deadline=far),
+        self.b = self.set_fields(self.make_ready_opportunity(status="PENDING", mode="HYBRID", deadline=far, **dates), created_at=utc(2026, 12, 3, 3))
+        self.c = self.set_fields(self.make_ready_opportunity(status="REMOVED", mode="REMOTE", deadline=far, **dates),
                                  created_at=utc(2026, 12, 5, 3), published_at=utc(2026, 12, 6, 3))
-        self.old = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="ONSITE", deadline=far),
+        self.old = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", mode="ONSITE", deadline=far, **dates),
                                    created_at=utc(2026, 11, 30, 16, 59, 59), published_at=utc(2026, 11, 20))  # ngoài kỳ
-        self.expired = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", deadline=TODAY - timedelta(days=1)),
+        self.expired = self.set_fields(self.make_ready_opportunity(status="PUBLISHED", deadline=TODAY - timedelta(days=1), **dates),
                                        created_at=utc(2026, 10, 1))
 
     def report(self, granularity="day"):
@@ -55,6 +56,13 @@ class OpportunityStatisticsTests(DashboardTestCase):
         self.assertEqual((status["Đang đăng"], status["Chờ duyệt"], status["Đã gỡ"], status["Đã đóng"]), (1, 1, 1, 0))
         self.assertEqual(sum(status.values()), 3)
         self.assertEqual(dict(self.table(report, "by_mode").rows), {"HYBRID": 2, "REMOTE": 1})
+
+    def test_expired_status_in_period_matches_public_count(self):
+        self.set_fields(self.a, deadline=TODAY - timedelta(days=1))
+        status = dict(self.table(self.report(), "by_status").rows)
+        self.assertEqual(status["Hết hạn"], 1)
+        self.assertEqual(status["Đang đăng"], 0)
+        self.assertEqual(self.kpis(self.report())["Tin đang công khai hiện tại (còn hạn, doanh nghiệp đã xác thực)"], 1)
 
     def test_series_counts_created_and_published_separately(self):
         rows = {r[0]: r[1:] for r in self.table(self.report(), "series").rows}

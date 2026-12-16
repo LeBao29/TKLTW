@@ -7,6 +7,15 @@ def shift_occurs(weekday, first, last):
     return bool(first and last and (weekday - first.weekday()) % 7 <= (last - first).days)
 
 
+def weekly_capacity(shifts, first, last):
+    """Count distinct configured minutes for weekdays occurring in the job period."""
+    by_day = {day: [] for day in range(7)}
+    for shift in shifts:
+        if shift_occurs(shift["weekday"], first, last):
+            by_day[shift["weekday"]].append((shift["start_time"], shift["end_time"]))
+    return sum(minutes(slots) for slots in by_day.values())
+
+
 def has_effective_shift(job):
     if not job.get("start_date") or not job.get("end_date"):
         return False

@@ -82,7 +82,8 @@ class ModerationTestCase(AccountsTestCase):
         company.status = company_status
         company.save(update_fields=["status"])
         fields = dict(description="Phát triển backend với Python và Django.", location="Hải Châu, Đà Nẵng", mode="HYBRID",
-                      deadline=timezone.localdate() + timedelta(days=30))
+                      deadline=timezone.localdate() + timedelta(days=30),
+                      start_date=timezone.localdate(), end_date=timezone.localdate() + timedelta(days=60))
         fields.update(extra)
         opp = self.make_opportunity(company, title=title, status=status, **fields)
         if requirement:

@@ -9,10 +9,15 @@
   <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ opp.status_label }}{% if is_public %} · đang công khai{% endif %}</dd>
   <dt class="col-sm-3">Địa điểm / hình thức</dt><dd class="col-sm-9">{{ opp.location|default:"—" }} · {{ opp.mode|default:"—" }}</dd>
   <dt class="col-sm-3">Hạn đăng</dt><dd class="col-sm-9">{{ opp.deadline|date:"d/m/Y"|default:"—" }}</dd>
+  <dt class="col-sm-3">Kỳ học việc</dt><dd class="col-sm-9">{{ opp.start_date|date:"d/m/Y"|default:"—" }} – {{ opp.end_date|date:"d/m/Y"|default:"—" }}</dd>
+  <dt class="col-sm-3">Số giờ yêu cầu/tuần</dt><dd class="col-sm-9">{{ opp.hours_per_week|default:"—" }}</dd>
   <dt class="col-sm-3">Mô tả</dt><dd class="col-sm-9" style="white-space: pre-line">{{ opp.description|default:"—" }}</dd>
   <dt class="col-sm-3">Quyền lợi</dt><dd class="col-sm-9" style="white-space: pre-line">{{ opp.benefits|default:"—" }}</dd>
   <dt class="col-sm-3">Điều kiện</dt><dd class="col-sm-9" style="white-space: pre-line">{{ opp.conditions|default:"—" }}</dd>
 </dl>
+<section class="mb-3"><h2 class="h5">Lịch tiếp nhận hằng tuần</h2>
+{% for shift in shifts %}<div>{{ shift.day }} · {{ shift.start }} – {{ shift.end }}</div>{% empty %}<p>Chưa khai báo ca tiếp nhận.</p>{% endfor %}
+</section>
 
 {% if problems %}<div class="alert alert-warning" role="alert"><strong>Chưa đủ điều kiện công khai:</strong><ul class="mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
 {% if flags %}<div class="alert alert-warning" role="status"><strong>Dấu hiệu tự động (chỉ để tham khảo, cần người xác nhận):</strong>
