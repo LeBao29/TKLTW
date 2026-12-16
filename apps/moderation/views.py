@@ -198,7 +198,7 @@ class LegalDocumentFileView(AdminPermissionRequiredMixin, View):
 
 # ----------------------------------------------------------------------- MD077
 class BaseReportView(RoleRequiredMixin, FormView):
-    """Sinh viên gửi báo cáo. (MD080 cho doanh nghiệp dùng lại service; view này mở thêm vai trò khi làm MD080.)"""
+    """Sinh viên và doanh nghiệp gửi báo cáo (MD077, MD080)."""
 
     allowed_roles = (UserRole.STUDENT, UserRole.EMPLOYER)  # MD077 (sinh viên), MD080 (doanh nghiệp)
     template_name = "moderation/report_form.html"

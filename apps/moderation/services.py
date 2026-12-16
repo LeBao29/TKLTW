@@ -10,6 +10,7 @@ from django.apps import apps
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.utils import timezone
+from django.urls import reverse
 
 from apps.accounts.admin_services import AdminActionError, require_permission
 from apps.accounts.audit import log_event
@@ -192,5 +193,6 @@ def submit_report(*, reporter, reason_type, description, target_user=None, targe
             "report_submitted", actor=reporter, target=report, request=request,
             target_kind="user" if target_user is not None else "opportunity", reason_type=reason_type,
         )
-    notify(reporter, "REPORT_RECEIVED", "Đã ghi nhận báo cáo", f"Báo cáo {report.code} đã được tiếp nhận và sẽ được xử lý.")
+    notify(reporter, "REPORT_RECEIVED", "Đã ghi nhận báo cáo", f"Báo cáo {report.code} đã được tiếp nhận và sẽ được xử lý.",
+           target_url=reverse("moderation:my-report-detail", args=[report.pk]))
     return report

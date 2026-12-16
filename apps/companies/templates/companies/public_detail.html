@@ -21,6 +21,10 @@
       </div>
       <p class="mb-0">{{ company.field }} · {{ company.address }}</p>
     </div>
+    {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
+      {% url 'moderation:report-user' company.user_id as report_url %}
+      {% if report_url %}<a class="idn-btn idn-btn--secondary" href="{{ report_url }}"><i data-lucide="flag"></i> Báo cáo doanh nghiệp</a>{% endif %}
+    {% endif %}
   </div>
 </div>
 

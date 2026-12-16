@@ -1369,6 +1369,14 @@
                                 <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'applications:submit' selected_opportunity.id %}">Đăng nhập để ứng tuyển →</a>
                             {% endif %}
                         </div>
+                        {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
+                            {% url 'moderation:report-opportunity' selected_opportunity.id as report_job_url %}
+                            {% url 'moderation:report-user' selected_opportunity.company_user_id as report_company_url %}
+                            <div class="detail-actions">
+                                {% if report_job_url %}<a class="button button-outline" href="{{ report_job_url }}">Báo cáo tin vi phạm</a>{% endif %}
+                                {% if report_company_url %}<a class="button button-outline" href="{{ report_company_url }}">Báo cáo doanh nghiệp</a>{% endif %}
+                            </div>
+                        {% endif %}
                     </div>
                 {% else %}
                     <div class="empty-state" style="margin:20px">

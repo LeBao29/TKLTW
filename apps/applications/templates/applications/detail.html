@@ -177,6 +177,20 @@
                         </div>
                     {% endif %}
 
+                    {% if is_student %}
+                        {% url 'moderation:report-user' application.opportunity.company.user_id as report_url %}
+                    {% else %}
+                        {% url 'moderation:report-user' application.student.user_id as report_url %}
+                    {% endif %}
+                    {% if report_url %}
+                        <div class="mb-4">
+                            <a href="{{ report_url }}" class="idn-btn idn-btn--secondary">
+                                <i data-lucide="flag"></i>
+                                {% if is_student %}Báo cáo doanh nghiệp{% else %}Báo cáo sinh viên{% endif %}
+                            </a>
+                        </div>
+                    {% endif %}
+
                     {% url 'interviews:list' application.pk as interview_url %}
 
                     {% if interview_url %}

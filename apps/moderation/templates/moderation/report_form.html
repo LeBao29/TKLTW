@@ -10,6 +10,7 @@
     {% include "accounts/_form_errors.html" %}
     {% for field in form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
     <button class="btn btn-primary-cta" type="submit">Gửi báo cáo</button>
+    <a class="btn btn-outline-secondary" href="{% url 'moderation:my-reports' %}">Báo cáo của tôi</a>
   </form>
 </div>
 {% endblock %}

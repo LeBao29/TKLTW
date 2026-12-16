@@ -7,7 +7,7 @@ from . import views
 app_name = "moderation"
 
 urlpatterns = [
-    # Sinh viên gửi báo cáo (MD077)
+    # Sinh viên và doanh nghiệp gửi báo cáo (MD077, MD080)
     path("reports/new/user/<int:user_id>/", views.ReportUserView.as_view(), name="report-user"),
     path("reports/new/opportunity/<int:opportunity_id>/", views.ReportOpportunityView.as_view(), name="report-opportunity"),
     path("reports/done/<int:pk>/", views.ReportDoneView.as_view(), name="report-done"),

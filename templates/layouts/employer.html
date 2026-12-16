@@ -40,6 +40,14 @@
           <i data-lucide="contact"></i><span>Người liên hệ</span>
         </a>
       </li>
+      {% url 'moderation:my-reports' as url_my_reports %}
+      {% if url_my_reports %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'moderation' %}is-active{% endif %}" href="{{ url_my_reports }}">
+          <i data-lucide="flag"></i><span>Báo cáo của tôi</span>
+        </a>
+      </li>
+      {% endif %}
       {% if url_change_pw %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'change-password' %}is-active{% endif %}" href="{{ url_change_pw }}">

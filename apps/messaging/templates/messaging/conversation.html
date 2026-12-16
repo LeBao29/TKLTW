@@ -46,6 +46,15 @@
                     </small>
                 </div>
 
+                {% if is_student %}
+                    {% url 'moderation:report-user' application.opportunity.company.user_id as report_url %}
+                {% else %}
+                    {% url 'moderation:report-user' application.student.user_id as report_url %}
+                {% endif %}
+                {% if report_url %}
+                    <a href="{{ report_url }}" class="btn btn-outline-secondary"><i data-lucide="flag"></i> Báo cáo vi phạm</a>
+                {% endif %}
+
                 <a href="{% url 'messaging:conversation' application.pk %}"
                    id="chat-refresh" class="btn btn-outline-secondary">
 
