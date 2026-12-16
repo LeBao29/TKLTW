@@ -1040,6 +1040,7 @@
             </div>
         </div>
 
+        {% if request.user.is_authenticated and request.user.role == 'STUDENT' %}<p><a class="button button-outline" href="{% url 'search:opportunity_search' %}{% if not favorites_only %}?favorites=1{% endif %}">{% if favorites_only %}Xem tất cả cơ hội{% else %}Xem cơ hội yêu thích{% endif %}</a></p>{% endif %}
         <div class="results-layout">
             <section class="results-list" aria-label="Danh sách cơ hội">
                 <div class="list-summary">
@@ -1050,7 +1051,7 @@
                 {% for item in page_obj %}
                     <a
                         class="opportunity-card {% if item.id == selected_id %}selected{% endif %}"
-                        href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}&page={{ page_obj.number }}&selected={{ item.id }}"
+                        href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}{% if favorites_only %}&favorites=1{% endif %}&page={{ page_obj.number }}&selected={{ item.id }}"
                         {% if item.id == selected_id %}aria-current="true"{% endif %}
                     >
                         <div class="company-row">
@@ -1111,7 +1112,7 @@
                 {% if page_obj.paginator.num_pages > 1 %}
                     <nav class="pagination" aria-label="Phân trang">
                         {% if page_obj.has_previous %}
-                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}&page={{ page_obj.previous_page_number }}">
+                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}{% if favorites_only %}&favorites=1{% endif %}&page={{ page_obj.previous_page_number }}">
                                 ← Trước
                             </a>
                         {% endif %}
@@ -1122,7 +1123,7 @@
                         </span>
 
                         {% if page_obj.has_next %}
-                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}&page={{ page_obj.next_page_number }}">
+                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}{% if favorites_only %}&favorites=1{% endif %}&page={{ page_obj.next_page_number }}">
                                 Tiếp →
                             </a>
                         {% endif %}
@@ -1293,12 +1294,13 @@
                             </div>
                         </section>
                         <div class="detail-actions">
-                            <button class="button button-outline"
-                                    type="button"
-                                    disabled
-                                    title="Chức năng yêu thích sẽ được kết nối ở bước sau">
-                                ♡ Lưu yêu thích
-                            </button>
+                            {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
+                            <form method="post" action="{% url 'search:favorite-update' selected_opportunity.id %}">
+                                {% csrf_token %}
+                                {% if favorites_only %}<input type="hidden" name="favorites" value="1">{% endif %}
+                                <button class="button button-outline" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">{% if is_favorite %}♥ Bỏ yêu thích{% else %}♡ Lưu yêu thích{% endif %}</button>
+                            </form>
+                            {% endif %}
 
                             {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
                                 {% if existing_application_id %}

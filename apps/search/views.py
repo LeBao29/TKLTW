@@ -1,5 +1,10 @@
 from django.core.paginator import Paginator
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.http import require_POST
+from django.urls import reverse
+from apps.accounts.permissions import role_required
+from apps.students.services import get_or_create_student_profile
+from .models import Favorite
 
 
 from apps.matching.services import public_jobs,match,student_snapshot
@@ -36,6 +41,11 @@ def opportunity_search(request):
     selected_id = request.GET.get("selected", "").strip()
 
     results = real_opportunities(request)
+    student = StudentProfile.objects.filter(user=request.user).first() if _allowed(request.user, ("STUDENT",)) else None
+    favorite_ids = set(Favorite.objects.filter(student=student).values_list("opportunity_id", flat=True)) if student else set()
+    favorites_only = request.GET.get("favorites") == "1" and student is not None
+    if favorites_only:
+        results = [item for item in results if item["id"] in favorite_ids]
 
     # Tìm theo tiêu đề, doanh nghiệp, vị trí, mô tả và kỹ năng.
     if keyword:
@@ -129,6 +139,8 @@ def opportunity_search(request):
         interviews = Interview.objects.filter(application_id=existing_application_id, status__in=["PENDING", "CONFIRMED"]).order_by("starts_at")
 
     context = {
+        "favorites_only": favorites_only,
+        "is_favorite": bool(selected_opportunity and selected_opportunity["id"] in favorite_ids),
         "interviews": interviews,
         'existing_application_id': existing_application_id,
         "page_obj": page_obj,
@@ -152,3 +164,15 @@ def opportunity_search(request):
         "search/search_results.html",
         context,
     )
+
+
+@role_required("STUDENT")
+@require_POST
+def favorite_update(request, pk):
+    student = get_or_create_student_profile(request.user)
+    if request.POST.get("action") == "remove":
+        Favorite.objects.filter(student=student, opportunity_id=pk).delete()
+    elif request.POST.get("action") == "add":
+        opportunity = get_object_or_404(public_jobs(), pk=pk)
+        Favorite.objects.get_or_create(student=student, opportunity=opportunity)
+    return redirect(reverse("search:opportunity_search") + "?selected=" + str(pk) + ("&favorites=1" if request.POST.get("favorites") == "1" else ""))

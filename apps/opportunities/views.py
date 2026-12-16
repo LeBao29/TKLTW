@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 from django.utils import timezone
@@ -95,6 +96,12 @@ def action(request, pk):
     job = owned(request, pk, lock=True)
     command = request.POST.get("action")
     try:
+        if command == "delete":
+            if job.status != S.DRAFT:
+                raise ValidationError("Chỉ được xóa tin nháp.")
+            job.delete()
+            messages.success(request, "Đã xóa tin nháp.")
+            return redirect("opportunities:list")
         if command == "submit":
             submit_opportunity_for_review(actor=request.user, opportunity_id=pk)
         else:
@@ -113,6 +120,8 @@ def action(request, pk):
             job.full_clean()
             job.save(update_fields=["status", "updated_at"])
         messages.success(request, "Đã cập nhật trạng thái tin học việc.")
+    except ProtectedError:
+        messages.error(request, "Không thể xóa tin đã có dữ liệu liên quan.")
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     return redirect("opportunities:detail", pk=pk)
