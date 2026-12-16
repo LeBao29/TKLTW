@@ -3,8 +3,11 @@
 {% block content %}
 {% include "accounts/admin/_page_head.html" %}
 <p><a class="auth-link" href="{{ list_url }}">← Danh sách {{ kind_label }}</a></p>
-<h1 class="h3 fw-bold">{{ account.email }}</h1>
+<h1 class="h3 fw-bold">Hồ sơ {{ kind_label }}</h1>
+{% include "accounts/admin/_account_profile.html" %}
+<h2 class="h5 mt-4">Thông tin tài khoản</h2>
 <dl class="row">
+  <dt class="col-sm-3">Email tài khoản</dt><dd class="col-sm-9">{{ account.email }}</dd>
   <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{% include "accounts/admin/_status_badge.html" with status=account.status %}</dd>
   <dt class="col-sm-3">Số điện thoại</dt><dd class="col-sm-9">{{ account.phone|default:"—" }}</dd>
   <dt class="col-sm-3">Xác thực lúc</dt><dd class="col-sm-9">{{ account.verified_at|date:"d/m/Y H:i"|default:"Chưa xác thực" }}</dd>

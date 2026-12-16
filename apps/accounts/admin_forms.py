@@ -11,7 +11,7 @@ PAGE_SIZES = (10, 20, 50)  # giới hạn kích thước trang (IPO)
 
 
 class AccountFilterForm(BootstrapFormMixin, forms.Form):
-    q = forms.CharField(label="Tìm theo email/SĐT", required=False, max_length=100)
+    q = forms.CharField(label="Tìm theo tên/email/SĐT", required=False, max_length=100)
     status = forms.ChoiceField(
         label="Trạng thái", required=False, choices=[("", "Tất cả")] + list(UserStatus.choices)
     )

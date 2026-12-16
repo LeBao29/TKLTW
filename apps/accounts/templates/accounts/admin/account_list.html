@@ -13,14 +13,14 @@
 {% if accounts %}
 <div class="table-responsive">
 <table class="table align-middle">
-  <thead><tr><th scope="col">Email</th><th scope="col">Số điện thoại</th><th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <thead><tr><th scope="col">Tên {{ kind_label }}</th><th scope="col">Email</th><th scope="col">Số điện thoại</th><th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
   <tbody>
   {% for a in accounts %}
     <tr>
-      <td>{{ a.email }}</td><td>{{ a.phone|default:"—" }}</td>
+      <td>{{ a.profile_name|default:"—" }}</td><td>{{ a.email }}</td><td>{{ a.phone|default:"—" }}</td>
       <td>{% include "accounts/admin/_status_badge.html" with status=a.status %}</td>
       <td>{{ a.created_at|date:"d/m/Y H:i" }}</td>
-      <td class="text-end"><a class="auth-link" href="{% if kind == 'student' %}{% url 'accounts_admin:student-detail' a.pk %}{% else %}{% url 'accounts_admin:employer-detail' a.pk %}{% endif %}">Xem chi tiết →</a></td>
+      <td class="text-end"><a class="auth-link" href="{% if kind == 'student' %}{% url 'accounts_admin:student-detail' a.pk %}{% else %}{% url 'accounts_admin:employer-detail' a.pk %}{% endif %}">Xem hồ sơ →</a></td>
     </tr>
   {% endfor %}
   </tbody>

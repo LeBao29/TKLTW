@@ -2,14 +2,14 @@
 from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth.models import Group
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
 from django.views.generic import FormView, ListView, TemplateView
 
-from . import rbac
+from . import admin_profiles, rbac
 from .admin_forms import AccountFilterForm, AccountStatusForm, AdminCreateForm, GroupPermissionsForm, UserAccessForm
 from .admin_services import AdminActionError, change_account_status, create_admin_account, set_group_permissions, set_user_access
 from .models import User, UserRole
@@ -50,10 +50,18 @@ class AccountListView(KindMixin, ListView):
 
     def get_queryset(self):
         qs = User.objects.filter(role=KINDS[self.kind]["role"]).order_by("-created_at", "-pk")
+        app_label, _ = admin_profiles.PROFILE_MODELS[self.kind]
+        has_profile_app = apps.is_installed(f"apps.{app_label}")
+        if has_profile_app:
+            profile_field = "studentprofile__full_name" if self.kind == "student" else "companyprofile__name"
+            qs = qs.annotate(profile_name=F(profile_field))
         form = self.get_filter_form()
         if form.is_valid():
             if q := form.cleaned_data.get("q", "").strip():
-                qs = qs.filter(Q(email__icontains=q) | Q(phone__icontains=q))
+                condition = Q(email__icontains=q) | Q(phone__icontains=q)
+                if has_profile_app:
+                    condition |= Q(profile_name__icontains=q)
+                qs = qs.filter(condition)
             if status := form.cleaned_data.get("status"):
                 qs = qs.filter(status=status)
         return qs
@@ -62,7 +70,9 @@ class AccountListView(KindMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         counts = dict(User.objects.filter(role=KINDS[self.kind]["role"]).values_list("status").annotate(n=Count("pk")))
         ctx.update(self.kind_context(), filter_form=self.get_filter_form(), status_counts=counts)
-        ctx["querystring"] = "&".join(f"{k}={v}" for k, v in self.request.GET.items() if k != "page" and v)
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        ctx["querystring"] = params.urlencode()
         return ctx
 
 
@@ -82,7 +92,14 @@ class AccountDetailView(KindMixin, TemplateView):
         status_url = reverse(f"accounts_admin:{self.kind}-status", args=[account.pk, action])
         ctx.update(self.kind_context(), account=account, history=history, status_url=status_url,
                    status_form=AccountStatusForm())
+        ctx.update(admin_profiles.profile_context(self.kind, account))
         return ctx
+
+
+class AccountProfileFileView(KindMixin, View):
+    def get(self, request, pk, file_kind, file_id):
+        account = get_object_or_404(User, pk=pk, role=KINDS[self.kind]["role"])
+        return admin_profiles.serve_profile_file(request, self.kind, account, file_kind, file_id)
 
 
 class AccountStatusView(KindMixin, View):
@@ -249,3 +266,6 @@ class StudentDetailView(AccountDetailView): kind = "student"
 class EmployerDetailView(AccountDetailView): kind = "employer"
 class StudentStatusView(AccountStatusView): kind = "student"
 class EmployerStatusView(AccountStatusView): kind = "employer"
+
+class StudentProfileFileView(AccountProfileFileView): kind = "student"
+class EmployerProfileFileView(AccountProfileFileView): kind = "employer"
