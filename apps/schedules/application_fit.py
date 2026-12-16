@@ -2,13 +2,13 @@
 from datetime import date
 from .comparison import compare
 
-def evaluate_application(rows, shifts, preference):
+def evaluate_application(rows, shifts, preference, *, hours_per_week=None, start=None, end=None):
     if not shifts:
         return {"status":"INCOMPLETE","weeks":[],"eligible":False,"score":None,"reason":"Doanh nghiệp chưa thiết lập lịch tiếp nhận."}
-    first=min(date.fromisoformat(s["valid_from"]) for s in shifts)
-    last=max(date.fromisoformat(s["valid_to"]) for s in shifts)
+    first=start or min(date.fromisoformat(s["valid_from"]) for s in shifts)
+    last=end or max(date.fromisoformat(s["valid_to"]) for s in shifts)
     try:
-        result=compare(rows,shifts,preference,first,last)
+        result=compare(rows,shifts,preference,first,last,hours_per_week=hours_per_week)
     except ValueError as exc:
         return {"status":"INCOMPLETE","weeks":[],"eligible":False,"score":None,"reason":str(exc)}
     result.update(first=first.isoformat(),last=last.isoformat())

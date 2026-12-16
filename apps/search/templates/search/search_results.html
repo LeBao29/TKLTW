@@ -1094,7 +1094,7 @@
 
                         <div class="card-footer">
                             <span class="match-mini">
-                                {% if item.match_score != None %}{{ item.match_score|floatformat:1 }}% phù hợp{% else %}Chưa đủ dữ liệu{% endif %}
+                                {% if item.match_score != None %}{{ item.match_score|floatformat:1 }}% · {{ item.match_label }}{% else %}Chưa đủ dữ liệu{% endif %}
                             </span>
 
                             <span class="work-hours">
@@ -1194,7 +1194,14 @@
                                 </div>
 
                                 <p class="demo-note">
-                                    Điểm tính từ hồ sơ và lịch học thực tế, chỉ để tham khảo; không tự động chặn ứng tuyển.
+                                    {% if selected_opportunity.has_student_profile %}
+                                        <strong>{{ selected_opportunity.match_label }}</strong> ·
+                                        {% if selected_opportunity.skills %}Kỹ năng 40% · Lịch 40% · Nguyện vọng 20%.
+                                        {% else %}Tin không yêu cầu kỹ năng. Lịch và nguyện vọng được tính theo tỷ lệ 2:1.{% endif %}
+                                        {% if selected_opportunity.required_hours %}<br>Đáp ứng {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong toàn kỳ học việc.{% endif %}
+                                        <br>Nguyện vọng gồm vị trí (50 điểm), hình thức (30) và địa điểm (20). Chỉ tiêu chí đã khai báo và khớp mới được cộng điểm.
+                                    {% endif %}
+                                    <br>Điểm chỉ để tham khảo, không tự động chặn ứng tuyển.
                                 </p>
 
                                 <div class="score-row">
@@ -1208,7 +1215,7 @@
                                 </div>
 
                                 <div class="score-row">
-                                    <span>Lịch học</span>
+                                    <span>Lịch học việc</span>
                                     <strong>{% if selected_opportunity.schedule_score != None %}{{ selected_opportunity.schedule_score|floatformat:1 }}%{% else %}—{% endif %}</strong>
                                 </div>
                                 <div class="progress">
@@ -1231,12 +1238,12 @@
                                     <div class="schedule-note">Đăng nhập bằng tài khoản sinh viên và hoàn thiện hồ sơ để xem đánh giá.</div>
                                 {% elif selected_opportunity.schedule_compatible %}
                                     <div class="schedule-note">
-                                        ✓ Lịch và dữ liệu đủ điều kiện đối chiếu
+                                        ✓ Lịch đáp ứng yêu cầu của tin
                                     </div>
                                 {% else %}
                                     <div class="schedule-note"
                                          style="color:var(--color-warning)">
-                                        ! Các tiêu chí cần cải thiện
+                                        Cần kiểm tra lại lịch học việc
                                     </div>
                                 {% endif %}
                             {% for reason in selected_opportunity.reasons %}<p class="demo-note">{{ reason }}</p>{% endfor %}

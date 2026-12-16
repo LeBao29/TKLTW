@@ -1,0 +1,100 @@
+from datetime import date
+from unittest import TestCase
+
+from apps.matching.engine import calculate_match, recommend_opportunities
+from apps.matching.scoring import combine, location_matches
+from apps.schedules.application_fit import evaluate_application
+
+
+class MatchingV2Tests(TestCase):
+    def setUp(self):
+        self.first = "2026-12-21"
+        self.last = "2026-12-27"
+        self.today = date.fromisoformat(self.first)
+        self.pref = dict(available_from=self.first, available_to=self.last, max_hours_per_week=8)
+        self.profile = dict(levels={1: 5}, preferences=[
+            dict(position=1, mode="ONSITE", location="Hải Châu"),
+        ])
+        self.job = dict(id=1, position=1, mode="ONSITE", location="Hải Châu, Đà Nẵng",
+                        requirements=[(1, 5, True)], shifts=[self.slot(0, mandatory=True), self.slot(1, mandatory=False)],
+                        hours_per_week=4, start_date=self.first, end_date=self.last,
+                        deadline=self.first, status="PUBLISHED", published_at=self.first)
+        self.rows = [self.slot(0, kind="FREE")]
+
+    def slot(self, day, **kwargs):
+        return dict(weekday=day, start_time=480, end_time=720,
+                    valid_from=self.first, valid_to=self.last, **kwargs)
+
+    def match(self):
+        return calculate_match(self.profile, self.rows, self.pref, self.job, self.today)
+
+    def test_exact_and_district(self):
+        self.assertEqual(self.match()["total_score"], 100)
+        self.assertTrue(location_matches("Q. Hai Chau", "Quận Hải Châu, Đà Nẵng"))
+        self.assertFalse(location_matches("Hải Châu", "Hải Châu Bắc, Đà Nẵng"))
+        self.assertFalse(location_matches("Sơn Trà, Đà Nẵng", "Hải Châu, Đà Nẵng"))
+
+    def test_optional_cannot_replace_mandatory(self):
+        self.rows = [self.slot(1, kind="FREE")]
+        result = self.match()
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["total_score"], 49)
+        self.assertEqual(result["schedule_score"], 0)
+
+    def test_no_overlap(self):
+        self.rows = [self.slot(2, kind="FREE")]
+        self.assertEqual(self.match()["total_score"], 0)
+
+    def test_study_conflict(self):
+        self.rows.append(dict(self.slot(0, kind="STUDY"), end_time=600))
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 50)
+        self.assertEqual(result["total_score"], 49)
+
+    def test_required_skill_excluded_from_recommendations(self):
+        self.profile["levels"] = {1: 4}
+        result = self.match()
+        self.assertEqual(result["total_score"], 69)
+        self.assertTrue(result["schedule_compatible"])
+        self.assertFalse(result["eligible"])
+        self.assertFalse(recommend_opportunities(self.profile, self.rows, self.pref, [self.job], {}, self.today))
+
+    def test_incomplete_and_zero_are_distinct(self):
+        self.rows = []
+        self.assertIsNone(self.match()["total_score"])
+        self.rows = [self.slot(0, kind="FREE")]
+        self.profile["preferences"] = []
+        self.assertIsNone(self.match()["total_score"])
+
+    def test_undeclared_criteria(self):
+        self.profile["preferences"] = [{"mode": "ONSITE"}]
+        self.assertEqual(self.match()["preference_score"], 30)
+        self.assertEqual(self.match()["total_score"], 86)
+
+    def test_no_required_skills_reweights(self):
+        self.job["requirements"] = []
+        self.profile["levels"] = {}
+        self.profile["preferences"] = [{"mode": "ONSITE"}]
+        self.assertIsNone(self.match()["skill_score"])
+        self.assertEqual(self.match()["total_score"], 76.7)
+
+    def test_limits_and_bands(self):
+        for ratio, expected in [(0, 0), (49, 49), (50, 69), (79, 69), (80, 92), (100, 100)]:
+            self.assertEqual(combine(100, ratio, 100, ratio == 100)["total_score"], expected)
+        for skill, expected in [(0, "MEDIUM"), (50, "HIGH"), (75, "VERY_HIGH")]:
+            self.assertEqual(combine(skill, 100, 100, True)["status"], expected)
+
+    def test_comparison_uses_same_weekly_target(self):
+        report = evaluate_application(self.rows, self.job["shifts"], self.pref, hours_per_week=4)
+        self.assertEqual(report["score"], self.match()["schedule_score"])
+        self.assertEqual(report["required_hours"], 4)
+        self.assertTrue(report["eligible"])
+
+    def test_outside_dates_and_max_hours(self):
+        self.pref["available_to"] = "2026-12-20"
+        self.assertEqual(self.match()["total_score"], 0)
+        self.pref.update(available_to=self.last, max_hours_per_week=2)
+        self.assertEqual(self.match()["total_score"], 49)
+
+    def test_skipped(self):
+        self.assertFalse(recommend_opportunities(self.profile, self.rows, self.pref, [self.job], {1: "SKIPPED"}, self.today))
