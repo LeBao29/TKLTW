@@ -9,3 +9,7 @@ Email OTP requires RESEND_API_KEY and DEFAULT_FROM_EMAIL with a verified sender.
 ### Optional Brevo transactional email
 
 Set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY` (transactional email access), and `DEFAULT_FROM_EMAIL` (verified Brevo sender) in Render Environment. Save and deploy. Existing installations default to Resend if EMAIL_PROVIDER is unset. Never commit credentials. Verify transactional sending is enabled and test OTP delivery to multiple recipients; API acceptance does not guarantee inbox delivery. A verified sending domain may be required for reliable delivery. No database migration is needed for this change.
+
+
+### Private Supabase Storage
+Create a private bucket interndn-media in Supabase Storage. Set SUPABASE_URL (HTTPS project URL), SUPABASE_SERVICE_ROLE_KEY (server-only service role key), SUPABASE_STORAGE_BUCKET=interndn-media in Render Environment. Never expose the key in browser code. All three variables are required when enabling this backend. Neon URLs remain unchanged. Existing local files are not copied automatically; back them up and upload with the same object names before switching. Existing Django authorized media views stream private objects. Verify uploads and downloads with disposable files after deployment.
