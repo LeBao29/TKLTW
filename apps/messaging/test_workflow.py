@@ -1,5 +1,12 @@
 
+from datetime import timedelta
 from unittest.mock import patch
+
+from django.core.cache import cache
+from django.http import HttpResponse
+from django.utils import timezone
+
+from .retention import CLEANUP_KEY, MessageCleanupMiddleware, purge_expired_messages
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase, Client
@@ -458,3 +465,43 @@ class MessagingWorkflowTests(TestCase):
         self.client.force_login(self.student)
         self.assertEqual(self.client.get(url, {"user": self.employer.pk}).status_code, 403)
         self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_retention_boundary_uses_sent_time_and_preserves_application(self):
+        now = timezone.now()
+        cutoff = now - timedelta(days=7)
+        old = self.send(body="expired")
+        edge = self.send(actor=self.employer, body="at cutoff")
+        fresh = self.send(body="recent")
+        Message.objects.filter(pk=old.pk).update(created_at=cutoff - timedelta(days=1), read_at=now)
+        Message.objects.filter(pk=edge.pk).update(created_at=cutoff)
+        Message.objects.filter(pk=fresh.pk).update(created_at=cutoff + timedelta(seconds=1))
+        with patch("apps.messaging.retention.timezone.now", return_value=now):
+            self.assertEqual(purge_expired_messages(), 2)
+            self.assertEqual(purge_expired_messages(), 0)
+        self.assertEqual(list(Message.objects.values_list("pk", flat=True)), [fresh.pk])
+        self.assertTrue(Application.objects.filter(pk=self.application.pk).exists())
+
+    def test_expired_unread_disappears_from_page_and_live_updates_before_cleanup(self):
+        self.client.force_login(self.employer)
+        message = self.send(body="old message xyz")
+        url = reverse("messaging:updates", args=[self.application.pk])
+        params = {"user": self.employer.pk}
+        params["version"] = self.client.get(url, params).json()["version"]
+        Message.objects.filter(pk=message.pk).update(created_at=timezone.now() - timedelta(days=8))
+        self.assertNotContains(self.client.get(self.conversation_url()), "old message xyz")
+        data = self.client.get(url, params).json()
+        self.assertEqual(data["unread"], 0)
+        self.assertNotIn("old message xyz", data["html"])
+        self.assertEqual(mark_conversation_as_read(user=self.employer, application_id=self.application.pk), 0)
+
+    def test_cleanup_is_throttled_and_runs_on_traffic(self):
+        cache.delete(CLEANUP_KEY)
+        self.addCleanup(cache.delete, CLEANUP_KEY)
+        message = self.send()
+        Message.objects.filter(pk=message.pk).update(created_at=timezone.now() - timedelta(days=8))
+        middleware = MessageCleanupMiddleware(lambda request: HttpResponse())
+        with patch("apps.messaging.retention.purge_expired_messages", wraps=purge_expired_messages) as cleanup:
+            middleware(None)
+            middleware(None)
+            cleanup.assert_called_once_with()
+        self.assertFalse(Message.objects.filter(pk=message.pk).exists())

@@ -13,7 +13,7 @@ from apps.accounts.permissions import role_required
 from apps.applications.views import get_owned_application
 
 from .forms import MessageForm
-from .models import Message
+from .retention import active_messages
 from .services import (
     can_send_message,
     get_conversation,
@@ -23,6 +23,7 @@ from .services import (
 )
 
 
+@never_cache
 @role_required(UserRole.STUDENT, UserRole.EMPLOYER)
 @require_http_methods(["GET", "POST"])
 def conversation(request, application_id):
@@ -121,7 +122,7 @@ def updates(request, application_id):
     if request.GET.get("user") != str(request.user.pk):
         return HttpResponse(status=403)
 
-    qs = Message.objects.filter(application=application)
+    qs = active_messages(application)
     # New messages and read receipts both change this signature.
     stats = qs.aggregate(total=Count("pk"), last=Max("pk"), seen=Count("read_at"))
     version = "{total}-{last}-{seen}".format(**stats)

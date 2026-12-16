@@ -28,6 +28,7 @@ MIGRATION_MODULES = {}
 TEMPLATES[0]["DIRS"] = [BASE_DIR / "templates"]
 MIDDLEWARE = [*MIDDLEWARE]
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+MIDDLEWARE.append("apps.messaging.retention.MessageCleanupMiddleware")
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {

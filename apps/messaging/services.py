@@ -14,6 +14,7 @@ from apps.notifications.models import NotificationType
 from apps.notifications.services import create_notification
 
 from .models import Message
+from .retention import active_messages
 
 
 MAX_MESSAGE_LENGTH = 3000
@@ -34,9 +35,7 @@ def get_conversation(*, user, application_id):
         application_id=application_id,
     )
 
-    return Message.objects.filter(
-        application=application,
-    ).select_related(
+    return active_messages(application).select_related(
         "sender",
         "recipient",
     ).order_by("created_at", "pk")
