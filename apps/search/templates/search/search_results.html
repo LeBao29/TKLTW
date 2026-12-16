@@ -284,7 +284,8 @@
             gap: 12px;
         }
 
-        .filter-grid select {
+        .filter-grid select,
+        .filter-grid input[type=date] {
             width: 100%;
             height: 44px;
             padding: 0 12px;
@@ -362,6 +363,7 @@
         }
 
         .opportunity-card {
+            position: relative;
             display: block;
             margin-bottom: 12px;
             padding: 19px;
@@ -408,10 +410,20 @@
             font-weight: 800;
         }
 
+        .company-logo { position: relative; overflow: hidden; }
+        .company-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: white; }
+        .detail-company-name a { color: var(--color-primary); text-decoration: underline; }
+        .filter-hint { color: var(--color-muted); font-size: 12px; margin: 8px 0 0; }
+        .filter-error { color: var(--color-danger); font-size: 13px; }
+
         .company-info {
             flex: 1;
             min-width: 0;
         }
+
+        .card-select::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+        .company-name a { position: relative; z-index: 1; }
+        .company-name a:hover { text-decoration: underline; color: var(--color-primary); }
 
         .company-name {
             font-size: 12px;
@@ -917,6 +929,7 @@
 
     <section class="search-panel" aria-label="Tìm kiếm và lọc cơ hội">
         <form method="get">
+            {% if favorites_only %}<input type="hidden" name="favorites" value="1">{% endif %}
             <div class="search-main">
                 <div class="field">
                     <label for="keyword">Bạn muốn tìm cơ hội nào?</label>
@@ -959,22 +972,19 @@
                     <label for="field">Lĩnh vực</label>
                     <select name="field" id="field">
                         <option value="">Tất cả lĩnh vực</option>
-                        <option value="Backend"
-                            {% if field == "Backend" %}selected{% endif %}>
-                            Backend
-                        </option>
-                        <option value="Frontend"
-                            {% if field == "Frontend" %}selected{% endif %}>
-                            Front-end
-                        </option>
-                        <option value="Data"
-                            {% if field == "Data" %}selected{% endif %}>
-                            Data
-                        </option>
-                        <option value="QA"
-                            {% if field == "QA" %}selected{% endif %}>
-                            Kiểm thử phần mềm
-                        </option>
+                        {% for field_name in fields %}
+                        <option value="{{ field_name }}" {% if field == field_name %}selected{% endif %}>{{ field_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="position">Vị trí học việc</label>
+                    <select name="position" id="position">
+                        <option value="">Tất cả vị trí</option>
+                        {% for item in positions %}
+                        <option value="{{ item.pk }}" {% if position == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }} · {{ item.field }}</option>
+                        {% endfor %}
                     </select>
                 </div>
 
@@ -1020,7 +1030,17 @@
                         </option>
                     </select>
                 </div>
+                <div class="field">
+                    <label for="date_from">Học việc từ ngày</label>
+                    <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+                </div>
+                <div class="field">
+                    <label for="date_to">Học việc đến ngày</label>
+                    <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+                </div>
             </div>
+            <p class="filter-hint">Hiển thị cơ hội có thời gian học việc trùng ít nhất một ngày trong khoảng đã chọn.</p>
+            {% if date_error %}<p class="filter-error" role="alert">{{ date_error }}</p>{% endif %}
 
             <div class="filter-actions">
                 <a class="reset-link" href="/opportunities/">
@@ -1040,7 +1060,7 @@
             </div>
         </div>
 
-        {% if request.user.is_authenticated and request.user.role == 'STUDENT' %}<p><a class="button button-outline" href="{% url 'search:opportunity_search' %}{% if not favorites_only %}?favorites=1{% endif %}">{% if favorites_only %}Xem tất cả cơ hội{% else %}Xem cơ hội yêu thích{% endif %}</a></p>{% endif %}
+        {% if request.user.is_authenticated and request.user.role == 'STUDENT' %}<p><a class="button button-outline" href="{% url 'search:opportunity_search' %}{% if favorites_toggle_query %}?{{ favorites_toggle_query }}{% endif %}">{% if favorites_only %}Xem tất cả cơ hội{% else %}Xem cơ hội yêu thích{% endif %}</a></p>{% endif %}
         <div class="results-layout">
             <section class="results-list" aria-label="Danh sách cơ hội">
                 <div class="list-summary">
@@ -1049,19 +1069,16 @@
                 </div>
 
                 {% for item in page_obj %}
-                    <a
-                        class="opportunity-card {% if item.id == selected_id %}selected{% endif %}"
-                        href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}{% if favorites_only %}&favorites=1{% endif %}&page={{ page_obj.number }}&selected={{ item.id }}"
-                        {% if item.id == selected_id %}aria-current="true"{% endif %}
-                    >
+                    <article class="opportunity-card {% if item.id == selected_id %}selected{% endif %}">
                         <div class="company-row">
                             <div class="company-logo" aria-hidden="true">
                                 {{ item.company|slice:":1" }}
+                                {% if item.company_logo %}<img src="{% url 'company-logo' item.company_id %}" alt="" loading="lazy" onerror="this.hidden=true;this.style.display='none'">{% endif %}
                             </div>
 
                             <div class="company-info">
                                 <div class="company-name">
-                                    {{ item.company }}
+                                    {% if item.company_id %}<a href="{% url 'companies:public-detail' item.company_id %}">{{ item.company }}</a>{% else %}{{ item.company }}{% endif %}
                                 </div>
 
                                 {% if item.verified %}
@@ -1072,7 +1089,7 @@
                             </div>
                         </div>
 
-                        <h3>{{ item.title }}</h3>
+                        <a class="card-select" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.number }}&amp;selected={{ item.id }}" {% if item.id == selected_id %}aria-current="true"{% endif %}><h3>{{ item.title }}</h3></a>
 
                         <div class="card-location">
                             {{ item.position }} · {{ item.location }}
@@ -1101,7 +1118,7 @@
                                 {{ item.hours_per_week }} giờ/tuần
                             </span>
                         </div>
-                    </a>
+                    </article>
                 {% empty %}
                     <div class="empty-state">
                         <strong>Chưa tìm thấy cơ hội phù hợp</strong>
@@ -1112,7 +1129,7 @@
                 {% if page_obj.paginator.num_pages > 1 %}
                     <nav class="pagination" aria-label="Phân trang">
                         {% if page_obj.has_previous %}
-                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}{% if favorites_only %}&favorites=1{% endif %}&page={{ page_obj.previous_page_number }}">
+                            <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
                                 ← Trước
                             </a>
                         {% endif %}
@@ -1123,7 +1140,7 @@
                         </span>
 
                         {% if page_obj.has_next %}
-                            <a href="?q={{ keyword|urlencode }}&location={{ location|urlencode }}&skill={{ skill|urlencode }}&field={{ field|urlencode }}&mode={{ mode|urlencode }}&schedule={{ schedule|urlencode }}{% if favorites_only %}&favorites=1{% endif %}&page={{ page_obj.next_page_number }}">
+                            <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
                                 Tiếp →
                             </a>
                         {% endif %}
@@ -1137,11 +1154,12 @@
                         <div class="detail-company">
                             <div class="company-logo" aria-hidden="true">
                                 {{ selected_opportunity.company|slice:":1" }}
+                                {% if selected_opportunity.company_logo %}<img src="{% url 'company-logo' selected_opportunity.company_id %}" alt="" onerror="this.hidden=true;this.style.display='none'">{% endif %}
                             </div>
 
                             <div>
                                 <div class="detail-company-name">
-                                    {{ selected_opportunity.company }}
+                                    {% if selected_opportunity.company_id %}<a href="{% url 'companies:public-detail' selected_opportunity.company_id %}">{{ selected_opportunity.company }}</a>{% else %}{{ selected_opportunity.company }}{% endif %}
                                 </div>
 
                                 {% if selected_opportunity.verified %}
@@ -1269,7 +1287,7 @@
                             </h3>
 
                             <div class="detail-description">
-                                <p>{{ selected_opportunity.description }}</p>
+                                <p>{{ selected_opportunity.description|linebreaksbr }}</p>
                             </div>
                         </section>
 
@@ -1291,7 +1309,18 @@
                                     <strong>Thời lượng dự kiến:</strong>
                                     {{ selected_opportunity.hours_per_week }} giờ/tuần
                                 </p>
+                                <p><strong>Số lượng tuyển:</strong> {{ selected_opportunity.slots|default_if_none:"Chưa công bố" }}</p>
+                                <p><strong>Trợ cấp:</strong> {% if selected_opportunity.allowance == None %}Chưa công bố{% elif selected_opportunity.allowance == 0 %}Không trợ cấp{% else %}{{ selected_opportunity.allowance|floatformat:"-2" }} VNĐ{% endif %}</p>
                             </div>
+                        </section>
+
+                        <section class="detail-section">
+                            <h3 class="section-title">Điều kiện ứng tuyển</h3>
+                            <div class="detail-description">{{ selected_opportunity.conditions|default:"Chưa công bố"|linebreaksbr }}</div>
+                        </section>
+                        <section class="detail-section">
+                            <h3 class="section-title">Quyền lợi</h3>
+                            <div class="detail-description">{{ selected_opportunity.benefits|default:"Chưa công bố"|linebreaksbr }}</div>
                         </section>
 
                         <section class="detail-section">
@@ -1311,7 +1340,7 @@
                             {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
                             <form method="post" action="{% url 'search:favorite-update' selected_opportunity.id %}">
                                 {% csrf_token %}
-                                {% if favorites_only %}<input type="hidden" name="favorites" value="1">{% endif %}
+                                {% for key, value in filter_values.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
                                 <button class="button button-outline" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">{% if is_favorite %}♥ Bỏ yêu thích{% else %}♡ Lưu yêu thích{% endif %}</button>
                             </form>
                             {% endif %}

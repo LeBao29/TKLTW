@@ -5,6 +5,8 @@ from django.urls import reverse
 from apps.accounts.permissions import role_required
 from apps.students.services import get_or_create_student_profile
 from .models import Favorite
+from .filters import filter_values, filter_query, parse_period, overlaps_period
+from apps.catalogs.models import Position
 
 
 from apps.matching.services import public_jobs,match,student_snapshot
@@ -26,7 +28,7 @@ def real_opportunities(request):
     rows=[]
     for opp in public_jobs():
         result=match(student,opp,snapshot) if student else {}
-        rows.append(dict(id=opp.pk,title=opp.title,company=opp.company.name,position=opp.position.name,field=opp.position.field,location=opp.location,mode=opp.mode,hours_per_week=opp.hours_per_week,start_date=opp.start_date,end_date=opp.end_date,deadline=opp.deadline,skills=[r.skill.name for r in opp.opportunityrequirement_set.all()],description=opp.description,verified=True,match_score=result.get("total_score"),provisional_score=result.get("provisional_score"),skill_score=result.get("skill_score"),schedule_score=result.get("schedule_score"),preference_score=result.get("preference_score"),schedule_compatible=result.get("schedule_compatible",False),employer_schedule_missing=result.get("employer_schedule_missing", False),match_label=result.get("label"),matched_hours=result.get("matched_hours"),required_hours=result.get("required_hours"),reasons=result.get("reasons",[]),warnings=result.get("warnings",[]),has_student_profile=bool(student)))
+        rows.append(dict(id=opp.pk,title=opp.title,company=opp.company.name,company_id=opp.company_id,company_logo=bool(opp.company.logo),position=opp.position.name,position_id=opp.position_id,field=opp.position.field,location=opp.location,mode=opp.mode,hours_per_week=opp.hours_per_week,start_date=opp.start_date,end_date=opp.end_date,deadline=opp.deadline,slots=opp.slots,conditions=opp.conditions,benefits=opp.benefits,allowance=opp.allowance,skills=[r.skill.name for r in opp.opportunityrequirement_set.all()],description=opp.description,verified=True,match_score=result.get("total_score"),provisional_score=result.get("provisional_score"),skill_score=result.get("skill_score"),schedule_score=result.get("schedule_score"),preference_score=result.get("preference_score"),schedule_compatible=result.get("schedule_compatible",False),employer_schedule_missing=result.get("employer_schedule_missing", False),match_label=result.get("label"),matched_hours=result.get("matched_hours"),required_hours=result.get("required_hours"),reasons=result.get("reasons",[]),warnings=result.get("warnings",[]),has_student_profile=bool(student)))
     rows.sort(key=lambda x:(x["match_score"] is None,-(x["match_score"] or 0)))
     return rows
 
@@ -38,6 +40,12 @@ def opportunity_search(request):
     skill = request.GET.get("skill", "").strip()
     field = request.GET.get("field", "").strip()
     schedule = request.GET.get("schedule", "").strip()
+    position = request.GET.get("position", "").strip()
+    date_from = request.GET.get("date_from", "").strip()
+    date_to = request.GET.get("date_to", "").strip()
+    period_start, period_end, date_error = parse_period(date_from, date_to)
+    positions = list(Position.objects.order_by("field", "name", "pk"))
+    fields = sorted({item.field for item in positions}, key=str.casefold)
     selected_id = request.GET.get("selected", "").strip()
 
     results = real_opportunities(request)
@@ -100,6 +108,16 @@ def opportunity_search(request):
             if item["field"].casefold() == field.casefold()
         ]
 
+    # Lọc chính xác theo vị trí trong danh mục.
+    if position:
+        results = [item for item in results if str(item["position_id"]) == position]
+
+    # Khoảng học việc giao với khoảng ngày đã chọn (bao gồm hai đầu mút).
+    if date_error:
+        results = []
+    elif period_start or period_end:
+        results = [item for item in results if overlaps_period(item, period_start, period_end)]
+
     # Lọc theo lịch phù hợp.
     if schedule == "compatible":
         results = [
@@ -156,6 +174,15 @@ def opportunity_search(request):
         "skill": skill,
         "field": field,
         "schedule": schedule,
+        "position": position,
+        "positions": positions,
+        "fields": fields,
+        "date_from": date_from,
+        "date_to": date_to,
+        "date_error": date_error,
+        "filter_values": filter_values(request.GET),
+        "filter_query": filter_query(request.GET, favorites="1" if favorites_only else ""),
+        "favorites_toggle_query": filter_query(request.GET, favorites="" if favorites_only else "1"),
         "total_results": paginator.count,
     }
 
@@ -175,4 +202,4 @@ def favorite_update(request, pk):
     elif request.POST.get("action") == "add":
         opportunity = get_object_or_404(public_jobs(), pk=pk)
         Favorite.objects.get_or_create(student=student, opportunity=opportunity)
-    return redirect(reverse("search:opportunity_search") + "?selected=" + str(pk) + ("&favorites=1" if request.POST.get("favorites") == "1" else ""))
+    return redirect(reverse("search:opportunity_search") + "?" + filter_query(request.POST, selected=pk))

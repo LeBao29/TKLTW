@@ -58,7 +58,7 @@
 <section id="public-opportunities" class="idn-card mt-4">
   <h2 class="idn-card-title mb-3">Cơ hội đang tuyển</h2>
   {% for opportunity in public_opportunities %}
-  <article class="py-3 border-bottom"><h3 class="h6">{{ opportunity.title }}</h3><p class="idn-muted mb-1">{{ opportunity.location }} · {{ opportunity.get_mode_display }}</p><p>{{ opportunity.description|truncatewords:40 }}</p><details><summary>Thông tin chi tiết</summary><p class="mt-2">{{ opportunity.description|linebreaksbr }}</p><p>Hạn ứng tuyển: {{ opportunity.deadline|date:"d/m/Y" }}</p></details></article>
+  <article class="py-3 border-bottom"><h3 class="h6">{{ opportunity.title }}</h3><p class="idn-muted mb-1">{{ opportunity.location }} · {{ opportunity.get_mode_display }}</p><p>{{ opportunity.description|truncatewords:40 }}</p><details><summary>Thông tin chi tiết</summary><p class="mt-2">{{ opportunity.description|linebreaksbr }}</p><p>Hạn ứng tuyển: {{ opportunity.deadline|date:"d/m/Y" }}</p></details><a class="idn-btn idn-btn--primary mt-2" href="{% url 'search:opportunity_search' %}?selected={{ opportunity.pk }}">Xem cơ hội học việc</a></article>
   {% empty %}<p class="idn-muted mb-0">Hiện chưa có cơ hội công khai đang tuyển.</p>{% endfor %}
 </section>
 {% endblock %}
