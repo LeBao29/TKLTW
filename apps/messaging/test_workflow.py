@@ -427,3 +427,34 @@ class MessagingWorkflowTests(TestCase):
 
         self.assertEqual(message.sender, self.student)
         self.assertEqual(message.recipient, self.employer)
+
+    def test_live_updates_for_both_participants_and_read_receipts(self):
+        url = reverse("messaging:updates", args=[self.application.pk])
+        self.client.force_login(self.student)
+        params = {"user": self.student.pk}
+        params["version"] = self.client.get(url, params).json()["version"]
+        self.assertEqual(self.client.get(url, params).status_code, 204)
+        message = self.send(body="<b>Hello</b>")
+        sent = self.client.get(url, params).json()
+        self.assertIn("Chưa đọc", sent["html"])
+        self.assertIn("&lt;b&gt;Hello&lt;/b&gt;", sent["html"])
+        self.assertEqual(sent["unread"], 0)
+        params["version"] = sent["version"]
+        self.client.force_login(self.employer)
+        received = self.client.get(url, {"user": self.employer.pk})
+        self.assertIn("no-store", received["Cache-Control"])
+        self.assertEqual(received.json()["unread"], 1)
+        message.refresh_from_db()
+        self.assertIsNone(message.read_at)
+        result = self.client.post(self.read_url(), HTTP_X_CHAT_REQUEST="read")
+        self.assertEqual(result.status_code, 204)
+        self.client.force_login(self.student)
+        self.assertIn("Đã đọc", self.client.get(url, params).json()["html"])
+
+    def test_updates_require_same_session_user_and_application_access(self):
+        url = reverse("messaging:updates", args=[self.application.pk])
+        self.client.force_login(self.other_student)
+        self.assertEqual(self.client.get(url, {"user": self.other_student.pk}).status_code, 404)
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(url, {"user": self.employer.pk}).status_code, 403)
+        self.assertEqual(self.client.post(url).status_code, 405)

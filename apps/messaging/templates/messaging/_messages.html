@@ -1,0 +1,55 @@
+{% for item in conversation_messages %}
+
+    <div data-message-id="{{ item.pk }}" class="d-flex mb-3
+        {% if item.sender_id == request.user.pk %}
+            justify-content-end
+        {% else %}
+            justify-content-start
+        {% endif %}">
+
+        <div class="rounded-3 p-3
+            {% if item.sender_id == request.user.pk %}
+                bg-success-subtle
+            {% else %}
+                bg-light border
+            {% endif %}"
+            style="max-width: 85%; overflow-wrap: anywhere;">
+
+            <small class="fw-semibold">
+                {% if item.sender_id == request.user.pk %}
+                    Bạn
+                {% else %}
+                    {{ item.sender.email }}
+                {% endif %}
+            </small>
+
+            <div class="my-2">
+                {{ item.body|linebreaksbr }}
+            </div>
+
+            <small class="text-muted">
+
+                {{ item.created_at|date:"d/m/Y H:i" }}
+
+                {% if item.sender_id == request.user.pk %}
+                    ·
+                    {% if item.is_read %}
+                        Đã đọc
+                    {% else %}
+                        Chưa đọc
+                    {% endif %}
+                {% endif %}
+
+            </small>
+
+        </div>
+
+    </div>
+
+{% empty %}
+
+    <div class="text-center text-muted py-5">
+        Chưa có tin nhắn nào.
+    </div>
+
+{% endfor %}

@@ -1,6 +1,10 @@
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import Count, Max
+from django.http import HttpResponse, JsonResponse
+from django.template.loader import render_to_string
+from django.views.decorators.cache import never_cache
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST, require_http_methods
 
@@ -9,6 +13,7 @@ from apps.accounts.permissions import role_required
 from apps.applications.views import get_owned_application
 
 from .forms import MessageForm
+from .models import Message
 from .services import (
     can_send_message,
     get_conversation,
@@ -94,6 +99,9 @@ def mark_read(request, application_id):
         application_id=application.pk,
     )
 
+    if request.headers.get("X-Chat-Request") == "read":
+        return HttpResponse(status=204)
+
     messages.success(
         request,
         "Đã đánh dấu tin nhắn là đã đọc.",
@@ -103,3 +111,27 @@ def mark_read(request, application_id):
         "messaging:conversation",
         application_id=application.pk,
     )
+
+
+@never_cache
+@role_required(UserRole.STUDENT, UserRole.EMPLOYER)
+@require_http_methods(["GET"])
+def updates(request, application_id):
+    application = get_owned_application(request, application_id)
+    if request.GET.get("user") != str(request.user.pk):
+        return HttpResponse(status=403)
+
+    qs = Message.objects.filter(application=application)
+    # New messages and read receipts both change this signature.
+    stats = qs.aggregate(total=Count("pk"), last=Max("pk"), seen=Count("read_at"))
+    version = "{total}-{last}-{seen}".format(**stats)
+    if request.GET.get("version") == version:
+        return HttpResponse(status=204)
+
+    rows = list(qs.select_related("sender").order_by("created_at", "pk"))
+    html = render_to_string("messaging/_messages.html", {"conversation_messages": rows}, request=request)
+    return JsonResponse({
+        "version": version,
+        "html": html,
+        "unread": sum(m.recipient_id == request.user.pk and not m.is_read for m in rows),
+    })

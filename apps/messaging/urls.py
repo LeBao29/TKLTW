@@ -7,6 +7,7 @@ from . import views
 app_name = "messaging"
 
 urlpatterns = [
+    path("<int:application_id>/updates/", views.updates, name="updates"),
     path(
         "<int:application_id>/",
         views.conversation,
