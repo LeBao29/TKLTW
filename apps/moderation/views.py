@@ -2,7 +2,7 @@ import mimetypes
 import os
 
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -35,13 +35,15 @@ class ReviewListView(AdminPermissionRequiredMixin, ListView):
         qs = self.get_base_queryset()
         form = self.get_filter_form()
         status = "PENDING"
-        if form.is_valid():
+        if form.is_bound:
+            form.is_valid()
             status = form.cleaned_data.get("status") or "PENDING"
             if q := form.cleaned_data.get("q", "").strip():
                 cond = Q()
                 for f in self.search_fields:
                     cond |= Q(**{f"{f}__icontains": q})
                 qs = qs.filter(cond)
+        self.selected_status = status
         if status != "ALL":
             qs = qs.filter(status=status)
         return qs
@@ -49,7 +51,10 @@ class ReviewListView(AdminPermissionRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["filter_form"] = self.get_filter_form()
-        ctx["querystring"] = "&".join(f"{k}={v}" for k, v in self.request.GET.items() if k != "page" and v)
+        ctx["selected_status"] = self.selected_status
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        ctx["querystring"] = params.urlencode()
         return ctx
 
 
@@ -113,7 +118,13 @@ class CertificateListView(ReviewListView):
     search_fields = ("name", "issuer", "serial", "student__full_name")
 
     def get_base_queryset(self):
-        return services.get_model("students", "Certificate").objects.select_related("student").order_by("created_at", "pk")
+        return services.get_model("students", "Certificate").objects.select_related("student", "reviewed_by").order_by("created_at", "pk")
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.selected_status in (services.VERIFIED, services.REJECTED):
+            return qs.order_by(F("reviewed_at").desc(nulls_last=True), "-pk")
+        return qs
 
 
 class CertificateDetailView(ReviewDetailView):
