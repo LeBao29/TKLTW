@@ -28,6 +28,28 @@ class MatchingV2Tests(TestCase):
     def match(self):
         return calculate_match(self.profile, self.rows, self.pref, self.job, self.today)
 
+    def test_saturday_shift_only_valid_on_friday(self):
+        shift = dict(self.slot(5), valid_from="2026-12-18", valid_to="2026-12-18", end_time=960)
+        self.job.update(start_date="2026-01-01", end_date="2027-01-01", hours_per_week=48, shifts=[shift])
+        result = self.match()
+        self.assertTrue(result["employer_schedule_missing"])
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["skill_score"], 100)
+        self.assertIsNone(result["total_score"])
+        self.assertIsNone(result["schedule_score"])
+        self.assertEqual(result["weekly_breakdown"], [])
+        self.assertEqual(result["cap_reason"], "")
+
+    def test_shift_dates_clipped_to_job_and_valid_boundary(self):
+        shift = dict(self.slot(5), valid_from="2026-12-19", valid_to="2026-12-25")
+        self.job["shifts"] = [shift]
+        self.assertTrue(self.match()["employer_schedule_missing"])
+        shift["valid_to"] = "2026-12-26"
+        self.assertEqual(self.match()["total_score"], 100)
+        self.rows = [self.slot(5, kind="BUSY")]
+        self.assertFalse(self.match()["employer_schedule_missing"])
+        self.assertEqual(self.match()["total_score"], 0)
+
     def test_exact_and_district(self):
         self.assertEqual(self.match()["total_score"], 100)
         self.assertTrue(location_matches("Q. Hai Chau", "Quận Hải Châu, Đà Nẵng"))

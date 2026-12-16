@@ -1236,6 +1236,8 @@
 
                                 {% if not selected_opportunity.has_student_profile %}
                                     <div class="schedule-note">Đăng nhập bằng tài khoản sinh viên và hoàn thiện hồ sơ để xem đánh giá.</div>
+                                {% elif selected_opportunity.employer_schedule_missing %}
+                                    <div class="schedule-note">Chờ doanh nghiệp cập nhật lịch tiếp nhận</div>
                                 {% elif selected_opportunity.schedule_compatible %}
                                     <div class="schedule-note">
                                         ✓ Lịch đáp ứng yêu cầu của tin
@@ -1251,7 +1253,7 @@
                                 {% if selected_opportunity.has_student_profile %}
                                   {% if selected_opportunity.skill_score == 0 %}<p class="demo-note">Kỹ năng đã khai báo chưa khớp yêu cầu của tin. <a href="{% url 'students:profile' %}">Kiểm tra kỹ năng</a>.</p>{% endif %}
                                   {% if selected_opportunity.preference_score == 0 %}<p class="demo-note">Nguyện vọng chưa khớp vị trí, hình thức hoặc địa điểm đã khai báo. <a href="{% url 'students:profile' %}">Kiểm tra nguyện vọng</a>.</p>{% endif %}
-                                  {% if not selected_opportunity.schedule_compatible %}<p class="demo-note"><a href="{% url 'schedules:student' %}">Kiểm tra lịch học, giờ bận và mục tiêu học việc</a>.</p>{% endif %}
+                                  {% if not selected_opportunity.schedule_compatible and not selected_opportunity.employer_schedule_missing %}<p class="demo-note"><a href="{% url 'schedules:student' %}">Kiểm tra lịch học, giờ bận và mục tiêu học việc</a>.</p>{% endif %}
                                 {% endif %}
                             </div>
                         </section>

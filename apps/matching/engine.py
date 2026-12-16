@@ -1,5 +1,5 @@
 """Pure matching service for normalized profile and opportunity snapshots."""
-from apps.schedules.comparison import schedule_fit
+from apps.schedules.comparison import schedule_fit, has_effective_shift
 from .scoring import skill_score, preference_score, combine
 
 
@@ -21,6 +21,7 @@ def calculate_match(profile,rows,preference,job,today):
         mandatory_conflict=any(w["missing"] for w in weeks),
         no_overlap=not any(w["overlap"] for w in weeks),
     )
+    result["employer_schedule_missing"] = schedule is None and not has_effective_shift(job)
     result["schedule_compatible"] = eligible
     result["has_requirements"] = bool(req)
     result["matched_hours"] = round(sum(w["available"] for w in weeks) / 60, 1)

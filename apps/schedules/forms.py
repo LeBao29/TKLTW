@@ -1,4 +1,5 @@
 from django import forms
+from .comparison import shift_occurs
 from .weekly import normalize_subject
 from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
 
@@ -48,6 +49,21 @@ class AvailabilityForm(WeeklyIntervalForm):
         return data
 
 class ShiftForm(IntervalForm):
+    def __init__(self, *args, job=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.job = job
+        if job and not self.instance.pk:
+            self.initial.setdefault("valid_from", job.start_date)
+            self.initial.setdefault("valid_to", job.end_date)
+
+    def clean(self):
+        data = super().clean()
+        if all(k in data for k in ("weekday", "valid_from", "valid_to")):
+            if not shift_occurs(data["weekday"], data["valid_from"], data["valid_to"],
+                                getattr(self.job, "start_date", None), getattr(self.job, "end_date", None)):
+                self.add_error("valid_to", "Thứ đã chọn phải xuất hiện ít nhất một lần trong khoảng áp dụng ca và kỳ học việc.")
+        return data
+
     class Meta:
         model=WorkSchedule
         fields=("weekday","start_time","end_time","valid_from","valid_to","mandatory")

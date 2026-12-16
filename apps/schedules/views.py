@@ -10,6 +10,7 @@ from apps.opportunities.models import Opportunity
 from apps.applications.models import Application
 from apps.matching.services import match
 from .models import StudentSchedule,Availability,StudentWorkPreference,WorkSchedule
+from .comparison import shift_occurs
 from .forms import StudyForm,AvailabilityForm,ShiftForm,PreferenceForm
 from .intervals import free_intervals
 from .weekly_importers import parse_weekly_upload
@@ -136,7 +137,7 @@ def employer(request):
     jobs=Opportunity.objects.filter(company__user=request.user).order_by("title","pk")
     job_id=request.GET.get("job") or request.POST.get("job")
     job=get_object_or_404(jobs,pk=job_id) if job_id else jobs.first()
-    form=ShiftForm()
+    form=ShiftForm(job=job)
     if job and request.method=="POST":
         job=Opportunity.objects.select_for_update().get(pk=job.pk,company__user=request.user)
         if job.status != "DRAFT":
@@ -146,9 +147,14 @@ def employer(request):
             get_object_or_404(WorkSchedule,opportunity=job,pk=request.POST.get("pk")).delete()
             return redirect("/employer/schedule/?job="+str(job.pk))
         obj=get_object_or_404(WorkSchedule,opportunity=job,pk=request.POST["pk"]) if request.POST.get("pk") else None
-        form=ShiftForm(request.POST,instance=obj)
+        form=ShiftForm(request.POST,instance=obj,job=job)
         if save_form(form,job,"opportunity"): return redirect("/employer/schedule/?job="+str(job.pk))
     elif job and request.GET.get("edit"):
-        form=ShiftForm(instance=get_object_or_404(WorkSchedule,opportunity=job,pk=request.GET["edit"]))
+        form=ShiftForm(job=job,instance=get_object_or_404(WorkSchedule,opportunity=job,pk=request.GET["edit"]))
     candidates=[dict(application=a,result=match(a.student,job)) for a in Application.objects.filter(opportunity=job).select_related("student")] if job else []
-    return render(request,"schedules/employer.html",dict(jobs=jobs,job=job,form=form,shifts=[display(r) for r in WorkSchedule.objects.filter(opportunity=job).order_by("weekday","start_time")] if job else [],candidates=candidates))
+    shifts = []
+    if job:
+        for row in WorkSchedule.objects.filter(opportunity=job).order_by("weekday", "start_time"):
+            active = shift_occurs(row.weekday, row.valid_from, row.valid_to, job.start_date, job.end_date)
+            shifts.append(dict(display(row), active=active))
+    return render(request,"schedules/employer.html",dict(jobs=jobs,job=job,form=form,shifts=shifts,candidates=candidates))

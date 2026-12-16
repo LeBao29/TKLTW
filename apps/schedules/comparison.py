@@ -2,6 +2,24 @@
 from datetime import date, timedelta
 from apps.schedules.intervals import minutes, subtract, intersect, free_intervals
 
+
+def shift_occurs(weekday, valid_from, valid_to, start=None, end=None):
+    first = max(valid_from, start or valid_from)
+    last = min(valid_to, end or valid_to)
+    return (weekday - first.weekday()) % 7 <= (last - first).days
+
+
+def has_effective_shift(job):
+    if not job.get("start_date") or not job.get("end_date"):
+        return False
+    first, last = date.fromisoformat(job["start_date"]), date.fromisoformat(job["end_date"])
+    return any(
+        shift_occurs(s["weekday"], date.fromisoformat(s["valid_from"]),
+                     date.fromisoformat(s["valid_to"]), first, last)
+        for s in job.get("shifts") or []
+    )
+
+
 def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     if not job.get("start_date") or not job.get("end_date"):
         return None,False,["Tin chưa khai báo khoảng thời gian học việc."],[]
@@ -10,6 +28,8 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     hours=job.get("hours_per_week")
     shifts=job.get("shifts",[])
     reasons=[]
+    if shifts and not has_effective_shift(job):
+        return None, False, ["Không có ca tiếp nhận nào có hiệu lực trong khoảng thời gian học việc của tin. Doanh nghiệp cần kiểm tra thứ và ngày áp dụng của ca."], []
     if not preference or not shifts or not hours or not 1<=hours<=168 or not 0<=(last-first).days<=366:
         return None,False,["Thiếu dữ liệu lịch hoặc số giờ yêu cầu."],[]
     if preference["available_from"]>first.isoformat() or preference["available_to"]<last.isoformat():
@@ -63,10 +83,6 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
             if preference["max_hours_per_week"]*60<min(raw_available,w["required"]): capped=True
         del w["unavailable_days"]
     if insufficient_offered: reasons.append("Tổng số giờ ca tiếp nhận trong tuần không đủ yêu cầu.")
-    if insufficient_offered and not any(w["offered"] for w in weeks.values()):
-        reasons.append("Không có ca tiếp nhận nào có hiệu lực trong khoảng thời gian học việc của tin.")
-        configured_days={r["weekday"] for r in shifts}
-        if configured_days: reasons.append("Các thứ doanh nghiệp đã khai báo ca: "+weekday_label(configured_days)+".")
     if mandatory_days: reasons.append("Xung đột ca bắt buộc: "+weekday_label(mandatory_days)+".")
     if insufficient_available:
         reasons.append("Tổng số giờ phù hợp trong tuần chưa đủ yêu cầu.")
