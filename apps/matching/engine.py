@@ -33,7 +33,14 @@ def calculate_match(profile,rows,preference,job,today):
     result["has_requirements"] = bool(req)
     result["matched_hours"] = round(sum(w["available"] for w in weeks) / 60, 1)
     result["required_hours"] = round(sum(w["required"] for w in weeks) / 60, 1)
+    result["timetable_hours"] = round(sum(min(w.get("calendar_overlap", 0), w["required"]) for w in weeks) / 60, 1)
     if result["cap_reason"]:
+        # Explain the cap using actual calendar overlap, never call a
+        # self-imposed available date/hour limit a timetable collision.
+        if any(w.get("calendar_overlap", 0) for w in weeks) and not any(w["overlap"] for w in weeks):
+            result["cap_reason"] = "Có giờ rảnh theo thời khóa biểu, nhưng tất cả ca nằm ngoài khoảng ngày học việc đã khai báo. Điểm tối đa 0%."
+        elif any(w["missing"] for w in weeks) and not any(w.get("calendar_missing", 0) for w in weeks):
+            result["cap_reason"] = "Giới hạn ngày hoặc số giờ học việc đã khai báo không đáp ứng ca bắt buộc. Điểm tối đa 49%."
         reasons.append(result["cap_reason"])
     result.update(skill_score=skill,schedule_score=schedule,preference_score=pref,reasons=reasons,warnings=warnings,weekly_breakdown=weeks,algorithm_version="v2")
     return result

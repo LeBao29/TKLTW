@@ -1221,7 +1221,7 @@
                                         {% if selected_opportunity.skills %}Kỹ năng 40% · Lịch 40% · Nguyện vọng 20%.
                                         {% else %}Tin không yêu cầu kỹ năng. Lịch và nguyện vọng được tính theo tỷ lệ 2:1.{% endif %}
                                         {% endif %}
-                                        {% if selected_opportunity.required_hours %}<br>Đáp ứng {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong toàn kỳ học việc.{% endif %}
+                                        {% if selected_opportunity.required_hours %}<br>Đáp ứng {{ selected_opportunity.matched_hours|floatformat:"-1" }}/{{ selected_opportunity.required_hours|floatformat:"-1" }} giờ trong toàn kỳ học việc (sau khi áp dụng giới hạn nếu có).{% if selected_opportunity.timetable_hours != None and selected_opportunity.timetable_hours > selected_opportunity.matched_hours %}<br>Giờ phù hợp theo thời khóa biểu trước khi áp dụng giới hạn: {{ selected_opportunity.timetable_hours|floatformat:"-1" }} giờ. <a href="{% url 'schedules:student' %}?tab=availability">Kiểm tra hoặc bỏ giới hạn</a>.{% endif %}{% endif %}
                                         <br>Nguyện vọng gồm vị trí (50 điểm), hình thức (30) và địa điểm (20). Chỉ tiêu chí đã khai báo và khớp mới được cộng điểm.
                                     {% endif %}
                                     <br>Điểm chỉ để tham khảo, không tự động chặn ứng tuyển.

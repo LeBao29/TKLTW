@@ -174,3 +174,48 @@ class MatchingV2Tests(TestCase):
         self.assertEqual(self.match()["schedule_score"], 75)
         self.rows.clear()
         self.assertEqual(self.match()["schedule_score"], 100)
+
+    def test_free_weekend_outside_goal_dates_is_not_a_calendar_conflict(self):
+        # Reproduce a timetable that's busy Mon–Fri, free Sat and Sun.
+        self.job.update(hours_per_week=16, end_date="2027-01-03", shifts=[
+            self.slot(5, mandatory=True), self.slot(6, mandatory=True)])
+        self.rows = [self.slot(d, kind="STUDY") for d in range(5)]
+        self.pref.update(max_hours_per_week=16, available_to="2026-12-27")
+        result = self.match()
+        self.assertEqual(result["timetable_hours"], 16)
+        self.assertEqual(result["matched_hours"], 8)
+        self.assertAlmostEqual(result["schedule_score"], 25)
+        self.assertFalse(any("Xung đột ca bắt buộc:" in r for r in result["reasons"]))
+        self.assertFalse(any("Ca tiếp nhận chưa khớp lịch rảnh:" in r for r in result["reasons"]))
+        self.assertTrue(any("nằm ngoài khoảng ngày" in r for r in result["reasons"]))
+        self.pref = None
+        result = self.match()
+        self.assertEqual(result["matched_hours"], 16)
+        self.assertEqual(result["schedule_score"], 50)
+        self.assertFalse(any("Xung đột" in r for r in result["reasons"]))
+
+    def test_actual_weekend_busy_interval_still_reports_conflict(self):
+        self.job.update(hours_per_week=8, shifts=[self.slot(5), self.slot(6)])
+        self.pref = None
+        self.rows = [self.slot(5, kind="BUSY")]
+        result = self.match()
+        self.assertEqual(result["schedule_score"], 50)
+        self.assertIn("Xung đột ca bắt buộc: Thứ 7.", result["reasons"])
+        self.assertNotIn("Xung đột ca bắt buộc: Thứ 7, Chủ nhật.", result["reasons"])
+
+    def test_zero_overlap_due_to_goal_dates_is_explained_without_false_conflict(self):
+        self.job.update(shifts=[self.slot(5)])
+        self.pref.update(available_to="2026-12-25")
+        result = self.match()
+        self.assertEqual(result["timetable_hours"], 4)
+        self.assertEqual(result["schedule_score"], 0)
+        self.assertIn("Có giờ rảnh theo thời khóa biểu", result["cap_reason"])
+        self.assertFalse(any("Xung đột ca bắt buộc:" in r for r in result["reasons"]))
+
+    def test_comparison_conflict_details_only_contain_real_busy_slots(self):
+        from apps.schedules.comparison import compare
+        self.pref.update(available_to="2026-12-25")
+        report = compare([], [self.slot(5)], self.pref, date.fromisoformat(self.first),
+                         date.fromisoformat(self.last), hours_per_week=4)
+        self.assertEqual(report["conflicts"], [])
+        self.assertEqual(report["score"], 0)

@@ -78,6 +78,10 @@ def schedule(request):
             forms[action]=cls(request.POST,instance=obj)
             if save_form(forms[action],student,"student"): return redirect("/student/schedule/?tab="+action)
             tab=action
+        elif action=="clear_preference":
+            StudentWorkPreference.objects.filter(student=student).delete()
+            messages.success(request,"Đã bỏ giới hạn ngày và số giờ học việc. Matching sẽ dùng toàn bộ giờ trống trong thời khóa biểu.")
+            return redirect("/student/schedule/?tab=availability")
         elif action=="preference":
             forms["preference"]=PreferenceForm(request.POST,instance=StudentWorkPreference.objects.filter(student=student).first())
             if save_form(forms["preference"],student,"student"): return redirect("/student/schedule/?tab=availability")

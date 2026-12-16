@@ -170,3 +170,21 @@ class ScheduleTests(TestCase):
         self.assertEqual(response.context["days"][0]["free_slots"], ["00:00–10:00", "11:00–24:00"])
         self.assertContains(response, "Cả ngày")
         self.assertTrue(Availability.objects.filter(pk=old.pk, kind="FREE").exists())
+
+    def test_clear_optional_limits_keeps_study_and_busy_slots(self):
+        from django.urls import reverse
+        from apps.matching.services import student_snapshot
+        user = self.student.user
+        user.status = "ACTIVE"
+        user.save(update_fields=["status"])
+        self.client.force_login(user)
+        study = StudentSchedule.objects.create(student=self.student, **self.interval)
+        busy = Availability.objects.create(student=self.student, kind="BUSY", **self.interval)
+        StudentWorkPreference.objects.create(student=self.student, max_hours_per_week=8,
+                                             available_from=date(2030, 1, 1), available_to=date(2030, 1, 7))
+        url = reverse("schedules:student")
+        self.assertContains(self.client.get(url, {"tab": "availability"}), "Bỏ giới hạn")
+        self.assertRedirects(self.client.post(url, {"action": "clear_preference"}), url+"?tab=availability")
+        self.assertIsNone(student_snapshot(self.student)[2])
+        self.assertTrue(StudentSchedule.objects.filter(pk=study.pk).exists())
+        self.assertTrue(Availability.objects.filter(pk=busy.pk).exists())
