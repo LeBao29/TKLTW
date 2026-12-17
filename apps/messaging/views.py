@@ -2,10 +2,10 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Max
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_http_methods
 
 from apps.accounts.models import UserRole
@@ -13,6 +13,7 @@ from apps.accounts.permissions import role_required
 from apps.applications.views import get_owned_application
 
 from .forms import MessageForm
+from .attachments import PREFIX, attachment_mime
 from .retention import active_messages
 from .services import (
     can_send_message,
@@ -36,7 +37,8 @@ def conversation(request, application_id):
     is_student = request.user.role == UserRole.STUDENT
 
     form = MessageForm(
-        request.POST if request.method == "POST" else None
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
     )
 
     if request.method == "POST" and form.is_valid():
@@ -45,6 +47,7 @@ def conversation(request, application_id):
                 actor=request.user,
                 application_id=application.pk,
                 body=form.cleaned_data["body"],
+                attachment=form.cleaned_data["attachment"],
             )
 
         except ValidationError as exc:
@@ -136,3 +139,33 @@ def updates(request, application_id):
         "html": html,
         "unread": sum(m.recipient_id == request.user.pk and not m.is_read for m in rows),
     })
+
+
+@never_cache
+@role_required(UserRole.STUDENT, UserRole.EMPLOYER)
+@require_http_methods(["GET"])
+def attachment_download(request, application_id, message_id):
+    """Serve only an unexpired attachment belonging to the current conversation."""
+    application = get_owned_application(request, application_id)
+    item = get_object_or_404(
+        active_messages(application).exclude(attachment=""),
+        pk=message_id,
+    )
+    if request.user.pk not in (item.sender_id, item.recipient_id) or not item.attachment.startswith(PREFIX):
+        raise Http404("Không tìm thấy tệp.")
+    from apps.mediafiles.storage import DatabaseStorage
+    try:
+        handle = DatabaseStorage().open(item.attachment, "rb")
+    except OSError as exc:
+        raise Http404("Tệp không còn trong kho lưu trữ.") from exc
+    preview = request.GET.get("preview") == "1" and item.attachment_is_image
+    response = FileResponse(
+        handle, as_attachment=not preview,
+        filename=item.attachment_name,
+        content_type=attachment_mime(item.attachment),
+    )
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cross-Origin-Resource-Policy"] = "same-origin"
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return response

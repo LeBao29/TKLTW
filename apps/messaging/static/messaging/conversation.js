@@ -100,3 +100,35 @@
     window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
     sync();
 })();
+
+(() => {
+    const form = document.getElementById("chat-compose");
+    const body = document.getElementById("id_body");
+    const file = document.getElementById("id_attachment");
+    const clear = document.getElementById("chat-clear-file");
+    if (!form || !body || !file) return;
+    let composing = false, submitting = false;
+    const hasContent = () => Boolean(body.value.trim() || file.files.length);
+    body.addEventListener("compositionstart", () => { composing = true; });
+    body.addEventListener("compositionend", () => { composing = false; });
+    body.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey ||
+            event.metaKey || event.isComposing || event.keyCode === 229 || composing) return;
+        event.preventDefault();
+        if (!submitting && hasContent()) form.requestSubmit();
+    });
+    form.addEventListener("submit", event => {
+        if (submitting || !hasContent()) {
+            event.preventDefault();
+            return;
+        }
+        submitting = true;
+    });
+    if (clear) {
+        const updateClear = () => { clear.hidden = !file.files.length; };
+        file.addEventListener("change", updateClear);
+        clear.addEventListener("click", () => { file.value = ""; updateClear(); });
+        updateClear();
+    }
+    window.addEventListener("pageshow", () => { submitting = false; });
+})();

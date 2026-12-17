@@ -20,6 +20,7 @@ from apps.companies.models import LegalDocument
 from apps.interviews.models import Interview
 from apps.moderation.models import Report
 from apps.notifications.models import Notification
+from apps.messaging.services import send_message
 from apps.schedules.models import StudentSchedule, WorkSchedule
 from apps.students.models import Certificate, StudentCV, StudentSkill, Preference
 
@@ -95,6 +96,7 @@ class RouteAuditTests(TestCase):
         cls.legal = LegalDocument.objects.create(company=cls.co, license_no="AUDIT", file=pdf())
         cls.ap.cv_file_snapshot.save("audit.pdf", pdf())
         cls.report = Report.objects.create(reporter=cls.st.user, target_user=cls.co.user, title="Audit", reason="Audit", evidence=pdf())
+        cls.chat_message = send_message(actor=cls.st.user, application_id=cls.ap.pk, attachment=pdf())
         cls.note = Notification.objects.create(recipient=cls.st.user, type="SYSTEM", title="Audit", body="Audit", target_url=reverse("applications:detail", args=[cls.ap.pk]))
         now = timezone.now()
         cls.interview = Interview.objects.create(application=cls.ap, starts_at=now+timedelta(days=2), ends_at=now+timedelta(days=2,hours=1), mode="ONLINE", location_or_link="https://example.invalid")
@@ -126,7 +128,7 @@ class RouteAuditTests(TestCase):
             obj = self.draft
         is_student = action.startswith("student")
         extra = {"pk":obj.pk,"application_id":self.learning.pk if ns == "progress" else self.ap.pk,"opportunity_id":self.op.pk,
-                 "user_id":self.st.user_id if role == "employer" else self.co.user_id,"interview_id":self.interview.pk,
+                 "user_id":self.st.user_id if role == "employer" else self.co.user_id,"interview_id":self.interview.pk,"message_id":self.chat_message.pk,
                  "kind":"study","action":"lock","file_kind":"cv" if is_student else "legal",
                  "file_id":self.cv.pk if is_student else self.legal.pk,"report":"users","fmt":"csv"}
         return {k:extra[k] for k in converters}

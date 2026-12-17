@@ -68,6 +68,7 @@ interviews:list,302,200,200,403
 interviews:schedule,302,403,302,403
 interviews:update-status,302,405,405,403
 matching:feedback,302,405,403,403
+messaging:attachment-download,302,200,200,403
 messaging:conversation,302,200,200,403
 messaging:mark-read,302,405,405,403
 messaging:updates,302,200,200,403

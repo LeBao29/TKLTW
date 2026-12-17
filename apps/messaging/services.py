@@ -14,6 +14,7 @@ from apps.notifications.models import NotificationType
 from apps.notifications.services import create_notification
 
 from .models import Message
+from .attachments import store_attachment
 from .retention import active_messages
 
 
@@ -71,7 +72,7 @@ def can_send_message(*, application, user):
 
 
 @transaction.atomic
-def send_message(*, actor, application_id, body):
+def send_message(*, actor, application_id, body="", attachment=None):
     """MD064 and MD071: Send a message and notify the recipient."""
 
     application = get_accessible_application(
@@ -93,9 +94,9 @@ def send_message(*, actor, application_id, body):
 
     body = (body or "").strip()
 
-    if not body:
+    if not body and attachment is None:
         raise ValidationError(
-            "Nội dung tin nhắn không được để trống."
+            "Vui lòng nhập tin nhắn hoặc chọn tệp."
         )
 
     if len(body) > MAX_MESSAGE_LENGTH:
@@ -114,6 +115,9 @@ def send_message(*, actor, application_id, body):
         recipient=recipient,
         body=body,
     )
+
+    if attachment is not None:
+        message.attachment, message.attachment_name, message.attachment_size = store_attachment(attachment)
 
     message.full_clean()
     message.save()

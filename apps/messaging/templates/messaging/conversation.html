@@ -19,7 +19,7 @@
         Trao đổi học việc
     </h2>
 
-    <p class="small text-muted">Tin nhắn tự động bị xóa sau 7 ngày kể từ lúc gửi, kể cả tin chưa đọc.</p>
+    <p class="small text-muted">Tin nhắn và tệp đính kèm tự động bị xóa sau 7 ngày kể từ lúc gửi, kể cả tin chưa đọc.</p>
 
     <div class="card border-0 shadow-sm">
 
@@ -96,7 +96,7 @@
 
             {% if can_send %}
 
-                <form method="post">
+                <form method="post" enctype="multipart/form-data" id="chat-compose">
 
                     {% csrf_token %}
 
@@ -110,6 +110,7 @@
 
                         {{ form.body.label_tag }}
                         {{ form.body }}
+                        <div class="form-text">Enter để gửi · Shift + Enter để xuống dòng.</div>
 
                         {% for error in form.body.errors %}
                             <div class="text-danger small">
@@ -117,6 +118,18 @@
                             </div>
                         {% endfor %}
 
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.attachment.id_for_label }}" class="form-label">
+                            <i data-lucide="paperclip"></i> Đính kèm tệp
+                        </label>
+                        {{ form.attachment }}
+                        <div class="form-text">PDF, DOCX, XLSX, JPG, JPEG, PNG · Tối đa 5 MB · 1 tệp/tin nhắn.</div>
+                        {% for error in form.attachment.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                        <button type="button" id="chat-clear-file" class="btn btn-sm btn-outline-secondary mt-2" hidden>Bỏ tệp đã chọn</button>
                     </div>
 
                     <div class="text-end">

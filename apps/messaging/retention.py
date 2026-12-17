@@ -1,4 +1,4 @@
-"""Seven-day retention for application messages only."""
+"""Seven-day retention for application messages and their attachments."""
 import logging
 from datetime import timedelta
 
@@ -24,6 +24,7 @@ def purge_expired_messages():
     expired = Message.objects.filter(created_at__lte=cutoff)
     ids = list(expired.order_by("created_at", "pk").values_list("pk", flat=True)[:BATCH_SIZE])
     if ids:
+        # Message post_delete also removes its private DB attachment in this transaction.
         expired.filter(pk__in=ids).delete()
     return len(ids)
 

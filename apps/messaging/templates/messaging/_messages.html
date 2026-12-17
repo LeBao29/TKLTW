@@ -23,9 +23,22 @@
                 {% endif %}
             </small>
 
-            <div class="my-2">
-                {{ item.body|linebreaksbr }}
-            </div>
+            {% if item.body %}
+                <div class="my-2">{{ item.body|linebreaksbr }}</div>
+            {% endif %}
+            {% if item.attachment %}
+                {% url 'messaging:attachment-download' item.application_id item.pk as attachment_url %}
+                <div class="border rounded bg-white p-2 my-2">
+                    {% if item.attachment_is_image %}
+                        <img src="{{ attachment_url }}?preview=1" alt="{{ item.attachment_name }}"
+                             class="d-block rounded mb-2" style="max-width:100%;max-height:240px;object-fit:contain"
+                             loading="lazy" decoding="async">
+                    {% endif %}
+                    <div class="fw-semibold small">{{ item.attachment_name }}</div>
+                    <div class="small text-muted">{{ item.attachment_size|filesizeformat }}</div>
+                    <a href="{{ attachment_url }}" class="small">Tải tệp xuống</a>
+                </div>
+            {% endif %}
 
             <small class="text-muted">
 

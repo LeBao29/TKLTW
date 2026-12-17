@@ -36,7 +36,7 @@ class MessageAdmin(ReadOnlyAdmin):
 
     list_per_page = 25
 
-    exclude = ("body",)
+    exclude = ("body", "attachment", "attachment_name", "attachment_size")
 
     @admin.display(
         boolean=True,
