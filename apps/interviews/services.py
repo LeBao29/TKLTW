@@ -4,6 +4,7 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q, BooleanField, Case, When, Value
 from django.urls import reverse
 from django.utils import timezone
 
@@ -30,9 +31,35 @@ ACTIVE_INTERVIEW_STATUSES = {
 }
 
 SCHEDULABLE_APPLICATION_STATUSES = {
+    A.SUBMITTED,
     A.REVIEWING,
     A.INTERVIEW,
 }
+
+
+def with_interview_availability(applications):
+    """Expose the same scheduling eligibility in lists and detail pages."""
+    active = Interview.objects.filter(
+        application_id=OuterRef("pk"), status__in=ACTIVE_INTERVIEW_STATUSES,
+    )
+    return applications.annotate(has_active_interview=Exists(active)).annotate(
+        can_schedule_interview=Case(
+            When(
+                Q(status__in=SCHEDULABLE_APPLICATION_STATUSES)
+                & Q(opportunity__company__status=CompanyStatus.VERIFIED)
+                & Q(student__user__is_active=True, student__user__status=UserStatus.ACTIVE)
+                & Q(has_active_interview=False),
+                then=Value(True),
+            ),
+            default=Value(False), output_field=BooleanField(),
+        ),
+    )
+
+
+def can_schedule_interview(application):
+    return with_interview_availability(Application.objects.filter(pk=application.pk)).values_list(
+        "can_schedule_interview", flat=True,
+    ).get()
 
 
 def get_interviews(*, user, application_id):
@@ -162,6 +189,15 @@ def schedule_interview(
 
     interview.full_clean()
     interview.save()
+
+    if application.status == A.SUBMITTED:
+        change_application_status(
+            application_id=application.pk,
+            actor=actor,
+            new_status=A.REVIEWING,
+            reason="Doanh nghiệp tiếp nhận đơn để lên lịch phỏng vấn.",
+        )
+        application.status = A.REVIEWING
 
     if application.status == A.REVIEWING:
         change_application_status(

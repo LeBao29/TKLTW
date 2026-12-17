@@ -191,6 +191,13 @@
                         </div>
                     {% endif %}
 
+                    {% if can_schedule_interview %}
+                        <div class="mb-2">
+                            <a href="{% url 'interviews:schedule' application.pk %}" class="idn-btn idn-btn--primary">
+                                <i data-lucide="calendar-plus"></i> Tạo lịch phỏng vấn
+                            </a>
+                        </div>
+                    {% endif %}
                     {% url 'interviews:list' application.pk as interview_url %}
 
                     {% if interview_url %}

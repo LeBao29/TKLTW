@@ -9,6 +9,8 @@ from apps.accounts.models import UserRole
 from apps.accounts.permissions import role_required
 from apps.students.models import StudentProfile
 from apps.matching.services import match
+from apps.interviews.services import can_schedule_interview, with_interview_availability
+from apps.opportunities.models import Opportunity
 from apps.moderation.opportunity_services import public_queryset
 
 
@@ -142,6 +144,7 @@ def application_detail(request, pk):
 
     context = {
         "can_reapply": can_reapply,
+        "can_schedule_interview": not is_student and can_schedule_interview(application),
         "replacement_application_id": replacement_application_id,
         "application": application,
         "histories": application.applicationhistory_set.select_related(
@@ -248,6 +251,20 @@ def employer_application_list(request):
         user=request.user
     )
 
+    jobs = Opportunity.objects.filter(company__user=request.user).order_by("title", "pk")
+    selected_job = None
+    job_id = request.GET.get("job", "")
+    if job_id:
+        try:
+            job_pk = int(job_id)
+            if not 0 < job_pk <= 9223372036854775807:
+                raise ValueError
+        except ValueError:
+            raise Http404("Không tìm thấy tin học việc.")
+        selected_job = get_object_or_404(jobs, pk=job_pk)
+        applications = applications.filter(opportunity=selected_job)
+    applications = with_interview_availability(applications)
+
     status = request.GET.get("status", "")
 
     if status in S.values:
@@ -262,6 +279,8 @@ def employer_application_list(request):
             "applications": applications,
             "status_choices": S.choices,
             "selected_status": status,
+            "jobs": jobs,
+            "selected_job": selected_job,
         },
     )
 

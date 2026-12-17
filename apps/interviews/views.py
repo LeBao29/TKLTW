@@ -2,18 +2,23 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.urls import reverse
+from urllib.parse import urlencode
+from datetime import date, datetime, time, timedelta
+from apps.opportunities.models import Opportunity
 from django.views.decorators.http import require_POST, require_http_methods
 
 from apps.accounts.models import UserRole
 from apps.accounts.permissions import role_required
 from apps.applications.views import get_owned_application
-from apps.companies.models import CompanyStatus
 
 from .forms import InterviewScheduleForm, InterviewStatusForm
 from .models import Interview
 from .services import (
     ACTIVE_INTERVIEW_STATUSES,
+    can_schedule_interview,
     SCHEDULABLE_APPLICATION_STATUSES,
     get_interviews,
     schedule_interview,
@@ -37,14 +42,7 @@ def interview_list(request, application_id):
         application_id=application.pk,
     )
 
-    can_schedule = (
-        not is_student
-        and application.status in SCHEDULABLE_APPLICATION_STATUSES
-        and application.opportunity.company.status == CompanyStatus.VERIFIED
-        and not interviews.filter(
-            status__in=ACTIVE_INTERVIEW_STATUSES,
-        ).exists()
-    )
+    can_schedule = not is_student and can_schedule_interview(application)
 
     return render(
         request,
@@ -72,6 +70,12 @@ def interview_schedule(request, application_id):
         application_id,
     )
 
+    # The URL remains usable for an owned application; invalid states get an
+    # explanatory page, not a form that cannot succeed.
+    if not can_schedule_interview(application):
+        messages.info(request, "Đơn chưa đủ điều kiện tạo lịch hoặc đã có lịch đang hoạt động.")
+        return redirect("interviews:list", application_id=application.pk)
+
     form = InterviewScheduleForm(
         request.POST if request.method == "POST" else None
     )
@@ -79,7 +83,7 @@ def interview_schedule(request, application_id):
     if request.method == "POST" and form.is_valid():
 
         try:
-            schedule_interview(
+            interview = schedule_interview(
                 actor=request.user,
                 application_id=application.pk,
                 **form.cleaned_data,
@@ -94,10 +98,10 @@ def interview_schedule(request, application_id):
                 "Đã gửi lịch phỏng vấn cho sinh viên.",
             )
 
-            return redirect(
-                "interviews:list",
-                application_id=application.pk,
-            )
+            # Open the precise week of the newly created interview.
+            query = urlencode({"week": timezone.localdate(interview.starts_at).isoformat(),
+                               "job": application.opportunity_id})
+            return redirect(f"{reverse('interviews:employer-calendar')}?{query}")
 
     return render(
         request,
@@ -161,3 +165,52 @@ def interview_update_status(
         "interviews:list",
         application_id=application.pk,
     )
+
+
+@role_required(UserRole.EMPLOYER)
+@require_http_methods(["GET"])
+def employer_calendar(request):
+    """Owner-scoped weekly calendar, read directly from Interview records."""
+    today = timezone.localdate()
+    try:
+        requested = date.fromisoformat(request.GET.get("week", ""))
+        # Limit arithmetic to dates well within the supported range.
+        if not 1900 <= requested.year <= 9998:
+            requested = today
+    except ValueError:
+        requested = today
+    start = requested - timedelta(days=requested.weekday())
+    end = start + timedelta(days=7)
+    tz = timezone.get_current_timezone()
+    start_at = timezone.make_aware(datetime.combine(start, time.min), tz)
+    end_at = timezone.make_aware(datetime.combine(end, time.min), tz)
+    jobs = Opportunity.objects.filter(company__user=request.user).order_by("title", "pk")
+    selected_job = None
+    scoped = Interview.objects.filter(application__opportunity__company__user=request.user)
+    job_id = request.GET.get("job", "")
+    if job_id:
+        try:
+            job_pk = int(job_id)
+            if not 0 < job_pk <= 9223372036854775807:
+                raise ValueError
+        except ValueError:
+            raise Http404("Không tìm thấy tin học việc.")
+        selected_job = get_object_or_404(jobs, pk=job_pk)
+        scoped = scoped.filter(application__opportunity=selected_job)
+    scoped = scoped.select_related("application__student", "application__opportunity").order_by("starts_at", "pk")
+    events = list(scoped.filter(starts_at__lt=end_at, ends_at__gt=start_at))
+    days = []
+    for index, label in enumerate(("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")):
+        day = start + timedelta(days=index)
+        day_start = timezone.make_aware(datetime.combine(day, time.min), tz)
+        day_end = day_start + timedelta(days=1)
+        days.append({"date": day, "label": label, "events": [
+            item for item in events if item.starts_at < day_end and item.ends_at > day_start
+        ]})
+    upcoming = scoped.filter(ends_at__gt=timezone.now(), status__in=ACTIVE_INTERVIEW_STATUSES,
+                             application__status__in=SCHEDULABLE_APPLICATION_STATUSES)[:20]
+    return render(request, "interviews/calendar.html", {
+        "days": days, "week_start": start, "week_end": end - timedelta(days=1),
+        "previous_week": start - timedelta(days=7), "next_week": end,
+        "today": today, "jobs": jobs, "selected_job": selected_job, "upcoming": upcoming,
+    })

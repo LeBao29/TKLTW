@@ -63,8 +63,9 @@ dashboard:export,302,403,403,200
 dashboard:opportunities,302,403,403,200
 dashboard:overview,302,403,403,200
 dashboard:users,302,403,403,200
+interviews:employer-calendar,302,403,200,403
 interviews:list,302,200,200,403
-interviews:schedule,302,403,200,403
+interviews:schedule,302,403,302,403
 interviews:update-status,302,405,405,403
 matching:feedback,302,405,403,403
 messaging:conversation,302,200,200,403

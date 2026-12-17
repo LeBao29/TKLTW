@@ -18,8 +18,7 @@
         </h2>
 
         <p class="text-muted">
-            Tiếp nhận và xử lý yêu cầu học việc
-            của sinh viên.
+            {% if selected_job %}Ứng viên của tin: <strong>{{ selected_job.title }}</strong>{% else %}Tiếp nhận và xử lý yêu cầu học việc của sinh viên.{% endif %}
         </p>
 
     </div>
@@ -47,7 +46,16 @@
             <form method="get"
                   class="row g-3 align-items-end">
 
-                <div class="col-md-6">
+                <div class="col-md-5">
+                    <label class="form-label" for="job-filter">Tin học việc</label>
+                    <select id="job-filter" name="job" class="form-select">
+                        <option value="">Tất cả tin</option>
+                        {% for job in jobs %}
+                        <option value="{{ job.pk }}" {% if selected_job.pk == job.pk %}selected{% endif %}>{{ job.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
 
                     <label class="form-label">
                         Trạng thái ứng tuyển
@@ -193,6 +201,15 @@
                                     Xem chi tiết
 
                                 </a>
+                                {% if application.can_schedule_interview %}
+                                <a href="{% url 'interviews:schedule' application.pk %}" class="idn-btn idn-btn--primary idn-btn--sm mt-1">
+                                    Tạo lịch phỏng vấn
+                                </a>
+                                {% else %}
+                                <a href="{% url 'interviews:list' application.pk %}" class="idn-btn idn-btn--secondary idn-btn--sm mt-1">
+                                    Lịch phỏng vấn
+                                </a>
+                                {% endif %}
 
                             </td>
 

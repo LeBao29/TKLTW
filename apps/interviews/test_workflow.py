@@ -163,7 +163,7 @@ class InterviewWorkflowTests(TestCase):
             self.schedule(actor=self.admin)
 
     def test_07_invalid_application_status(self):
-        self.application.status = ApplicationStatus.SUBMITTED
+        self.application.status = ApplicationStatus.WITHDRAWN
         self.application.save(update_fields=["status"])
 
         with self.assertRaises(ValidationError):

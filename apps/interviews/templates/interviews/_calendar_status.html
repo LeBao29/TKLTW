@@ -1,0 +1,1 @@
+{% if item.status == "PENDING" %}Chờ xác nhận{% elif item.status == "CONFIRMED" %}Đã xác nhận{% elif item.status == "DECLINED" %}Đã từ chối{% elif item.status == "CANCELLED" %}Đã hủy{% elif item.status == "COMPLETED" %}Đã hoàn thành{% else %}{{ item.get_status_display }}{% endif %}

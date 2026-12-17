@@ -7,6 +7,7 @@ from . import views
 app_name = "interviews"
 
 urlpatterns = [
+    path("calendar/", views.employer_calendar, name="employer-calendar"),
     path(
         "<int:application_id>/",
         views.interview_list,
