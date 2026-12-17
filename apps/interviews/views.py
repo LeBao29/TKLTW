@@ -52,6 +52,7 @@ def interview_list(request, application_id):
             "interviews": interviews,
             "is_student": is_student,
             "can_schedule": can_schedule,
+            "now": timezone.now(),
             "layout": (
                 "layouts/student.html"
                 if is_student
@@ -198,16 +199,16 @@ def employer_calendar(request):
         selected_job = get_object_or_404(jobs, pk=job_pk)
         scoped = scoped.filter(application__opportunity=selected_job)
     scoped = scoped.select_related("application__student", "application__opportunity").order_by("starts_at", "pk")
-    events = list(scoped.filter(starts_at__lt=end_at, ends_at__gt=start_at))
+    events = list(scoped.filter(starts_at__gte=start_at, starts_at__lt=end_at))
     days = []
     for index, label in enumerate(("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")):
         day = start + timedelta(days=index)
         day_start = timezone.make_aware(datetime.combine(day, time.min), tz)
         day_end = day_start + timedelta(days=1)
         days.append({"date": day, "label": label, "events": [
-            item for item in events if item.starts_at < day_end and item.ends_at > day_start
+            item for item in events if day_start <= item.starts_at < day_end
         ]})
-    upcoming = scoped.filter(ends_at__gt=timezone.now(), status__in=ACTIVE_INTERVIEW_STATUSES,
+    upcoming = scoped.filter(starts_at__gte=timezone.now(), status__in=ACTIVE_INTERVIEW_STATUSES,
                              application__status__in=SCHEDULABLE_APPLICATION_STATUSES)[:20]
     return render(request, "interviews/calendar.html", {
         "days": days, "week_start": start, "week_end": end - timedelta(days=1),

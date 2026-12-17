@@ -94,9 +94,6 @@ class InterviewWorkflowTests(TestCase):
 
         return {
             "starts_at": start.strftime("%Y-%m-%dT%H:%M"),
-            "ends_at": (
-                start + timedelta(hours=1)
-            ).strftime("%Y-%m-%dT%H:%M"),
             "mode": InterviewMode.ONLINE,
             "location_or_link": "https://example.com/meeting",
         }
@@ -177,6 +174,18 @@ class InterviewWorkflowTests(TestCase):
                 starts_at=start,
                 ends_at=start + timedelta(hours=1),
             )
+
+    def test_start_only_interview_can_complete_after_start(self):
+        interview = self.schedule(ends_at=None)
+        self.assertIsNone(interview.ends_at)
+        self.update(interview, InterviewStatus.CONFIRMED)
+        Interview.objects.filter(pk=interview.pk).update(
+            starts_at=timezone.now() - timedelta(minutes=1),
+        )
+        self.update(interview, InterviewStatus.COMPLETED, actor=self.employer)
+        interview.refresh_from_db()
+        self.assertEqual(interview.status, InterviewStatus.COMPLETED)
+        self.assertIsNone(interview.ends_at)
 
     def test_09_invalid_time_range(self):
         start = timezone.now() + timedelta(days=2)
@@ -323,7 +332,7 @@ class InterviewWorkflowTests(TestCase):
             InterviewStatus.CANCELLED,
         )
 
-    def test_21_cannot_complete_before_end(self):
+    def test_21_cannot_complete_before_start(self):
         interview = self.schedule()
 
         self.update(
@@ -338,7 +347,7 @@ class InterviewWorkflowTests(TestCase):
                 actor=self.employer,
             )
 
-    def test_22_complete_after_end(self):
+    def test_22_complete_after_start_without_waiting_for_legacy_end(self):
         interview = self.schedule()
 
         self.update(
@@ -349,8 +358,8 @@ class InterviewWorkflowTests(TestCase):
         Interview.objects.filter(
             pk=interview.pk,
         ).update(
-            starts_at=timezone.now() - timedelta(hours=2),
-            ends_at=timezone.now() - timedelta(hours=1),
+            starts_at=timezone.now() - timedelta(minutes=5),
+            ends_at=timezone.now() + timedelta(hours=1),
         )
 
         self.update(

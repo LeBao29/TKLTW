@@ -19,7 +19,8 @@ class Interview(BaseModel):
     Status = InterviewStatus
     application = models.ForeignKey('applications.Application', on_delete=models.PROTECT)
     starts_at = models.DateTimeField()
-    ends_at = models.DateTimeField()
+    # Legacy planned end time; new interviews only require an appointment time.
+    ends_at = models.DateTimeField(null=True, blank=True)
     mode = models.CharField(max_length=20, choices=InterviewMode.choices)
     location_or_link = models.TextField()
     status = models.CharField(max_length=20, choices=InterviewStatus.choices, default=InterviewStatus.PENDING)

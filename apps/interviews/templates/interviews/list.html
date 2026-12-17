@@ -90,13 +90,8 @@
                     {% if not is_student %}
                     <a class="d-block mb-2" href="{% url 'interviews:employer-calendar' %}?week={{ item.starts_at|date:'Y-m-d' }}&amp;job={{ application.opportunity_id }}">Xem trên lịch doanh nghiệp</a>
                     {% endif %}
-                    <strong>Thời gian bắt đầu</strong>
+                    <strong>Ngày và giờ phỏng vấn</strong>
                     <p>{{ item.starts_at|date:"d/m/Y H:i" }}</p>
-                </div>
-
-                <div class="col-md-6">
-                    <strong>Thời gian kết thúc</strong>
-                    <p>{{ item.ends_at|date:"d/m/Y H:i" }}</p>
                 </div>
 
                 <div class="col-md-6">
@@ -155,7 +150,7 @@
 
                         {% csrf_token %}
 
-                        {% if item.status == 'CONFIRMED' and application.status == 'INTERVIEW' %}
+                        {% if item.status == 'CONFIRMED' and application.status == 'INTERVIEW' and item.starts_at <= now %}
 
                             <button type="submit"
                                     name="new_status"

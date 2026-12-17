@@ -115,9 +115,9 @@ def schedule_interview(
     actor,
     application_id,
     starts_at,
-    ends_at,
     mode,
     location_or_link,
+    ends_at=None,  # Optional legacy callers; not collected by the scheduling form.
 ):
     """MD072: Schedule an interview and notify the student."""
 
@@ -143,12 +143,12 @@ def schedule_interview(
             "Tài khoản sinh viên không hoạt động."
         )
 
-    if not starts_at or not ends_at:
+    if not starts_at:
         raise ValidationError(
-            "Vui lòng nhập đầy đủ thời gian."
+            "Vui lòng nhập ngày và giờ phỏng vấn."
         )
 
-    if timezone.is_naive(starts_at) or timezone.is_naive(ends_at):
+    if timezone.is_naive(starts_at) or (ends_at is not None and timezone.is_naive(ends_at)):
         raise ValidationError(
             "Thời gian phải có thông tin múi giờ."
         )
@@ -158,7 +158,7 @@ def schedule_interview(
             "Lịch phỏng vấn phải nằm trong tương lai."
         )
 
-    if ends_at <= starts_at:
+    if ends_at is not None and ends_at <= starts_at:
         raise ValidationError(
             "Thời gian kết thúc phải sau thời gian bắt đầu."
         )
@@ -288,9 +288,9 @@ def update_interview_status(
                     "Đơn không còn trong giai đoạn phỏng vấn."
                 )
 
-            if timezone.now() < interview.ends_at:
+            if timezone.now() < interview.starts_at:
                 raise ValidationError(
-                    "Lịch phỏng vấn chưa kết thúc."
+                    "Chưa đến giờ bắt đầu phỏng vấn."
                 )
 
         recipient = application.student.user

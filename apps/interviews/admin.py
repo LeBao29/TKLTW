@@ -11,7 +11,6 @@ class InterviewAdmin(ReadOnlyAdmin):
         "id",
         "application",
         "starts_at",
-        "ends_at",
         "mode",
         "status",
     )

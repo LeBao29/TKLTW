@@ -35,7 +35,6 @@ class EmployerCalendarTests(TestCase):
 
     def data_for_form(self):
         return {"starts_at": self.start.strftime("%Y-%m-%dT%H:%M"),
-                "ends_at": self.end.strftime("%Y-%m-%dT%H:%M"),
                 "mode": "ONLINE", "location_or_link": "https://example.com/meeting"}
 
     def create_event(self, application, actor, **extra):
@@ -62,6 +61,7 @@ class EmployerCalendarTests(TestCase):
         self.assertContains(interviews, "Tạo lịch phỏng vấn")
 
     def test_submitted_application_creates_calendar_event_atomically(self):
+        self.assertNotContains(self.client.get(self.schedule), 'name="ends_at"')
         response = self.client.post(self.schedule, self.data_for_form(), follow=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn(self.calendar, response.redirect_chain[0][0])
@@ -72,6 +72,7 @@ class EmployerCalendarTests(TestCase):
         self.assertEqual(self.application.status, ApplicationStatus.INTERVIEW)
         self.assertEqual(list(ApplicationHistory.objects.filter(application=self.application).order_by("pk").values_list("to_status", flat=True))[-2:], ["REVIEWING", "INTERVIEW"])
         self.assertEqual(Interview.objects.filter(application=self.application).count(), 1)
+        self.assertIsNone(Interview.objects.get(application=self.application).ends_at)
         self.assertTrue(Notification.objects.filter(recipient=self.student, type=NotificationType.INTERVIEW).exists())
         self.client.post(self.schedule, self.data_for_form())
         self.assertEqual(Interview.objects.filter(application=self.application).count(), 1)
