@@ -7,6 +7,8 @@ from . import views
 app_name = "messaging"
 
 urlpatterns = [
+    path("<int:application_id>/messages/<int:message_id>/edit/", views.edit, name="edit"),
+    path("<int:application_id>/messages/<int:message_id>/recall/", views.recall, name="recall"),
     path("<int:application_id>/attachments/<int:message_id>/", views.attachment_download, name="attachment-download"),
     path("<int:application_id>/updates/", views.updates, name="updates"),
     path(

@@ -44,21 +44,28 @@
                 return;
             }
             if (!response.ok) throw new Error("sync");
+            let deferred = false;
             if (response.status !== 204) {
                 const data = await response.json();
                 const nearEnd = box.scrollHeight - box.clientHeight - box.scrollTop < 64;
                 const top = box.scrollTop;
                 // Only replace server-rendered, escaped messages. Keep the composer intact.
-                if (box.innerHTML.trim() !== data.html.trim()) {
-                    box.innerHTML = data.html;
-                    box.scrollTop = nearEnd ? box.scrollHeight : top;
+                // Do not replace an open editor or confirmation while the user acts.
+                // Keep the old version so the next poll retries after it is closed.
+                if (!box.querySelector("details[data-chat-actions][open]")) {
+                    if (box.innerHTML.trim() !== data.html.trim()) {
+                        box.innerHTML = data.html;
+                        box.scrollTop = nearEnd ? box.scrollHeight : top;
+                    }
+                    version = data.version;
+                } else {
+                    deferred = true;
                 }
                 document.getElementById("chat-count").textContent = data.unread;
                 read.hidden = !data.unread;
-                version = data.version;
             }
             delay = 3000;
-            notice("");
+            notice(deferred ? "Đóng mục chỉnh sửa hoặc thu hồi để xem tin nhắn mới." : "");
         } catch {
             delay = Math.min(delay * 2, 30000);
             notice("Chưa cập nhật được tin nhắn. Đang thử lại…");
@@ -91,6 +98,37 @@
             sync();
         } catch {
             notice("Không thể đánh dấu đã đọc. Vui lòng thử lại.");
+        } finally {
+            button.disabled = false;
+        }
+    });
+    box.addEventListener("submit", async event => {
+        const form = event.target;
+        if (!form.matches("form[data-chat-mutation]")) return;
+        event.preventDefault();
+        const button = form.querySelector("button[type=submit]");
+        const error = form.querySelector("[data-mutation-error]");
+        if (button.disabled) return;
+        button.disabled = true;
+        error.hidden = true;
+        try {
+            const result = await fetch(form.action, {
+                method: "POST", body: new FormData(form),
+                headers: {"X-Chat-Request": "mutate"}, redirect: "error",
+            });
+            if (result.status === 400) {
+                const data = await result.json();
+                error.textContent = data.error;
+                error.hidden = false;
+                return;
+            }
+            if (result.status !== 204) throw new Error("mutation");
+            form.closest("details").open = false;
+            version = "";
+            sync();
+        } catch {
+            error.textContent = "Không thể cập nhật tin nhắn. Vui lòng thử lại hoặc tải lại trang.";
+            error.hidden = false;
         } finally {
             button.disabled = false;
         }
