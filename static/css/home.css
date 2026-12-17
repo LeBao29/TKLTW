@@ -47,3 +47,30 @@
 @keyframes home-slide-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.home-carousel-slide{animation:none}}
 @media(max-width:600px){.home-job-carousel{min-height:0}.home-carousel-slide{padding:18px}.home-carousel-header{flex-wrap:wrap}}
+
+/* Make real opportunities the primary interaction on the homepage. */
+.home-white-band { background: #f4f7f5; padding-block: 48px; }
+.home-job { position: relative; gap: 7px; padding: 24px; border: 1px solid #cbd5e1; border-top: 3px solid #047857; box-shadow: 0 3px 10px #1118270d; transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease, transform 200ms ease; }
+.home-job h3 { margin: 5px 0 0; line-height: 1.45; }
+.home-job p, .home-carousel-bottom { color: #475569; }
+.home-job .home-carousel-skills { margin: 4px 0 12px; }
+.home-job .home-carousel-skills span { font-size: .8rem; background: #e1f2e9; color: #065f46; }
+.home-job .home-job-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 14px; border-radius: 8px; background: #047857; color: white; transition: background-color 180ms ease; }
+.home-job-cta::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.home-job-cta span { transition: transform 180ms ease; }
+.home-job:hover, .home-job:focus-within { background: #f0fdf7; border-color: #047857; box-shadow: 0 12px 28px #065f4626; }
+.home-job:hover .home-job-cta, .home-job:focus-within .home-job-cta { background: #065f46; color: white; }
+.home-job-cta:focus-visible::after { outline: 3px solid #047857; outline-offset: 3px; }
+.home-button, .home-carousel-slide a, .home-carousel-controls button { transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+.home-carousel-slide a:hover { background: #065f46; color: white; }
+.home-carousel-controls button:hover { background: #047857; border-color: #a7f3d0; }
+.home-outline { border-color: #94a3b8; }
+.home-search { border-color: #94a3b8; box-shadow: 0 4px 16px #11182712; }
+@media (hover:hover) and (pointer:fine) {
+  .home-job:hover { transform: translateY(-5px); }
+  .home-job:hover .home-job-cta span { transform: translateX(3px); }
+  .home-button:hover, .home-carousel-slide a:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #065f4633; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-job, .home-job-cta, .home-job-cta span, .home-button, .home-carousel-slide a, .home-carousel-controls button { transition: none; transform: none !important; }
+}

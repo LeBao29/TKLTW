@@ -1,7 +1,7 @@
 {% extends "layouts/public.html" %}
 {% load static %}
 {% block title %}InternDN — Khởi đầu đúng hướng{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=carousel-1">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=interaction-2">{% endblock %}
 {% block body_class %}home-page{% endblock %}
 {% block public_content %}
 <div class="home-mint-band"><div class="idn-container">
@@ -38,7 +38,7 @@
       <p class="home-carousel-meta">{{ job.location }} · {{ job.get_mode_display }}</p>
       <p class="home-carousel-description">{{ job.description|striptags|truncatewords:26 }}</p>
       <div class="home-carousel-skills">{% for req in job.opportunityrequirement_set.all|slice:":3" %}<span>{{ req.skill.name }}</span>{% empty %}<span>{{ job.position.name }}</span>{% endfor %}</div>
-      <div class="home-carousel-bottom"><span>Tin học việc công khai</span><a href="{% url 'search:opportunity_search' %}?selected={{ job.pk }}">Xem chi tiết →</a></div>
+      <div class="home-carousel-bottom"><span>Tin học việc công khai</span><a href="{% url 'search:opportunity_search' %}?selected={{ job.pk }}">{% if not user.is_authenticated or user.role == "STUDENT" %}Xem và ứng tuyển{% else %}Xem chi tiết{% endif %} →</a></div>
     </article>
     {% empty %}
     <article class="home-carousel-slide home-carousel-empty">
@@ -68,10 +68,14 @@
   <div class="home-grid">
     {% for job in featured_jobs %}
     <article class="home-job">
+      <div class="home-carousel-company">
+        <span class="home-company-mark" aria-hidden="true">{{ job.company.name|first|upper }}</span>
+        <span>{{ job.company.name }}</span>
+      </div>
       <h3>{{ job.title }}</h3>
-      <p>{{ job.company.name }} · {{ job.location }}</p>
-      <p>{% for req in job.opportunityrequirement_set.all|slice:":4" %}{{ req.skill.name }}{% if not forloop.last %} · {% endif %}{% empty %}{{ job.position.name }}{% endfor %}</p>
-      <a href="{% url 'search:opportunity_search' %}?selected={{ job.pk }}">Xem chi tiết →</a>
+      <p>{{ job.location }} · {{ job.get_mode_display }}</p>
+      <div class="home-carousel-skills">{% for req in job.opportunityrequirement_set.all|slice:":4" %}<span>{{ req.skill.name }}</span>{% empty %}<span>{{ job.position.name }}</span>{% endfor %}</div>
+      <a class="home-job-cta" href="{% url 'search:opportunity_search' %}?selected={{ job.pk }}" aria-label="{% if not user.is_authenticated or user.role == 'STUDENT' %}Xem và ứng tuyển{% else %}Xem chi tiết{% endif %}: {{ job.title }}">{% if not user.is_authenticated or user.role == 'STUDENT' %}Xem và ứng tuyển{% else %}Xem chi tiết{% endif %} <span aria-hidden="true">→</span></a>
     </article>
     {% empty %}
     <p class="home-empty">Hiện chưa có cơ hội học việc công khai. Hãy quay lại sau để khám phá các cơ hội mới.</p>

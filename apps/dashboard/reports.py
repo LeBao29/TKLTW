@@ -252,8 +252,48 @@ def build_applications_report(rng: periods.DateRange, granularity: str) -> Repor
     return report
 
 
-BUILDERS = {"users": build_users_report, "opportunities": build_opportunities_report, "applications": build_applications_report}
-TITLES = {"users": "Người dùng", "opportunities": "Tin học việc", "applications": "Hồ sơ ứng tuyển"}
+def build_trends_report(rng: periods.DateRange, granularity: str) -> Report:
+    """Activity dates, not current application status; distinct students per bucket."""
+    from apps.applications.models import Application, ApplicationHistory, ApplicationStatus
+    from apps.moderation.models import Report as ViolationReport
+
+    submitted = Application.objects.filter(**rng.within("submitted_at"))
+    accepted = ApplicationHistory.objects.filter(
+        to_status=ApplicationStatus.ACCEPTED, **rng.within("created_at")
+    )
+    violations = ViolationReport.objects.filter(**rng.within("created_at"))
+
+    def distinct_series(qs, date_field, student_field):
+        return {
+            periods.normalize_bucket(bucket, granularity): count
+            for bucket, count in qs.order_by().annotate(
+                _b=periods.bucket_expr(date_field, granularity)
+            ).values_list("_b").annotate(n=Count(student_field, distinct=True))
+        }
+
+    counts = [
+        submitted.values("student_id").distinct().count(),
+        accepted.values("application__student_id").distinct().count(),
+        violations.count(),
+    ]
+    labels = ["Sinh viên đã ứng tuyển", "Sinh viên được chấp nhận", "Báo cáo vi phạm"]
+    rows = _series(rng, granularity, {
+        "submitted": distinct_series(submitted, "submitted_at", "student_id"),
+        "accepted": distinct_series(accepted, "created_at", "application__student_id"),
+        "reports": _count_by_bucket(violations.order_by(), "created_at", granularity),
+    })
+    note = ("Sinh viên được đếm không trùng trong từng kỳ; tổng cả khoảng thời gian cũng đếm không trùng. "
+            "Chấp nhận tính theo ngày chuyển sang ACCEPTED trong lịch sử đơn; báo cáo tính theo ngày gửi, "
+            "bao gồm mọi trạng thái xử lý.")
+    return Report("trends", "Xu hướng học việc và báo cáo", rng, granularity,
+                  tables=[Table("overview", "Tổng trong khoảng thời gian", ["Chỉ số", "Số lượng"],
+                                list(zip(labels, counts))),
+                          Table("trends", "Diễn biến theo thời gian", ["Thời gian", *labels], rows, note=note)],
+                  has_period_data=any(counts))
+
+
+BUILDERS = {"trends": build_trends_report, "users": build_users_report, "opportunities": build_opportunities_report, "applications": build_applications_report}
+TITLES = {"trends": "Xu hướng", "users": "Người dùng", "opportunities": "Tin học việc", "applications": "Hồ sơ ứng tuyển"}
 
 
 def build_report(slug, rng, granularity) -> Report:

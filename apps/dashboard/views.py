@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.http import Http404, HttpResponse
@@ -11,7 +12,7 @@ from apps.accounts import throttle
 from apps.accounts.audit import log_event
 from apps.accounts.permissions import AdminPermissionRequiredMixin
 
-from . import reports
+from . import periods, reports
 from .forms import StatsFilterForm
 from .overview import build_overview
 
@@ -41,7 +42,13 @@ class StatisticsView(AdminPermissionRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        form = StatsFilterForm(self.request.GET)
+        today = periods.today_vn()
+        month_query = {"date_from": today.replace(day=1).isoformat(), "date_to": today.isoformat(), "granularity": "day"}
+        year_query = {"date_from": today.replace(month=1, day=1).isoformat(), "date_to": today.isoformat(), "granularity": "month"}
+        query = self.request.GET
+        if self.slug == "trends" and not query:
+            query = month_query
+        form = StatsFilterForm(query)
         report, error, export_query = None, False, ""
         if form.is_valid():
             rng, granularity = form.cleaned_data["range"], form.cleaned_data["granularity"]
@@ -57,7 +64,16 @@ class StatisticsView(AdminPermissionRequiredMixin, TemplateView):
             tabs=[(slug, title, reverse(f"dashboard:{slug}")) for slug, title in reports.TITLES.items()],
             can_export=self.request.user.has_perm(EXPORT_PERM), export_query=export_query,
         )
+        if self.slug == "trends":
+            ctx.update(month_query=urlencode(month_query), year_query=urlencode(year_query))
+            if report:
+                ctx["trend_data"] = {"labels": report.tables[1].headers[1:], "rows": report.tables[1].rows}
+                ctx["trend_totals"] = report.tables[0].rows
         return ctx
+
+
+class TrendsStatisticsView(StatisticsView):
+    slug = "trends"
 
 
 class UsersStatisticsView(StatisticsView):

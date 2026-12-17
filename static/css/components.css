@@ -371,3 +371,18 @@
 .idn-btn, .idn-card { box-shadow: none; }
 .idn-field :is(input,select,textarea):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .idn-shell-content .form-control:focus, .idn-shell-content .form-select:focus { border-color: var(--color-primary); box-shadow: 0 0 0 .2rem rgba(4,120,87,.15); }
+
+/* Shared interaction feedback: focus works without a pointer and motion is optional. */
+.idn-btn, .btn-primary-cta, .idn-sidebar-link {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.idn-btn--primary:hover, .btn-primary-cta:hover { box-shadow: 0 4px 12px #065f4633; }
+.idn-sidebar-link:focus-visible { outline-color: #6ee7b7; outline-offset: -2px; }
+.idn-sidebar-link.is-active { box-shadow: inset 3px 0 #34d399; }
+@media (hover:hover) and (pointer:fine) {
+  .idn-btn--primary:not(:disabled):hover, .btn-primary-cta:not(:disabled):hover { transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .idn-btn, .btn-primary-cta, .idn-sidebar-link { transition: none; transform: none !important; }
+}

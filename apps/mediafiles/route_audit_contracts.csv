@@ -62,6 +62,7 @@ dashboard:applications,302,403,403,200
 dashboard:export,302,403,403,200
 dashboard:opportunities,302,403,403,200
 dashboard:overview,302,403,403,200
+dashboard:trends,302,403,403,200
 dashboard:users,302,403,403,200
 interviews:employer-calendar,302,403,200,403
 interviews:list,302,200,200,403

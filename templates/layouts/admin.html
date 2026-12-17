@@ -8,6 +8,7 @@
     <div class="idn-sidebar-role">Admin</div>
 
     {% url 'dashboard:overview' as url_overview %}
+    {% url 'dashboard:trends' as url_stats %}
     {% url 'accounts_admin:student-list' as url_students %}
     {% url 'accounts_admin:employer-list' as url_employers %}
     {% url 'accounts_admin:admin-list' as url_admins %}
@@ -21,8 +22,15 @@
     <ul class="idn-sidebar-nav">
       {% if url_overview %}
       <li>
-        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'dashboard' %}is-active{% endif %}" href="{{ url_overview }}">
+        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name == 'overview' %}is-active{% endif %}" href="{{ url_overview }}">
           <i data-lucide="layout-dashboard"></i><span>Tổng quan</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if url_stats and perms.dashboard.view_statistics %}
+      <li>
+        <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name != 'overview' %}is-active{% endif %}" href="{{ url_stats }}">
+          <i data-lucide="chart-line"></i><span>Thống kê</span>
         </a>
       </li>
       {% endif %}

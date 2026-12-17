@@ -11,3 +11,20 @@
 .stat-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .stat-tabs a { padding: .5rem 1rem; min-height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--color-border, #E2E8F0); border-radius: 8px; text-decoration: none; color: var(--color-ink, #111827); font-weight: 600; background: #fff; }
 .stat-tabs a[aria-current="page"] { background: var(--color-primary, #047857); border-color: var(--color-primary, #047857); color: #fff; }
+
+.stat-presets, .trend-legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.trend-total { border-top: 4px solid #047857; }
+.trend-total-2 { border-top-color: #1d4ed8; }
+.trend-total-3 { border-top-color: #b45309; }
+.trend-total-2 .dash-value { color: #1d4ed8; }
+.trend-total-3 .dash-value { color: #b45309; }
+.trend-legend { margin: 1rem 0; color: #334155; font-size: .85rem; }
+.trend-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.trend-key { display: inline-block; width: 24px; border-top: 3px solid #047857; }
+.trend-key-2 { border-top: 3px dashed #1d4ed8; }
+.trend-key-3 { border-top: 3px dotted #b45309; }
+.trend-plot { height: clamp(240px, 38vw, 350px); min-width: 0; }
+.trend-plot canvas { display: block; width: 100%; height: 100%; }
+.trend-readout { margin: .75rem 0 0; min-height: 3em; color: #475569; font-size: .85rem; }
+.stat-tabs a:hover { border-color: #047857; background: #ecfdf5; color: #065f46; }
+.stat-tabs a[aria-current="page"]:hover { background: #065f46; color: white; }

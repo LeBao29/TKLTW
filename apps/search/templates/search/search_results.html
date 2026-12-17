@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
 
-    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=mint-3">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=interaction-2">
     <style>
         :root {
             --color-ink: #111827;
@@ -21,8 +21,8 @@
             --color-primary-hover: #065f46;
             --color-surface: #ffffff;
             --color-bg: #F7F8F5;
-            --color-muted: #64748b;
-            --color-border: #E2E8F0;
+            --color-muted: #475569;
+            --color-border: #CBD5E1;
             --color-success: #15803d;
             --color-warning: #B45309;
             --color-danger: #B91C1C;
@@ -854,6 +854,20 @@
                 align-items: flex-start;
             }
         }
+        .opportunity-card { border-color: #cbd5e1; transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+        .opportunity-card:hover, .opportunity-card:focus-within { border-color: #047857; background: #f0fdf7; box-shadow: 0 8px 24px rgb(4 120 87 / 12%); }
+        .opportunity-card.selected { background: #e7f7ef; }
+        .card-select:focus-visible::after { outline: 3px solid #047857; outline-offset: 2px; }
+        .button { transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+        .button-primary:hover { box-shadow: 0 5px 14px rgb(4 120 87 / 24%); }
+        .detail-apply-top:empty { display: none; }
+        .detail-apply-top:not(:has(.button)) { display: none; }
+        .detail-apply-top .button { font-weight: 800; min-height: 48px; }
+        @media (hover:hover) and (pointer:fine) { .opportunity-card:hover { transform: translateY(-3px); } }
+        @media (prefers-reduced-motion: reduce) {
+            .opportunity-card, .button { transition: none; }
+            .opportunity-card:hover { transform: none; }
+        }
     </style>
     <link rel="stylesheet" href="{% static 'css/footer.css' %}">
 </head>
@@ -1195,6 +1209,9 @@
                                 </span>
                             {% endfor %}
                         </div>
+                        <div class="detail-actions detail-apply-top">
+                            {% include "search/_apply_action.html" %}
+                        </div>
                     </div>
 
                     <div class="detail-body">
@@ -1359,15 +1376,7 @@
                             </form>
                             {% endif %}
 
-                            {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
-                                {% if existing_application_id %}
-                                <a class="button button-primary" href="{% url 'applications:detail' existing_application_id %}">Xem đơn đã gửi →</a>
-                                {% else %}
-                                <a class="button button-primary" href="{% url 'applications:submit' selected_opportunity.id %}">{% if has_withdrawn_application %}Ứng tuyển lại{% else %}Ứng tuyển{% endif %} →</a>
-                                {% endif %}
-                            {% elif not request.user.is_authenticated %}
-                                <a class="button button-primary" href="{% url 'accounts:login' %}?next={% url 'applications:submit' selected_opportunity.id %}">Đăng nhập để ứng tuyển →</a>
-                            {% endif %}
+                            {% include "search/_apply_action.html" %}
                         </div>
                         {% if request.user.is_authenticated and request.user.role == 'STUDENT' and request.user.is_active and request.user.status == 'ACTIVE' %}
                             {% url 'moderation:report-opportunity' selected_opportunity.id as report_job_url %}
