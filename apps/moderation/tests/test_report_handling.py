@@ -250,6 +250,65 @@ class AdminReportViewTests(ReportFlowBase):
         self.assertContains(self.client.get(url, {"kind": "opportunity"}), self.report.code)
         self.assertContains(self.client.get(url, {"status": "RESOLVED"}), "Không có báo cáo nào")
 
+    def test_queue_separates_both_terminal_decisions_and_redirects(self):
+        url = reverse("moderation:report-list")
+        rejected = self.report_on_company()
+        active = self.report_on_opportunity(reporter=self.make_student(email="sv-khac@example.com")[0])
+        self.in_review(active)
+        for report, decision in ((self.report, "RESOLVED"), (rejected, "REJECTED")):
+            detail = reverse("moderation:report-detail", args=[report.pk])
+            self.assertContains(self.client.get(url), report.code)
+            self.client.post(reverse("moderation:report-take", args=[report.pk]))
+            response = self.client.post(reverse("moderation:report-resolve", args=[report.pk]),
+                                        {"decision": decision, "resolution": RESOLUTION, "action": "NONE"})
+            self.assertRedirects(response, url + "?tab=processed")
+            self.assertEqual(self.reload(report).status, decision)
+            self.assertIsNotNone(self.reload(report).resolved_at)
+            self.assertNotContains(self.client.get(url), report.code)
+            page = self.client.get(url, {"tab": "processed"})
+            self.assertContains(page, report.code)
+            self.assertContains(page, "Xem chi tiết")
+            self.assertNotContains(page, "Xử lý →")
+            self.assertContains(self.client.get(detail), url + "?tab=processed")
+            self.assertContains(self.client.get(url, {"status": decision}), report.code)
+        self.assertContains(self.client.get(url), active.code)
+        self.assertNotContains(self.client.get(url, {"tab": "processed"}), active.code)
+        self.assertNotContains(self.client.get(url, {"tab": "processed", "status": "REJECTED"}), self.report.code)
+        self.assertNotContains(self.client.get(url, {"tab": "processed", "status": "RESOLVED"}), rejected.code)
+        self.assertNotContains(self.client.get(url, {"tab": "pending", "status": "REJECTED"}), rejected.code)
+        self.assertContains(self.client.get(url, {"tab": "processed", "status": "OPEN"}), rejected.code)
+
+    def test_processed_search_and_target_filters(self):
+        rejected = self.in_review(self.report_on_company())
+        svc.resolve_report(actor=self.handler, report_id=rejected.pk, decision="REJECTED", resolution=RESOLUTION)
+        self.in_review(self.report)
+        svc.resolve_report(actor=self.handler, report_id=self.report.pk, decision="RESOLVED", resolution=RESOLUTION)
+        url = reverse("moderation:report-list")
+        page = self.client.get(url, {"tab": "processed", "q": rejected.code, "kind": "user"})
+        self.assertContains(page, rejected.code)
+        self.assertNotContains(page, self.report.code)
+        self.assertContains(page, 'name="tab" value="processed"')
+        self.assertContains(page, "Thời điểm xử lý")
+
+    def test_pagination_preserves_processed_tab_and_encoded_filters(self):
+        from django.utils import timezone
+        from urllib.parse import parse_qs
+        Report.objects.bulk_create([
+            Report(reporter=self.student, target_user=self.company_user, title="A & B", reason=DESC,
+                   status="REJECTED", assigned_to=self.handler, resolved_at=timezone.now())
+            for _ in range(21)
+        ])
+        url = reverse("moderation:report-list")
+        first = self.client.get(url, {"tab": "processed", "q": "A & B", "kind": "user"})
+        self.assertEqual(first.context["paginator"].count, 21)
+        query = first.context["querystring"]
+        self.assertEqual(parse_qs(query)["q"], ["A & B"])
+        self.assertEqual(parse_qs(query)["tab"], ["processed"])
+        second = self.client.get(url + "?" + query + "&page=2")
+        self.assertEqual(second.context["page_obj"].number, 2)
+        self.assertEqual(len(second.context["items"]), 1)
+        self.assertEqual(second.context["items"][0].status, "REJECTED")
+
     def test_full_flow_through_the_ui(self):
         detail = reverse("moderation:report-detail", args=[self.report.pk])
         self.assertContains(self.client.get(detail), "Tiếp nhận xử lý")

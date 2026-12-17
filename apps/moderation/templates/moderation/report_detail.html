@@ -2,7 +2,7 @@
 {% block title %}{{ report.code }} · InternDN{% endblock %}
 {% block content %}
 {% include "moderation/_head.html" %}
-<p><a class="auth-link" href="{% url 'moderation:report-list' %}">← Danh sách báo cáo</a></p>
+<p><a class="auth-link" href="{{ back_url }}">← Danh sách báo cáo</a></p>
 <h1 class="h3 fw-bold">{{ report.code }} · {{ report.title }}</h1>
 <dl class="row">
   <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ report.get_status_display }}</dd>
@@ -11,6 +11,7 @@
   <dt class="col-sm-3">Mô tả</dt><dd class="col-sm-9" style="white-space: pre-line">{{ report.reason }}</dd>
   <dt class="col-sm-3">Minh chứng</dt><dd class="col-sm-9">{% if report.evidence %}<a class="auth-link" target="_blank" rel="noopener" href="{% url 'moderation:report-evidence' report.pk %}">Mở tệp minh chứng</a>{% else %}Không có{% endif %}</dd>
   <dt class="col-sm-3">Người xử lý</dt><dd class="col-sm-9">{{ report.assigned_to.email|default:"Chưa có" }}</dd>
+  {% if report.resolved_at %}<dt class="col-sm-3">Thời điểm xử lý</dt><dd class="col-sm-9">{{ report.resolved_at|date:"d/m/Y H:i" }}</dd>{% endif %}
   {% if report.resolution %}<dt class="col-sm-3">Ghi chú xử lý (nội bộ)</dt><dd class="col-sm-9" style="white-space: pre-line">{{ report.resolution }}</dd>{% endif %}
 </dl>
 {% if can_take %}<form method="post" action="{% url 'moderation:report-take' report.pk %}">{% csrf_token %}<button class="btn btn-primary-cta" type="submit">Tiếp nhận xử lý</button></form>{% endif %}

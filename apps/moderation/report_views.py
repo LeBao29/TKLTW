@@ -19,6 +19,12 @@ from .models import Report, ReportStatus
 from .views import serve_private_file
 
 CODE_RE = re.compile(r"^RPT-\d{4}-(\d+)$", re.IGNORECASE)
+PENDING_STATUSES = (ReportStatus.OPEN, ReportStatus.IN_REVIEW)
+PROCESSED_STATUSES = (ReportStatus.RESOLVED, ReportStatus.REJECTED)
+
+
+def report_list_url(tab):
+    return reverse("moderation:report-list") + "?tab=" + tab
 
 
 class ReportListView(AdminPermissionRequiredMixin, ListView):
@@ -27,11 +33,35 @@ class ReportListView(AdminPermissionRequiredMixin, ListView):
     context_object_name = "items"
     paginate_by = 20
 
+    def get_tab(self):
+        tab = self.request.GET.get("tab")
+        if tab in ("pending", "processed"):
+            return tab
+        # Keep old links using only a terminal status working.
+        return "processed" if self.request.GET.get("status") in PROCESSED_STATUSES else "pending"
+
+    def get_statuses(self):
+        return PROCESSED_STATUSES if self.get_tab() == "processed" else PENDING_STATUSES
+
     def get_filter_form(self):
-        return ReportFilterForm(self.request.GET or None)
+        data = self.request.GET.copy()
+        valid_statuses = self.get_statuses()
+        if data.get("status") not in valid_statuses:
+            data["status"] = ""
+        form = ReportFilterForm(data)
+        form.fields["status"].choices = [
+            ("", "Tất cả"), *[(status.value, status.label) for status in valid_statuses]
+        ]
+        return form
 
     def get_queryset(self):
-        qs = Report.objects.select_related("reporter", "target_user", "target_opportunity", "assigned_to").order_by("-created_at", "-pk")
+        qs = Report.objects.filter(status__in=self.get_statuses()).select_related(
+            "reporter", "target_user", "target_opportunity", "assigned_to"
+        )
+        if self.get_tab() == "processed":
+            qs = qs.order_by("-resolved_at", "-pk")
+        else:
+            qs = qs.order_by("-created_at", "-pk")
         form = self.get_filter_form()
         if form.is_valid():
             data = form.cleaned_data
@@ -50,8 +80,21 @@ class ReportListView(AdminPermissionRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["filter_form"] = self.get_filter_form()
-        ctx["querystring"] = "&".join(f"{k}={v}" for k, v in self.request.GET.items() if k != "page" and v)
+        form = self.get_filter_form()
+        ctx["filter_form"] = form
+        ctx["tab"] = self.get_tab()
+        query = form.data.copy()
+        for key in list(query):
+            if key not in ("q", "status", "kind"):
+                del query[key]
+        query["tab"] = ctx["tab"]
+        ctx["querystring"] = query.urlencode()
+        # Switching queues preserves search/target filters, but not state or page.
+        query.pop("status", None)
+        query["tab"] = "pending"
+        ctx["pending_url"] = reverse("moderation:report-list") + "?" + query.urlencode()
+        query["tab"] = "processed"
+        ctx["processed_url"] = reverse("moderation:report-list") + "?" + query.urlencode()
         return ctx
 
 
@@ -67,6 +110,7 @@ class ReportDetailView(AdminPermissionRequiredMixin, TemplateView):
         user = self.request.user
         ctx.update(
             report=report,
+            back_url=report_list_url("processed" if report.status in PROCESSED_STATUSES else "pending"),
             replies=report.replies.select_related("author"),
             can_take=report.status == ReportStatus.OPEN,
             can_resolve=report.status == ReportStatus.IN_REVIEW and (report.assigned_to_id == user.pk or user.is_superuser),
@@ -86,6 +130,9 @@ class ReportActionView(AdminPermissionRequiredMixin, View):
     def run(self, request, pk, form):
         raise NotImplementedError
 
+    def get_success_url(self, detail_url):
+        return detail_url
+
     def post(self, request, pk):
         form = self.form_class(request.POST) if self.form_class else None
         url = reverse("moderation:report-detail", args=[pk])
@@ -102,6 +149,7 @@ class ReportActionView(AdminPermissionRequiredMixin, View):
             messages.error(request, exc.message)
         else:
             messages.success(request, self.success_message)
+            return redirect(self.get_success_url(url))
         return redirect(url)
 
 
@@ -112,6 +160,10 @@ class ReportTakeView(ReportActionView):
 
 class ReportResolveView(ReportActionView):
     form_class = ReportResolveForm
+    success_message = "Đã ghi nhận kết luận. Báo cáo đã chuyển vào mục Đã xử lý."
+
+    def get_success_url(self, detail_url):
+        return report_list_url("processed")
 
     def run(self, request, pk, form):
         data = form.cleaned_data
