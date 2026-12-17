@@ -6,8 +6,9 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import LogoutView
 from django.http import HttpResponseRedirect
-from django.shortcuts import redirect, resolve_url
+from django.shortcuts import redirect, render, resolve_url
 from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -72,6 +73,18 @@ def safe_next_url(request, default: str) -> str:
 
 def start_session(request, user):
     login(request, user, backend=conf.BACKEND_PATH)
+
+
+class SafeLogoutView(LogoutView):
+    """GET offers confirmation; only CSRF-protected POST ends a session."""
+
+    http_method_names = ["get", "post", "options"]
+    next_page = "accounts:login"
+
+    def get(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect("accounts:login")
+        return render(request, "accounts/logout_confirm.html")
 
 
 class RedirectAuthenticatedMixin:

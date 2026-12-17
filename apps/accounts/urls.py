@@ -1,4 +1,3 @@
-from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from . import views
@@ -8,7 +7,7 @@ app_name = "accounts"
 urlpatterns = [
     path("", views.RoleHomeRedirectView.as_view(), name="home"),
     path("login/", views.LoginView.as_view(), name="login"),
-    path("logout/", LogoutView.as_view(), name="logout"),  # Django 5: chỉ nhận POST
+    path("logout/", views.SafeLogoutView.as_view(), name="logout"),
     path("register/student/", views.StudentRegisterView.as_view(), name="register-student"),
     path("register/employer/", views.EmployerRegisterView.as_view(), name="register-employer"),
     path("verify/", views.VerifyEmailView.as_view(), name="verify-email"),

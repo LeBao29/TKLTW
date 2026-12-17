@@ -169,7 +169,7 @@ class PublicCompanyListView(ListView):
             qs = qs.filter(
                 Q(name__icontains=q) | Q(field__icontains=q) | Q(address__icontains=q)
             )
-        return qs
+        return qs.order_by("name", "pk")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

@@ -1,5 +1,6 @@
 import logging
 
+from django.test import Client
 from django.urls import reverse
 
 from apps.accounts.models import UserRole, UserStatus
@@ -105,9 +106,21 @@ class LoginTests(AccountsTestCase):
 
     def test_logout_requires_post(self):
         self.client.force_login(self.make_user(), backend=BACKEND)
-        self.assertEqual(self.client.get(reverse("accounts:logout")).status_code, 405)
+        self.assertContains(self.client.get(reverse("accounts:logout")), "Xác nhận đăng xuất")
+        self.assertTrue(self.is_logged_in())
         self.assertEqual(self.client.post(reverse("accounts:logout")).status_code, 302)
         self.assertFalse(self.is_logged_in())
+
+    def test_logout_direct_guest_and_csrf(self):
+        url = reverse("accounts:logout")
+        self.assertRedirects(self.client.get(url), reverse("accounts:login"))
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.make_user(), backend=BACKEND)
+        self.assertEqual(client.get(url).status_code, 200)
+        self.assertEqual(client.post(url).status_code, 403)
+        self.assertIn("_auth_user_id", client.session)
+        self.assertEqual(client.post(url, {"csrfmiddlewaretoken": client.cookies["csrftoken"].value}).status_code, 302)
+        self.assertNotIn("_auth_user_id", client.session)
 
     def test_home_redirects_by_role_with_fallback(self):
         self.client.force_login(self.make_user(), backend=BACKEND)

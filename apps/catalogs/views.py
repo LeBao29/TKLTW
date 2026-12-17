@@ -73,7 +73,7 @@ class BaseCatalogListView(CatalogAdminMixin, ListView):
             for field in self.search_fields:
                 cond |= Q(**{f"{field}__icontains": q})
             qs = qs.filter(cond)
-        return qs
+        return qs.order_by("name", "pk")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

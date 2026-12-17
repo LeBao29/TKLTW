@@ -1,0 +1,13 @@
+{% extends "accounts/auth_base.html" %}
+{% block auth_title %}Đăng xuất{% endblock %}
+{% block auth_head %}
+<h1 id="auth-heading" class="auth-title">Xác nhận đăng xuất</h1>
+<p class="auth-muted">Bạn có muốn kết thúc phiên đăng nhập hiện tại?</p>
+{% endblock %}
+{% block auth_body %}
+<form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary-cta w-100">Đăng xuất</button>
+</form>
+<a class="auth-link d-block mt-3" href="{% url 'accounts:home' %}">Quay lại</a>
+{% endblock %}
