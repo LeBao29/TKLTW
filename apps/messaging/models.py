@@ -16,6 +16,8 @@ class Message(BaseModel):
     attachment_name = models.CharField(max_length=255, blank=True)
     attachment_size = models.PositiveIntegerField(default=0)
     read_at = models.DateTimeField(null=True, blank=True)
+    edited_at = models.DateTimeField(null=True, blank=True)
+    recalled_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         ordering = ("created_at", "pk")
         constraints = [models.CheckConstraint(condition=~Q(sender=F('recipient')), name='message_distinct_parties')]
@@ -30,7 +32,10 @@ class Message(BaseModel):
 
     def clean(self):
         super().clean()
-        if not self.body.strip() and not self.attachment:
+        if self.recalled_at:
+            if self.body or self.attachment or self.attachment_name or self.attachment_size:
+                raise ValidationError({'body': 'Recalled messages must not retain content.'})
+        elif not self.body.strip() and not self.attachment:
             raise ValidationError({'body':'Message must not be blank.'})
         if self.application_id and self.sender_id and self.recipient_id:
             parties = {self.application.student.user_id, self.application.opportunity.company.user_id}

@@ -1,0 +1,8 @@
+# Chat message editing and recall
+
+- Students and employers can edit the text or caption of their own unexpired messages in open conversations. Existing attachments are unchanged. Text-only messages cannot become blank; the 3000-character limit remains. An edited label appears for both parties. Original sent time and read receipt remain unchanged. No additional notification is sent.
+- Recall is allowed for one's own unexpired message even in a closed conversation. The sender explicitly confirms. The server clears text and attachment metadata and removes the private stored file in the same database transaction. Both parties see a recalled placeholder; existing downloads cannot be erased from recipients' devices. A recalled message is not counted as unread and cannot be edited or restored. Repeat recall is harmless.
+- Original seven-day retention remains unchanged: tombstones expire based on original sent time. The migration adds two nullable timestamps and preserves old messages.
+- Mutation endpoints require POST, CSRF, a valid participating account, matching application and original sender. No publicly accessible attachment route is introduced.
+- Polling revisions now include edits and recalls even for older messages. Inline forms use AJAX when available and native POST otherwise. The UI defers replacing messages while a message action is open to preserve the unsaved edit; after closing, polling resumes.
+- Tests: `python manage.py test --noinput`, `node tools/test_chat_keyboard.js`, `node tools/test_chat_mutations.js`, `python manage.py makemigrations --check --dry-run`. Route contracts include the new POST-only actions. Render's existing migration build applies `messaging.0003_edit_recall_message`.

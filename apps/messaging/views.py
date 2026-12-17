@@ -1,7 +1,7 @@
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Max
+from hashlib import sha256
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
@@ -9,14 +9,18 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_http_methods
 
 from apps.accounts.models import UserRole
+from apps.applications.models import Application
 from apps.accounts.permissions import role_required
 from apps.applications.views import get_owned_application
 
 from .forms import MessageForm
+from .models import Message
 from .attachments import PREFIX, attachment_mime
 from .retention import active_messages
 from .services import (
     can_send_message,
+    edit_message,
+    recall_message,
     get_conversation,
     get_unread_message_count,
     mark_conversation_as_read,
@@ -125,19 +129,24 @@ def updates(request, application_id):
     if request.GET.get("user") != str(request.user.pk):
         return HttpResponse(status=403)
 
-    qs = active_messages(application)
-    # New messages and read receipts both change this signature.
-    stats = qs.aggregate(total=Count("pk"), last=Max("pk"), seen=Count("read_at"))
-    version = "{total}-{last}-{seen}".format(**stats)
+    rows = list(active_messages(application).select_related("sender").order_by("created_at", "pk"))
+    can_send = can_send_message(application=application, user=request.user)
+    # Hash every row's revision, not just counts; editing or recalling older rows
+    # must invalidate the poll even when the number of messages is unchanged.
+    version = sha256(repr((can_send, [
+        (m.pk, m.updated_at, m.edited_at, m.recalled_at, m.read_at) for m in rows
+    ])).encode()).hexdigest()
     if request.GET.get("version") == version:
         return HttpResponse(status=204)
 
-    rows = list(qs.select_related("sender").order_by("created_at", "pk"))
-    html = render_to_string("messaging/_messages.html", {"conversation_messages": rows}, request=request)
+    html = render_to_string("messaging/_messages.html", {
+        "conversation_messages": rows, "can_send": can_send,
+    }, request=request)
     return JsonResponse({
         "version": version,
         "html": html,
-        "unread": sum(m.recipient_id == request.user.pk and not m.is_read for m in rows),
+        "unread": sum(m.recipient_id == request.user.pk and not m.is_read and not m.recalled_at for m in rows),
+        "can_send": can_send,
     })
 
 
@@ -148,7 +157,7 @@ def attachment_download(request, application_id, message_id):
     """Serve only an unexpired attachment belonging to the current conversation."""
     application = get_owned_application(request, application_id)
     item = get_object_or_404(
-        active_messages(application).exclude(attachment=""),
+        active_messages(application).filter(recalled_at__isnull=True).exclude(attachment=""),
         pk=message_id,
     )
     if request.user.pk not in (item.sender_id, item.recipient_id) or not item.attachment.startswith(PREFIX):
@@ -169,3 +178,37 @@ def attachment_download(request, application_id, message_id):
     response["Cross-Origin-Resource-Policy"] = "same-origin"
     response["Content-Security-Policy"] = "default-src 'none'; sandbox"
     return response
+
+
+def _mutate_message(request, application_id, message_id, operation):
+    ajax = request.headers.get("X-Chat-Request") == "mutate"
+    try:
+        kwargs = dict(actor=request.user, application_id=application_id, message_id=message_id)
+        if operation is edit_message:
+            kwargs["body"] = request.POST.get("body", "")
+        operation(**kwargs)
+    except (Application.DoesNotExist, Message.DoesNotExist) as exc:
+        raise Http404("Không tìm thấy tin nhắn.") from exc
+    except ValidationError as exc:
+        if ajax:
+            return JsonResponse({"error": " ".join(exc.messages)}, status=400)
+        messages.error(request, " ".join(exc.messages))
+    else:
+        if ajax:
+            return HttpResponse(status=204)
+        messages.success(request, "Đã chỉnh sửa tin nhắn." if operation is edit_message else "Đã thu hồi tin nhắn.")
+    return redirect("messaging:conversation", application_id=application_id)
+
+
+@never_cache
+@role_required(UserRole.STUDENT, UserRole.EMPLOYER)
+@require_POST
+def edit(request, application_id, message_id):
+    return _mutate_message(request, application_id, message_id, edit_message)
+
+
+@never_cache
+@role_required(UserRole.STUDENT, UserRole.EMPLOYER)
+@require_POST
+def recall(request, application_id, message_id):
+    return _mutate_message(request, application_id, message_id, recall_message)

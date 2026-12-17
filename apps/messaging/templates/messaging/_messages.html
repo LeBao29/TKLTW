@@ -23,6 +23,9 @@
                 {% endif %}
             </small>
 
+            {% if item.recalled_at %}
+                <div class="my-2 text-muted fst-italic">Tin nhắn đã được thu hồi.</div>
+            {% else %}
             {% if item.body %}
                 <div class="my-2">{{ item.body|linebreaksbr }}</div>
             {% endif %}
@@ -40,11 +43,13 @@
                 </div>
             {% endif %}
 
+            {% endif %}
             <small class="text-muted">
 
                 {{ item.created_at|date:"d/m/Y H:i" }}
 
-                {% if item.sender_id == request.user.pk %}
+                {% if item.edited_at and not item.recalled_at %} · Đã chỉnh sửa{% endif %}
+                {% if item.sender_id == request.user.pk and not item.recalled_at %}
                     ·
                     {% if item.is_read %}
                         Đã đọc
@@ -54,6 +59,35 @@
                 {% endif %}
 
             </small>
+
+            {% if item.sender_id == request.user.pk and not item.recalled_at %}
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    {% if can_send %}
+                        <details data-chat-actions name="chat-message-actions" class="small">
+                            <summary class="text-success" style="cursor:pointer">Chỉnh sửa</summary>
+                            <form method="post" action="{% url 'messaging:edit' item.application_id item.pk %}"
+                                  data-chat-mutation class="mt-2">
+                                {% csrf_token %}
+                                <label for="edit-message-{{ item.pk }}" class="visually-hidden">Chỉnh sửa nội dung</label>
+                                <textarea id="edit-message-{{ item.pk }}" name="body" maxlength="3000" rows="3"
+                                          class="form-control form-control-sm mb-2" {% if not item.attachment %}required{% endif %}>{{ item.body }}</textarea>
+                                <p class="text-danger small mb-1" data-mutation-error role="alert" hidden></p>
+                                <button type="submit" class="btn btn-sm btn-success">Lưu</button>
+                            </form>
+                        </details>
+                    {% endif %}
+                    <details data-chat-actions name="chat-message-actions" class="small">
+                        <summary class="text-danger" style="cursor:pointer">Thu hồi</summary>
+                        <form method="post" action="{% url 'messaging:recall' item.application_id item.pk %}"
+                              data-chat-mutation class="mt-2">
+                            {% csrf_token %}
+                            <p class="small mb-2">Xóa nội dung và tệp đính kèm khỏi cuộc trò chuyện của cả hai bên. Không thể hoàn tác.</p>
+                            <p class="text-danger small mb-1" data-mutation-error role="alert" hidden></p>
+                            <button type="submit" class="btn btn-sm btn-danger">Xác nhận thu hồi</button>
+                        </form>
+                    </details>
+                </div>
+            {% endif %}
 
         </div>
 
