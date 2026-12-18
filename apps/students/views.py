@@ -49,7 +49,7 @@ class StudentDashboardView(StudentOnlyMixin, TemplateView):
         from apps.interviews.models import Interview, InterviewStatus
         from django.utils import timezone
         applications = Application.objects.filter(student=profile)
-        upcoming = Interview.objects.filter(application__student=profile, starts_at__gte=timezone.now(), status__in=[InterviewStatus.PENDING, InterviewStatus.CONFIRMED]).exclude(application__status=ApplicationStatus.WITHDRAWN).select_related("application__opportunity").order_by("starts_at", "pk")
+        upcoming = Interview.objects.filter(application__student=profile, starts_at__gte=timezone.now(), status__in=[InterviewStatus.PENDING, InterviewStatus.CONFIRMED]).filter(application__status__in=[ApplicationStatus.SUBMITTED, ApplicationStatus.REVIEWING, ApplicationStatus.INTERVIEW, ApplicationStatus.OFFERED]).select_related("application__opportunity").order_by("starts_at", "pk")
         ctx["applications_count"] = applications.count()
         ctx["interviews_count"] = upcoming.count()
         ctx["upcoming_interviews"] = list(upcoming[:5])

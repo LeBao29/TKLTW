@@ -33,6 +33,7 @@
         {% if not is_student %}
             <a href="{% url 'interviews:employer-calendar' %}" class="idn-btn idn-btn--secondary">Xem lịch doanh nghiệp</a>
         {% endif %}
+        {% if can_hire %}{% include "applications/_hire_button.html" %}{% endif %}
         {% if can_schedule %}
             <a href="{% url 'interviews:schedule' application.pk %}"
                class="idn-btn idn-btn--primary">

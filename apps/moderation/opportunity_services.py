@@ -15,6 +15,7 @@ from apps.accounts.admin_services import AdminActionError, require_permission
 from apps.accounts.audit import log_event
 from apps.accounts.models import UserStatus
 
+from apps.opportunities.capacity import has_open_slots, with_reserved_count
 from apps.opportunities.lifecycle import effective_status, with_effective_status
 from . import content_rules
 from .models import ModerationKind, ModerationOutcome, ModerationRecord, Report
@@ -85,16 +86,17 @@ def is_publicly_visible(opportunity) -> bool:
         and company.status == "VERIFIED"
         and company.user.status == UserStatus.ACTIVE
         and company.user.is_active
+        and has_open_slots(opportunity)
     )
 
 
 def public_queryset(qs=None, today=None):
     """Tin công khai dạng queryset — CÙNG định nghĩa với ``is_publicly_visible`` (thống kê/tìm kiếm dùng chung)."""
-    from django.db.models import Q
+    from django.db.models import F, Q
 
     qs = qs if qs is not None else opportunity_model().objects.all()
     today = today or timezone.localdate()
-    return qs.filter(status=PUBLISHED, company__status="VERIFIED", company__user__status=UserStatus.ACTIVE, company__user__is_active=True).filter(
+    return with_reserved_count(qs).filter(slots__gt=F('reserved_count')).filter(status=PUBLISHED, company__status="VERIFIED", company__user__status=UserStatus.ACTIVE, company__user__is_active=True).filter(
         Q(deadline__isnull=True) | Q(deadline__gte=today),
         Q(end_date__isnull=True) | Q(end_date__gte=today),
     )

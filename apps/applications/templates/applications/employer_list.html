@@ -201,6 +201,7 @@
                                     Xem chi tiết
 
                                 </a>
+                                {% if application.can_hire %}{% include "applications/_hire_button.html" %}{% endif %}
                                 {% if application.status == "SUBMITTED" or application.status == "REVIEWING" or application.status == "INTERVIEW" %}
                                 <form method="post" action="{% url 'applications:update-status' application.pk %}" class="d-inline-block mt-1" onsubmit="return confirm('Bạn có chắc chắn muốn từ chối hồ sơ ứng tuyển này?')">
                                     {% csrf_token %}

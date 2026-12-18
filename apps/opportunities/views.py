@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 from django.utils import timezone
 from apps.accounts.audit import log_event
+from .capacity import with_reserved_count
 from .lifecycle import effective_status, with_effective_status, RENEWABLE
 
 from apps.accounts.permissions import role_required
@@ -27,7 +28,7 @@ def owned(request, pk, lock=False):
 @role_required("EMPLOYER")
 @require_http_methods(["GET"])
 def listing(request):
-    jobs = with_effective_status(Opportunity.objects.filter(company__user=request.user)).select_related("position").order_by("-created_at", "-pk")
+    jobs = with_reserved_count(with_effective_status(Opportunity.objects.filter(company__user=request.user))).select_related("position").order_by("-created_at", "-pk")
     status = request.GET.get("status", "")
     if status not in S.values:
         status = ""
@@ -76,6 +77,7 @@ def can_delete_draft(job):
 
 def detail_response(request, job, form=None, renewal_form=None):
     current = effective_status(job)
+    job.reserved_count = with_reserved_count(Opportunity.objects.filter(pk=job.pk)).values_list("reserved_count", flat=True).get()
     return render(request, "opportunities/employer_detail.html", {
         "job": job, "editable": current == S.DRAFT,
         "current_status": current, "status_label": S(current).label,

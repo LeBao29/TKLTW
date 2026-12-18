@@ -17,6 +17,9 @@ class ApplicationStatus(models.TextChoices):
     COMPLETED = 'COMPLETED', 'Completed'
     CANCELLED = 'CANCELLED', 'Cancelled'
 
+# Accepted, ongoing and completed placements consume recruitment capacity.
+RESERVED_STATUSES = {ApplicationStatus.ACCEPTED, ApplicationStatus.IN_PROGRESS, ApplicationStatus.COMPLETED}
+
 class Application(BaseModel):
     Status = ApplicationStatus
     student = models.ForeignKey('students.StudentProfile', on_delete=models.PROTECT)

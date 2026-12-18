@@ -158,7 +158,7 @@ def opportunity_search(request):
     interviews = []
     if existing_application_id:
         from apps.interviews.models import Interview
-        interviews = Interview.objects.filter(application_id=existing_application_id, status__in=["PENDING", "CONFIRMED"]).order_by("starts_at")
+        interviews = Interview.objects.filter(application_id=existing_application_id, status__in=["PENDING", "CONFIRMED"], application__status__in=["SUBMITTED", "REVIEWING", "INTERVIEW", "OFFERED"]).order_by("starts_at")
 
     context = {
         "favorites_only": favorites_only,

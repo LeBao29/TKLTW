@@ -1,0 +1,5 @@
+<form method="post" action="{% url 'applications:update-status' application.pk %}" class="d-inline-block mt-2" onsubmit="return confirm('Xác nhận nhận sinh viên vào học việc? Lịch phỏng vấn sẽ không còn hiển thị trên lịch.')">
+  {% csrf_token %}
+  {% if calendar_return %}<input type="hidden" name="return_to" value="calendar"><input type="hidden" name="week" value="{{ week_start|date:'Y-m-d' }}">{% endif %}
+  <button type="submit" name="new_status" value="ACCEPTED" class="idn-btn idn-btn--primary idn-btn--sm" style="white-space:normal">Nhận sinh viên</button>
+</form>

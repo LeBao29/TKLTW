@@ -21,6 +21,7 @@ from .models import (
     Application,
     ApplicationHistory,
     ApplicationStatus,
+    RESERVED_STATUSES,
 )
 
 
@@ -28,16 +29,15 @@ S = ApplicationStatus
 
 
 EMPLOYER_TRANSITIONS = {
-    S.SUBMITTED: {S.REVIEWING, S.REJECTED},
+    S.SUBMITTED: {S.REVIEWING, S.REJECTED, S.ACCEPTED},
     S.REVIEWING: {
         S.INTERVIEW,
         S.OFFERED,
         S.REJECTED,
+        S.ACCEPTED,
     },
-    S.INTERVIEW: {
-        S.OFFERED,
-        S.REJECTED,
-    },
+    S.INTERVIEW: {S.OFFERED, S.REJECTED, S.ACCEPTED},
+    S.OFFERED: {S.ACCEPTED, S.REJECTED},
     S.ACCEPTED: {
         S.IN_PROGRESS,
     },
@@ -53,11 +53,32 @@ WITHDRAWABLE_STATUSES = {
 }
 
 
-RESERVED_STATUSES = {
-    S.ACCEPTED,
-    S.IN_PROGRESS,
-    S.COMPLETED,
+HIRABLE_STATUSES = {S.SUBMITTED, S.REVIEWING, S.INTERVIEW, S.OFFERED}
+HIRABLE_OPPORTUNITY_STATUSES = {
+    OpportunityStatus.PUBLISHED, OpportunityStatus.PAUSED,
+    OpportunityStatus.CLOSED, OpportunityStatus.EXPIRED,
 }
+
+
+def with_hire_availability(applications):
+    from django.db.models import BooleanField, Case, F, Q, Value, When
+    from apps.opportunities.capacity import reserved_count_expression
+    return applications.annotate(reserved_count=reserved_count_expression("opportunity_id")).annotate(
+        can_hire=Case(
+            When(
+                Q(status__in=HIRABLE_STATUSES, opportunity__status__in=HIRABLE_OPPORTUNITY_STATUSES,
+                  opportunity__company__status=CompanyStatus.VERIFIED,
+                  student__user__is_active=True, student__user__status=UserStatus.ACTIVE,
+                  opportunity__slots__gt=F("reserved_count"))
+                & (Q(opportunity__end_date__isnull=True) | Q(opportunity__end_date__gte=timezone.localdate())),
+                then=Value(True),
+            ), default=Value(False), output_field=BooleanField(),
+        )
+    )
+
+
+def can_hire_application(application):
+    return with_hire_availability(Application.objects.filter(pk=application.pk)).values_list("can_hire", flat=True).get()
 
 
 def require_active_user(user):
@@ -256,6 +277,16 @@ def change_application_status(
     old_status = application.status
 
     if new_status == S.ACCEPTED:
+        if opportunity.status not in HIRABLE_OPPORTUNITY_STATUSES or (
+            opportunity.end_date and opportunity.end_date < timezone.localdate()
+        ):
+            raise ValidationError("Tin học việc không còn đủ điều kiện nhận sinh viên.")
+        if not application.student.user.is_active or application.student.user.status != UserStatus.ACTIVE:
+            raise ValidationError("Tài khoản sinh viên không hoạt động.")
+        company = opportunity.company
+        if company.status != CompanyStatus.VERIFIED:
+            raise ValidationError("Doanh nghiệp chưa được xác minh.")
+        require_active_user(company.user)
 
         reserved_count = Application.objects.filter(
             opportunity=opportunity,
@@ -264,7 +295,7 @@ def change_application_status(
             pk=application.pk
         ).count()
 
-        if reserved_count >= opportunity.slots:
+        if not opportunity.slots or reserved_count >= opportunity.slots:
             raise ValidationError(
                 "Cơ hội học việc đã đủ số lượng."
             )
@@ -284,6 +315,18 @@ def change_application_status(
         actor=actor,
         reason=reason,
     )
+
+    # Preserve past confirmed interviews as completed; cancel outstanding appointments.
+    if new_status == S.ACCEPTED:
+        from apps.interviews.models import Interview, InterviewStatus
+        now = timezone.now()
+        interviews = Interview.objects.filter(application=application)
+        interviews.filter(status=InterviewStatus.CONFIRMED, starts_at__lte=now).update(
+            status=InterviewStatus.COMPLETED, updated_at=now
+        )
+        interviews.filter(status__in=[InterviewStatus.PENDING, InterviewStatus.CONFIRMED]).update(
+            status=InterviewStatus.CANCELLED, updated_at=now
+        )
 
     # Closed applications cannot retain active interviews.
     if new_status in {S.WITHDRAWN, S.REJECTED}:
@@ -309,7 +352,10 @@ def change_application_status(
             recipient=recipient,
             notification_type=NotificationType.APPLICATION,
             title=("Doanh nghiệp đã từ chối hồ sơ ứng tuyển"
-                   if new_status == S.REJECTED else "Cập nhật trạng thái ứng tuyển"),
+                   if new_status == S.REJECTED else
+                   "Doanh nghiệp đã nhận bạn vào học việc"
+                   if new_status == S.ACCEPTED and actor.role == UserRole.EMPLOYER
+                   else "Cập nhật trạng thái ứng tuyển"),
             target_url=reverse(
     "applications:detail",
     kwargs={"pk": application.pk},
@@ -319,6 +365,8 @@ def change_application_status(
                  f"ứng tuyển cho cơ hội '{application.opportunity.title}'." +
                  (f" Lý do: {reason}" if reason else ""))
                 if new_status == S.REJECTED else
+                (f"Doanh nghiệp {application.opportunity.company.name} đã nhận bạn vào học việc cho cơ hội '{application.opportunity.title}'.")
+                if new_status == S.ACCEPTED and actor.role == UserRole.EMPLOYER else
                 (f"Đơn ứng tuyển cho cơ hội '{application.opportunity.title}' "
                  f"đã chuyển sang trạng thái '{application.get_status_display()}'.")
             ),

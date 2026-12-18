@@ -281,6 +281,15 @@
 
                     {% endif %}
 
+                    {% if can_hire %}
+                        <div class="mb-3">{% include "applications/_hire_button.html" %}</div>
+                    {% endif %}
+                    {% if can_start %}
+                        <form method="post" action="{% url 'applications:update-status' application.pk %}" class="mb-3">
+                            {% csrf_token %}<button type="submit" name="new_status" value="IN_PROGRESS" class="idn-btn idn-btn--primary">Bắt đầu học việc</button>
+                        </form>
+                    {% endif %}
+
                     {% if can_reject %}
                     <form method="post" action="{% url 'applications:update-status' application.pk %}" class="mb-4" onsubmit="return confirm('Bạn có chắc chắn muốn từ chối hồ sơ ứng tuyển này?')">
                         {% csrf_token %}

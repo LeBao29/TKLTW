@@ -8,11 +8,12 @@ from django.urls import reverse
 from urllib.parse import urlencode
 from datetime import date, datetime, time, timedelta
 from apps.opportunities.models import Opportunity
-from apps.applications.models import ApplicationStatus
 from django.views.decorators.http import require_POST, require_http_methods
 
 from apps.accounts.models import UserRole
 from apps.accounts.permissions import role_required
+from apps.applications.services import can_hire_application, with_hire_availability, HIRABLE_STATUSES
+from apps.applications.models import Application
 from apps.applications.views import get_owned_application
 
 from .forms import InterviewScheduleForm, InterviewStatusForm
@@ -53,6 +54,7 @@ def interview_list(request, application_id):
             "interviews": interviews,
             "is_student": is_student,
             "can_schedule": can_schedule,
+            "can_hire": not is_student and can_hire_application(application),
             "now": timezone.now(),
             "layout": (
                 "layouts/student.html"
@@ -202,7 +204,7 @@ def employer_calendar(request):
     scoped = scoped.select_related("application__student", "application__opportunity").order_by("starts_at", "pk")
     events = list(scoped.filter(starts_at__gte=start_at, starts_at__lt=end_at)
                   .exclude(status=InterviewStatus.DECLINED)
-                  .exclude(application__status=ApplicationStatus.REJECTED))
+                  .filter(application__status__in=HIRABLE_STATUSES))
     days = []
     for index, label in enumerate(("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")):
         day = start + timedelta(days=index)
@@ -211,8 +213,13 @@ def employer_calendar(request):
         days.append({"date": day, "label": label, "events": [
             item for item in events if day_start <= item.starts_at < day_end
         ]})
-    upcoming = scoped.filter(starts_at__gte=timezone.now(), status__in=ACTIVE_INTERVIEW_STATUSES,
-                             application__status__in=SCHEDULABLE_APPLICATION_STATUSES)[:20]
+    upcoming = list(scoped.filter(starts_at__gte=timezone.now(), status__in=ACTIVE_INTERVIEW_STATUSES,
+                             application__status__in=SCHEDULABLE_APPLICATION_STATUSES)[:20])
+    eligible = set(with_hire_availability(Application.objects.filter(
+        pk__in={item.application_id for item in events + upcoming}
+    )).filter(can_hire=True).values_list("pk", flat=True))
+    for item in events + upcoming:
+        item.can_hire = item.application_id in eligible
     return render(request, "interviews/calendar.html", {
         "days": days, "week_start": start, "week_end": end - timedelta(days=1),
         "previous_week": start - timedelta(days=7), "next_week": end,

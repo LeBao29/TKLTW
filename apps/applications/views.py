@@ -2,6 +2,8 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404
+from django.urls import reverse
+from urllib.parse import urlencode
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -22,6 +24,8 @@ from .forms import (
 from .models import Application, ApplicationStatus
 from .services import (
     EMPLOYER_TRANSITIONS,
+    can_hire_application,
+    with_hire_availability,
     WITHDRAWABLE_STATUSES,
     submit_application,
     withdraw_application,
@@ -131,6 +135,10 @@ def application_detail(request, pk):
         )
     )
 
+    can_hire = not is_student and can_hire_application(application)
+    if not can_hire:
+        allowed_statuses = allowed_statuses - {S.ACCEPTED}
+
     replacement_application_id = None
     can_reapply = False
     if is_student and application.status == S.WITHDRAWN:
@@ -144,6 +152,8 @@ def application_detail(request, pk):
 
     context = {
         "can_reapply": can_reapply,
+        "can_hire": can_hire,
+        "can_start": not is_student and application.status == S.ACCEPTED,
         "can_schedule_interview": not is_student and can_schedule_interview(application),
         "replacement_application_id": replacement_application_id,
         "application": application,
@@ -264,7 +274,7 @@ def employer_application_list(request):
             raise Http404("Không tìm thấy tin học việc.")
         selected_job = get_object_or_404(jobs, pk=job_pk)
         applications = applications.filter(opportunity=selected_job)
-    applications = with_interview_availability(applications)
+    applications = with_hire_availability(with_interview_availability(applications))
 
     status = request.GET.get("status", "")
 
@@ -317,8 +327,12 @@ def application_update_status(request, pk):
         else:
             messages.success(
                 request,
-                "Cập nhật trạng thái thành công.",
+                "Đã nhận sinh viên vào học việc." if form.cleaned_data["new_status"] == S.ACCEPTED
+                else "Cập nhật trạng thái thành công.",
             )
+            if request.POST.get("return_to") == "calendar":
+                query = urlencode({"week": request.POST.get("week", ""), "job": application.opportunity_id})
+                return redirect(f"{reverse('interviews:employer-calendar')}?{query}")
     else:
         messages.error(
             request,
