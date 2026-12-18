@@ -30,6 +30,7 @@
         {% elif url_home %}
           <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ url_home }}">Không gian của tôi</a>
         {% endif %}
+        {% include "components/notification_bell.html" %}
         {% if url_logout %}
         <form method="post" action="{{ url_logout }}" class="m-0">
           {% csrf_token %}

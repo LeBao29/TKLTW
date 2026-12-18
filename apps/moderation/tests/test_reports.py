@@ -37,6 +37,15 @@ class SubmitReportServiceTests(ModerationTestCase):
         row = AuditLog.objects.get(action="report_submitted")
         self.assertEqual((row.actor_id, row.target_type, row.target_id), (self.student.pk, "moderation.Report", report.pk))
 
+    def test_new_report_notifies_only_authorized_admins(self):
+        authorized = self.make_admin("report-handler@example.com", codes=("moderation.handle_report",))
+        unauthorized = self.make_admin("report-no-permission@example.com")
+        report = self.submit()
+        self.assertEqual({note["recipient"].pk for note in NOTIFICATIONS}, {self.student.pk, authorized.pk})
+        self.assertNotIn(unauthorized.pk, {note["recipient"].pk for note in NOTIFICATIONS})
+        alert = next(note for note in NOTIFICATIONS if note["recipient"] == authorized)
+        self.assertEqual(alert["target_url"], reverse("moderation:report-detail", args=[report.pk]))
+
     def test_opportunity_target_success(self):
         opp = self.make_opportunity(self.company)
         report = self.submit(target_opportunity=opp)

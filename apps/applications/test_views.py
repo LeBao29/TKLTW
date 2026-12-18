@@ -617,7 +617,10 @@ class NotificationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json(),
-            {"unread_count": 1},
+            {"unread_count": 1, "latest_unread": {
+                "id": self.notification1.pk, "title": self.notification1.title,
+                "body": self.notification1.body, "type": self.notification1.type,
+            }},
         )
 
     # NV03
@@ -720,9 +723,7 @@ class NotificationViewTests(TestCase):
     # NV10
     def test_10_admin_cannot_access_participant_notifications(self):
         self.client.force_login(self.admin)
-
-        response = self.client.get(
-            reverse("notifications:list")
-        )
-
-        self.assertEqual(response.status_code, 403)
+        response = self.client.get(reverse("notifications:list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["notifications"]), [])
+        self.assertEqual(self.client.post(reverse("notifications:mark-read", args=[self.notification1.pk])).status_code, 404)

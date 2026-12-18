@@ -281,6 +281,16 @@
 
                     {% endif %}
 
+                    {% if can_reject %}
+                    <form method="post" action="{% url 'applications:update-status' application.pk %}" class="mb-4" onsubmit="return confirm('Bạn có chắc chắn muốn từ chối hồ sơ ứng tuyển này?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="new_status" value="REJECTED">
+                        <label for="reject-reason" class="form-label">Lý do từ chối (không bắt buộc)</label>
+                        <textarea id="reject-reason" name="reason" class="form-control mb-2" rows="2" maxlength="1000"></textarea>
+                        <button type="submit" class="idn-btn idn-btn--danger">Từ chối ứng viên</button>
+                    </form>
+                    {% endif %}
+
                     {% if can_update %}
 
                     <form method="post"

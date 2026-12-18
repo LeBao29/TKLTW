@@ -28,7 +28,7 @@ S = ApplicationStatus
 
 
 EMPLOYER_TRANSITIONS = {
-    S.SUBMITTED: {S.REVIEWING},
+    S.SUBMITTED: {S.REVIEWING, S.REJECTED},
     S.REVIEWING: {
         S.INTERVIEW,
         S.OFFERED,
@@ -285,8 +285,8 @@ def change_application_status(
         reason=reason,
     )
 
-    # A withdrawn application cannot retain an active interview.
-    if new_status == S.WITHDRAWN:
+    # Closed applications cannot retain active interviews.
+    if new_status in {S.WITHDRAWN, S.REJECTED}:
         from apps.interviews.models import Interview, InterviewStatus
         Interview.objects.filter(
             application=application,
@@ -308,16 +308,19 @@ def change_application_status(
         create_notification(
             recipient=recipient,
             notification_type=NotificationType.APPLICATION,
-            title="Cập nhật trạng thái ứng tuyển",
+            title=("Doanh nghiệp đã từ chối hồ sơ ứng tuyển"
+                   if new_status == S.REJECTED else "Cập nhật trạng thái ứng tuyển"),
             target_url=reverse(
     "applications:detail",
     kwargs={"pk": application.pk},
 ),
             body=(
-                f"Đơn ứng tuyển cho cơ hội "
-                f"'{application.opportunity.title}' "
-                f"đã chuyển sang trạng thái "
-                f"'{application.get_status_display()}'."
+                (f"Doanh nghiệp {application.opportunity.company.name} đã từ chối hồ sơ "
+                 f"ứng tuyển cho cơ hội '{application.opportunity.title}'." +
+                 (f" Lý do: {reason}" if reason else ""))
+                if new_status == S.REJECTED else
+                (f"Đơn ứng tuyển cho cơ hội '{application.opportunity.title}' "
+                 f"đã chuyển sang trạng thái '{application.get_status_display()}'.")
             ),
         )
 

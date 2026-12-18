@@ -97,10 +97,10 @@ moderation:report-reply,302,403,403,405
 moderation:report-resolve,302,403,403,405
 moderation:report-take,302,403,403,405
 moderation:report-user,302,200,200,403
-notifications:list,302,200,200,403
-notifications:mark-all-read,302,405,405,403
-notifications:mark-read,302,405,405,403
-notifications:unread-count,302,200,200,403
+notifications:list,302,200,200,200
+notifications:mark-all-read,302,405,405,405
+notifications:mark-read,302,405,405,405
+notifications:unread-count,302,200,200,200
 opportunities:action,302,403,405,403
 opportunities:create,302,403,200,403
 opportunities:detail,302,403,200,403

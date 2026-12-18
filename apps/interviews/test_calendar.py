@@ -108,6 +108,53 @@ class EmployerCalendarTests(TestCase):
         self.assertEqual(Interview.objects.get(pk=event.pk).status, InterviewStatus.CANCELLED)
         self.assertContains(self.client.get(reverse("interviews:list", args=[self.application.pk])), "Tạo lịch phỏng vấn")
 
+    def test_declined_interview_disappears_but_history_and_notification_remain(self):
+        event = self.create_event(self.application, self.employer)
+        self.client.force_login(self.student)
+        self.client.post(reverse("interviews:update-status", args=[self.application.pk, event.pk]),
+                         {"new_status": "DECLINED"})
+        self.client.force_login(self.employer)
+        response = self.client.get(self.calendar, {"week": self.start.date()})
+        self.assertNotIn(event.pk, {i.pk for day in response.context["days"] for i in day["events"]})
+        self.assertFalse(response.context["upcoming"])
+        self.assertEqual(Interview.objects.get(pk=event.pk).status, InterviewStatus.DECLINED)
+        history = self.client.get(reverse("interviews:list", args=[self.application.pk]))
+        self.assertContains(history, "Đã từ chối")
+        data = self.client.get(reverse("notifications:unread-count")).json()
+        self.assertEqual(data["latest_unread"]["title"], "Sinh viên đã từ chối lịch phỏng vấn")
+        self.assertIn(self.application.student.full_name, data["latest_unread"]["body"])
+        self.assertContains(self.client.get(reverse("public-home")), "data-notification-bell")
+        self.assertContains(history, "Tạo lịch phỏng vấn")
+
+    def test_employer_rejects_applicant_and_cancels_interview(self):
+        event = self.create_event(self.application, self.employer)
+        url = reverse("applications:update-status", args=[self.application.pk])
+        self.assertContains(self.client.get(reverse("applications:detail", args=[self.application.pk])), "Từ chối ứng viên")
+        self.client.force_login(self.other_employer)
+        self.assertIn(self.client.post(url, {"new_status": "REJECTED"}).status_code, (403, 404))
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.post(url, {"new_status": "REJECTED"}).status_code, 403)
+        self.client.force_login(self.employer)
+        self.client.post(url, {"new_status": "REJECTED", "reason": "Chưa phù hợp"})
+        self.application.refresh_from_db()
+        event.refresh_from_db()
+        self.assertEqual(self.application.status, ApplicationStatus.REJECTED)
+        self.assertEqual(event.status, InterviewStatus.CANCELLED)
+        self.assertTrue(ApplicationHistory.objects.filter(application=self.application, to_status=ApplicationStatus.REJECTED).exists())
+        self.assertNotContains(self.client.get(self.calendar, {"week": self.start.date()}), self.application.student.full_name)
+        self.client.force_login(self.student)
+        data = self.client.get(reverse("notifications:unread-count")).json()
+        self.assertEqual(data["latest_unread"]["title"], "Doanh nghiệp đã từ chối hồ sơ ứng tuyển")
+        self.assertIn("Chưa phù hợp", data["latest_unread"]["body"])
+
+    def test_employer_can_reject_new_submission_directly(self):
+        path = reverse("applications:detail", args=[self.application.pk])
+        self.assertContains(self.client.get(path), "Từ chối ứng viên")
+        self.client.post(reverse("applications:update-status", args=[self.application.pk]), {"new_status": "REJECTED"})
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.status, ApplicationStatus.REJECTED)
+        self.assertNotContains(self.client.get(path), "Từ chối ứng viên")
+
     def test_calendar_roles_and_methods(self):
         self.assertEqual(self.client.post(self.calendar).status_code, 405)
         for user in (self.student, self.data["admin"]):

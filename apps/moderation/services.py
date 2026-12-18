@@ -195,4 +195,10 @@ def submit_report(*, reporter, reason_type, description, target_user=None, targe
         )
     notify(reporter, "REPORT_RECEIVED", "Đã ghi nhận báo cáo", f"Báo cáo {report.code} đã được tiếp nhận và sẽ được xử lý.",
            target_url=reverse("moderation:my-report-detail", args=[report.pk]))
+    # Only administrators who can handle reports receive the incoming-work alert.
+    for admin in User.objects.filter(role=UserRole.ADMIN, is_active=True, status=UserStatus.ACTIVE):
+        if admin.has_perm("moderation.handle_report"):
+            notify(admin, "REPORT_RECEIVED", "Có báo cáo vi phạm mới",
+                   f"Báo cáo {report.code} đang chờ xử lý.",
+                   target_url=reverse("moderation:report-detail", args=[report.pk]))
     return report

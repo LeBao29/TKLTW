@@ -165,6 +165,7 @@ def application_detail(request, pk):
             and application.status == S.OFFERED
         ),
         "can_update": bool(allowed_statuses),
+        "can_reject": S.REJECTED in allowed_statuses,
         "withdraw_form": ApplicationWithdrawForm(),
         "status_form": ApplicationStatusForm(
             allowed_statuses=allowed_statuses

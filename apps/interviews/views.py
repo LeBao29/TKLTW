@@ -8,6 +8,7 @@ from django.urls import reverse
 from urllib.parse import urlencode
 from datetime import date, datetime, time, timedelta
 from apps.opportunities.models import Opportunity
+from apps.applications.models import ApplicationStatus
 from django.views.decorators.http import require_POST, require_http_methods
 
 from apps.accounts.models import UserRole
@@ -15,7 +16,7 @@ from apps.accounts.permissions import role_required
 from apps.applications.views import get_owned_application
 
 from .forms import InterviewScheduleForm, InterviewStatusForm
-from .models import Interview
+from .models import Interview, InterviewStatus
 from .services import (
     ACTIVE_INTERVIEW_STATUSES,
     can_schedule_interview,
@@ -199,7 +200,9 @@ def employer_calendar(request):
         selected_job = get_object_or_404(jobs, pk=job_pk)
         scoped = scoped.filter(application__opportunity=selected_job)
     scoped = scoped.select_related("application__student", "application__opportunity").order_by("starts_at", "pk")
-    events = list(scoped.filter(starts_at__gte=start_at, starts_at__lt=end_at))
+    events = list(scoped.filter(starts_at__gte=start_at, starts_at__lt=end_at)
+                  .exclude(status=InterviewStatus.DECLINED)
+                  .exclude(application__status=ApplicationStatus.REJECTED))
     days = []
     for index, label in enumerate(("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")):
         day = start + timedelta(days=index)

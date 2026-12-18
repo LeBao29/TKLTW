@@ -201,6 +201,12 @@
                                     Xem chi tiết
 
                                 </a>
+                                {% if application.status == "SUBMITTED" or application.status == "REVIEWING" or application.status == "INTERVIEW" %}
+                                <form method="post" action="{% url 'applications:update-status' application.pk %}" class="d-inline-block mt-1" onsubmit="return confirm('Bạn có chắc chắn muốn từ chối hồ sơ ứng tuyển này?')">
+                                    {% csrf_token %}
+                                    <button type="submit" name="new_status" value="REJECTED" class="idn-btn idn-btn--danger idn-btn--sm">Từ chối</button>
+                                </form>
+                                {% endif %}
                                 {% if application.can_schedule_interview %}
                                 <a href="{% url 'interviews:schedule' application.pk %}" class="idn-btn idn-btn--primary idn-btn--sm mt-1">
                                     Tạo lịch phỏng vấn

@@ -307,16 +307,23 @@ def update_interview_status(
         update_fields=["status", "updated_at"]
     )
 
+    title = "Cập nhật lịch phỏng vấn"
+    body = (
+        f"Lịch phỏng vấn cho cơ hội '{application.opportunity.title}' "
+        f"đã chuyển sang trạng thái '{interview.get_status_display()}'."
+    )
+    if actor.role == UserRole.STUDENT and new_status == S.DECLINED:
+        title = "Sinh viên đã từ chối lịch phỏng vấn"
+        body = (
+            f"{application.student.full_name} đã từ chối lịch phỏng vấn "
+            f"cho cơ hội '{application.opportunity.title}'. "
+            "Bạn có thể gửi lịch mới hoặc từ chối hồ sơ ứng tuyển."
+        )
     create_notification(
         recipient=recipient,
         notification_type=NotificationType.INTERVIEW,
-        title="Cập nhật lịch phỏng vấn",
-        body=(
-            f"Lịch phỏng vấn cho cơ hội "
-            f"'{application.opportunity.title}' "
-            f"đã chuyển sang trạng thái "
-            f"'{interview.get_status_display()}'."
-        ),
+        title=title,
+        body=body,
         target_url=reverse(
             "interviews:list",
             kwargs={"application_id": application.pk},

@@ -18,7 +18,7 @@
     <div class="col-md-auto"><button class="idn-btn idn-btn--primary">Xem lịch</button></div>
   </form>
 </section>
-<section class="idn-card mb-3">
+<section class="idn-card mb-3" data-interview-calendar-fragment="week">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <a class="idn-btn idn-btn--secondary idn-btn--sm" href="?week={{ previous_week|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">← Tuần trước</a>
     <div class="text-center"><h2 class="h5 mb-1">{{ week_start|date:"d/m/Y" }} – {{ week_end|date:"d/m/Y" }}</h2><a href="?week={{ today|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">Tuần này</a></div>
@@ -40,7 +40,7 @@
     </table>
   </div>
 </section>
-<section class="idn-card">
+<section class="idn-card" data-interview-calendar-fragment="upcoming">
   <h2 class="idn-card-title">Lịch phỏng vấn sắp tới</h2>
   {% for item in upcoming %}
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-3">

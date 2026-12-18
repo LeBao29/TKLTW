@@ -1,0 +1,12 @@
+{% if request.user.is_authenticated and request.user.can_login %}
+  {% url 'notifications:list' as bell_url %}
+  {% url 'notifications:unread-count' as bell_status_url %}
+  {% if bell_url and bell_status_url %}
+    <a class="idn-notification-bell" href="{{ bell_url }}" aria-label="Thông báo" title="Thông báo"
+       data-notification-bell data-notification-status="{{ bell_status_url }}"
+       {% if request.resolver_match.url_name == 'public-home' or request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'overview' %}data-notification-initial{% endif %}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+      <span class="idn-notification-dot" aria-hidden="true" hidden></span>
+    </a>
+  {% endif %}
+{% endif %}
