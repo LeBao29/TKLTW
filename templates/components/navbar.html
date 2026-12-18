@@ -1,5 +1,5 @@
 <header class="idn-navbar">
-  <div class="idn-container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
+  <div class="idn-container idn-navbar-inner d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
     <a class="idn-brand" href="/">internDN.</a>
 
     {% url 'search:opportunity_search' as url_search %}
@@ -9,7 +9,7 @@
     {% url 'accounts:logout' as url_logout %}
     {% url 'accounts:home' as url_home %}
 
-    <nav class="d-flex flex-wrap align-items-center gap-1" aria-label="Điều hướng chính">
+    <nav class="idn-navbar-links d-flex flex-wrap align-items-center gap-1" aria-label="Điều hướng chính">
       {% if url_search %}
       <a class="idn-nav-link {% if request.resolver_match.app_name == 'search' %}is-active{% endif %}" href="{{ url_search }}">Cơ hội học việc</a>
       {% endif %}
@@ -20,7 +20,7 @@
       {% if url_public_home %}<a class="idn-nav-link" href="{{ url_public_home }}#gioi-thieu">Giới thiệu</a>{% endif %}
     </nav>
 
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="idn-navbar-actions d-flex flex-wrap align-items-center gap-2">
       {% if user.is_authenticated %}
         {% if user.role == 'STUDENT' %}
           {% url 'students:dashboard' as dashboard_url %}
@@ -43,9 +43,9 @@
         {% endif %}
       {% else %}
         {% if url_login %}
-        <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ url_login }}">Đăng nhập</a>
+        <a class="idn-btn idn-btn--secondary idn-btn--sm idn-navbar-login" href="{{ url_login }}">Đăng nhập</a>
         {% endif %}
-        {% if url_register %}
+        {% if url_register and request.resolver_match.url_name != 'public-home' %}
         <a class="idn-btn idn-btn--primary idn-btn--sm" href="{{ url_register }}">Đăng ký</a>
         {% endif %}
       {% endif %}

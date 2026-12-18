@@ -35,6 +35,25 @@ class PublicHomeTests(TestCase):
             self.assertContains(response, "Dành cho doanh nghiệp")
         self.assertContains(self.client.get(home_url), 'id="gioi-thieu"')
 
+    def test_expanded_home_about_and_guest_navigation(self):
+        from django.contrib.staticfiles import finders
+
+        response = self.client.get(reverse("public-home"))
+        self.assertContains(response, "Kết nối hôm nay.")
+        self.assertContains(response, "Vững bước ngày mai.")
+        self.assertContains(response, 'class="home-audience-card"', count=2)
+        self.assertContains(response, 'class="home-journey-steps"')
+        self.assertContains(response, "Sẵn sàng bắt đầu hành trình học việc?")
+        self.assertContains(response, "images/home-about-team.webp")
+        self.assertIsNotNone(finders.find("images/home-about-team.webp"))
+        html = response.content.decode(response.charset)
+        header = html.split("</header>", 1)[0]
+        self.assertIn(reverse("accounts:login"), header)
+        self.assertNotIn(reverse("accounts:register-student"), header)
+        self.assertContains(response, reverse("accounts:register-student"))
+        self.assertContains(response, reverse("accounts:register-employer"))
+        self.assertContains(response, reverse("search:opportunity_search"))
+
     def test_auth_pages_share_brand_layout(self):
         for name in ("accounts:login", "accounts:register-student", "accounts:register-employer"):
             with self.subTest(name=name):
