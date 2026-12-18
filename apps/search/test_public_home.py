@@ -52,6 +52,16 @@ class PublicHomeTests(TestCase):
                         self.assertIn(f'action="{reverse("accounts:logout")}"', header)
                         self.assertIn('method="post"', header)
                         self.assertIn("Đăng xuất", header)
+                    self.assertNotIn("Dashboard sinh viên", header)
+                    self.assertNotIn("Dashboard doanh nghiệp", header)
+                    if role == "STUDENT":
+                        self.assertIn(reverse("students:profile"), header)
+                        self.assertIn("Hồ sơ cá nhân", header)
+                    elif role == "EMPLOYER":
+                        self.assertIn(reverse("companies:profile-edit"), header)
+                        self.assertIn("Hồ sơ doanh nghiệp", header)
+                    elif role == "ADMIN":
+                        self.assertIn(reverse("accounts:home"), header)
                     if page != "public-home":
                         self.assertIn('aria-current="page"', header)
 
