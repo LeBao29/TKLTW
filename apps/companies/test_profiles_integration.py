@@ -185,6 +185,41 @@ class CompaniesAppTest(TestCase):
         self.assertEqual(resp_detail.status_code, 200)
         self.assertNotContains(resp_detail, "0409998882")
 
+    def test_public_directory_cards_preserve_links_search_and_logo(self):
+        company = CompanyProfile.objects.create(
+            user=self.emp1, name="Studio North", tax_code="0401112223",
+            field="Thiết kế web", address="Hải Châu, Đà Nẵng",
+            contact_name="HR", contact_email=self.emp1.email,
+            status=ReviewStatus.VERIFIED,
+            logo=SimpleUploadedFile("logo.png", VALID_PNG, content_type="image/png"),
+            description="Phát triển sản phẩm số.",
+        )
+        other = CompanyProfile.objects.create(
+            user=self.emp2, name="DataLab", tax_code="0401112224",
+            field="AI", address="Sơn Trà, Đà Nẵng",
+            contact_name="HR", contact_email=self.emp2.email,
+            status=ReviewStatus.VERIFIED,
+        )
+        url = reverse("companies:public-list")
+        response = self.client.get(url)
+        self.assertContains(response, 'class="directory-company-card h-100"', count=2)
+        self.assertContains(response, "css/company-directory.css")
+        self.assertContains(response, reverse("companies:public-detail", args=[company.pk]))
+        self.assertContains(response, reverse("companies:public-detail", args=[other.pk]))
+        self.assertContains(response, reverse("company-logo", args=[company.pk]))
+        self.assertContains(response, "directory-company-initial")
+        self.assertContains(response, company.description)
+        self.assertContains(response, "Doanh nghiệp chưa cập nhật giới thiệu.")
+        self.assertNotContains(response, company.tax_code)
+        self.assertEqual(self.client.get(reverse("companies:public-detail", args=[company.pk])).status_code, 200)
+        logo_response = self.client.get(reverse("company-logo", args=[company.pk]))
+        self.assertEqual(logo_response.status_code, 200)
+        logo_response.close()
+        filtered = self.client.get(url, {"q": "Thiết kế web"})
+        self.assertContains(filtered, company.name)
+        self.assertNotContains(filtered, other.name)
+        self.assertContains(self.client.get(url, {"q": "No match"}), "Chưa có doanh nghiệp phù hợp")
+
     def test_roadmap_public_jobs_and_dashboard_are_company_scoped(self):
         from apps.catalogs.models import Position
         from apps.opportunities.models import Opportunity

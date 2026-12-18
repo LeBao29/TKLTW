@@ -1,6 +1,9 @@
 {% extends "layouts/public.html" %}
+{% load static %}
 
 {% block title %}Doanh nghiệp tiếp nhận học việc — InternDN{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/company-directory.css' %}?v=1">{% endblock %}
 
 {% block content %}
 <div class="idn-page-header">
@@ -24,26 +27,41 @@
   <div class="row g-4">
     {% for company in companies %}
       <div class="col-md-6 col-lg-4">
-        <div class="idn-card h-100 d-flex flex-column justify-content-between">
-          <div>
-            <div class="d-flex align-items-center gap-3 mb-3">
+        <article class="directory-company-card h-100" aria-labelledby="company-name-{{ company.pk }}">
+          <div class="directory-company-header">
+            <div class="directory-company-identity">
               {% if company.logo %}
-                <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="idn-logo">
+                <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="directory-company-logo" loading="lazy" width="72" height="72">
               {% else %}
-                <div class="idn-logo">{{ company.name|slice:":1"|upper }}</div>
+                <span class="directory-company-logo directory-company-initial" aria-hidden="true">{{ company.name|slice:":1"|upper }}</span>
               {% endif %}
-              <div>
-                <h2 class="idn-card-title mb-1">{{ company.name }}</h2>
-                {% include "components/status_badge.html" with status=company.status label="Đã xác minh" %}
+              <div class="directory-company-heading">
+                <h2 id="company-name-{{ company.pk }}">{{ company.name }}</h2>
+                <span class="directory-company-verified"><i data-lucide="shield-check" aria-hidden="true"></i>Đã xác minh</span>
               </div>
             </div>
-            <div class="idn-muted small mb-2">{{ company.field }} · {{ company.address }}</div>
+          </div>
+          <div class="directory-company-body">
+            <dl class="directory-company-meta">
+              <div>
+                <dt><i data-lucide="briefcase-business" aria-hidden="true"></i>Lĩnh vực</dt>
+                <dd>{{ company.field }}</dd>
+              </div>
+              <div>
+                <dt><i data-lucide="map-pin" aria-hidden="true"></i>Địa chỉ</dt>
+                <dd>{{ company.address }}</dd>
+              </div>
+            </dl>
             {% if company.description %}
-              <p class="small mb-3">{{ company.description|truncatewords:24 }}</p>
+              <p class="directory-company-description">{{ company.description|striptags|truncatewords:28 }}</p>
+            {% else %}
+              <p class="directory-company-description directory-company-empty">Doanh nghiệp chưa cập nhật giới thiệu.</p>
             {% endif %}
           </div>
-          <a class="fw-semibold small" href="{% url 'companies:public-detail' company.pk %}">Xem thông tin doanh nghiệp →</a>
-        </div>
+          <div class="directory-company-footer">
+            <a class="directory-company-link" href="{% url 'companies:public-detail' company.pk %}" aria-label="Xem thông tin doanh nghiệp: {{ company.name }}">Xem thông tin doanh nghiệp <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
       </div>
     {% endfor %}
   </div>
