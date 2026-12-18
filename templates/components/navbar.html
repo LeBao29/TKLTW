@@ -1,0 +1,47 @@
+<header class="idn-navbar">
+  <div class="idn-container idn-navbar-inner">
+    <a class="idn-brand" href="/">internDN.</a>
+
+    {% url 'search:opportunity_search' as url_search %}
+    {% url 'companies:public-list' as url_companies %}
+    {% url 'accounts:login' as url_login %}
+    {% url 'accounts:logout' as url_logout %}
+    {% url 'accounts:home' as url_home %}
+
+    <nav class="idn-navbar-links" aria-label="Điều hướng chính">
+      {% if url_search %}
+      <a class="idn-nav-link {% if request.resolver_match.app_name == 'search' %}is-active{% endif %}" href="{{ url_search }}"{% if request.resolver_match.app_name == 'search' %} aria-current="page"{% endif %}>Cơ hội học việc</a>
+      {% endif %}
+      {% if url_companies %}
+      <a class="idn-nav-link {% if request.resolver_match.app_name == 'companies' %}is-active{% endif %}" href="{{ url_companies }}"{% if request.resolver_match.app_name == 'companies' %} aria-current="page"{% endif %}>Doanh nghiệp</a>
+      {% endif %}
+      {% url 'public-home' as url_public_home %}
+      {% if url_public_home %}<a class="idn-nav-link" href="{{ url_public_home }}#gioi-thieu">Giới thiệu</a>{% endif %}
+    </nav>
+
+    <div class="idn-navbar-actions">
+      {% if user.is_authenticated %}
+        {% if user.role == 'STUDENT' %}
+          {% url 'students:profile' as profile_url %}
+          {% if profile_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ profile_url }}">Hồ sơ cá nhân</a>{% endif %}
+        {% elif user.role == 'EMPLOYER' %}
+          {% url 'companies:profile-edit' as profile_url %}
+          {% if profile_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ profile_url }}">Hồ sơ doanh nghiệp</a>{% endif %}
+        {% elif url_home %}
+          <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ url_home }}">Không gian của tôi</a>
+        {% endif %}
+        {% include "components/notification_bell.html" %}
+        {% if url_logout %}
+        <form method="post" action="{{ url_logout }}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="idn-btn idn-btn--primary idn-btn--sm">Đăng xuất</button>
+        </form>
+        {% endif %}
+      {% else %}
+        {% if url_login %}
+        <a class="idn-btn idn-btn--secondary idn-btn--sm idn-navbar-login" href="{{ url_login }}{% if request.resolver_match.app_name == 'search' %}?next={{ request.get_full_path|urlencode }}{% endif %}">Đăng nhập</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</header>

@@ -1,0 +1,6 @@
+{% extends "layouts/employer.html" %}
+{% block breadcrumb %}Doanh nghiệp / Tin học việc / Soạn tin{% endblock %}
+{% block content %}
+<div class="idn-page-header"><div><h1 class="idn-page-title">{% if job %}Chỉnh sửa tin{% else %}Đăng tin học việc mới{% endif %}</h1><p class="idn-page-subtitle">Lưu bản nháp trước khi khai báo kỹ năng và lịch tiếp nhận.</p></div><a class="idn-btn idn-btn--secondary" href="{% url 'opportunities:list' %}">Quay lại</a></div>
+<form method="post" class="idn-card">{% csrf_token %}{{ form.non_field_errors }}<div class="row g-3">{% for field in form %}<div class="{% if field.name == 'description' or field.name == 'benefits' or field.name == 'conditions' %}col-12{% else %}col-md-6{% endif %} idn-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div><button class="idn-btn idn-btn--primary mt-4" type="submit">Lưu bản nháp</button></form>
+{% endblock %}

@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases
+db.sqlite3
+db.sqlite3-journal
+
+# Django generated files
+staticfiles/
+media/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor and operating system files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Integration test database
+db_integration_test.sqlite3
+db_integration_test.sqlite3-*
+
+# Local database development artifacts
+/evidence/
+/archive/
+/InternDN_Standardized_Source.zip
+/workspace_manifest.json
+/workspace_sync.ps1
+/workspace_standardization_report.md
+/workspace_regression_results.txt
+/Git_audit.txt
+*.dump
+*.backup
+*.sqlite3
+/db_full_local.sqlite3-*

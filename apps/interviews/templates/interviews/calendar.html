@@ -1,0 +1,52 @@
+{% extends "layouts/employer.html" %}
+{% block title %}Lịch phỏng vấn doanh nghiệp{% endblock %}
+{% block breadcrumb %}Doanh nghiệp / Lịch{% endblock %}
+{% block content %}
+<div class="idn-page-header">
+  <div><h1 class="idn-page-title">Lịch</h1><p class="idn-page-subtitle">Lịch phỏng vấn tự động cập nhật từ các đơn ứng tuyển.</p></div>
+  <a class="idn-btn idn-btn--primary" href="{% url 'applications:employer-list' %}{% if selected_job %}?job={{ selected_job.pk }}{% endif %}"><i data-lucide="calendar-plus"></i>Chọn ứng viên / Tạo lịch</a>
+</div>
+<section class="idn-card mb-3">
+  <form method="get" class="row align-items-end g-3">
+    <div class="col-md-5"><label for="calendar-job" class="form-label">Tin học việc</label>
+      <select class="form-select" id="calendar-job" name="job">
+        <option value="">Tất cả tin</option>
+        {% for job in jobs %}<option value="{{ job.pk }}" {% if selected_job.pk == job.pk %}selected{% endif %}>{{ job.title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4"><label for="calendar-week" class="form-label">Chọn ngày trong tuần</label><input class="form-control" id="calendar-week" type="date" name="week" value="{{ week_start|date:'Y-m-d' }}"></div>
+    <div class="col-md-auto"><button class="idn-btn idn-btn--primary">Xem lịch</button></div>
+  </form>
+</section>
+<section class="idn-card mb-3" data-interview-calendar-fragment="week">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a class="idn-btn idn-btn--secondary idn-btn--sm" href="?week={{ previous_week|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">← Tuần trước</a>
+    <div class="text-center"><h2 class="h5 mb-1">{{ week_start|date:"d/m/Y" }} – {{ week_end|date:"d/m/Y" }}</h2><a href="?week={{ today|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">Tuần này</a></div>
+    <a class="idn-btn idn-btn--secondary idn-btn--sm" href="?week={{ next_week|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">Tuần sau →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered align-top mb-0" style="min-width:980px;table-layout:fixed">
+      <thead><tr>{% for day in days %}<th scope="col" {% if day.date == today %}class="table-success"{% endif %}>{{ day.label }}<br><small>{{ day.date|date:"d/m" }}</small></th>{% endfor %}</tr></thead>
+      <tbody><tr>{% for day in days %}<td style="height:180px">
+        {% for item in day.events %}
+        <div class="rounded border p-2 mb-2 {% if item.status == 'CONFIRMED' %}bg-success-subtle{% elif item.status == 'PENDING' %}bg-warning-subtle{% else %}bg-light{% endif %}" style="overflow-wrap:anywhere">
+          <a class="fw-semibold d-block" href="{% url 'interviews:list' item.application_id %}">{{ item.application.student.full_name }}</a>
+          <small class="d-block">{{ item.starts_at|date:"H:i" }}</small>
+          <small class="d-block">{{ item.application.opportunity.title }}</small>
+          <small class="d-block">{{ item.get_mode_display }} · {% include "interviews/_calendar_status.html" %}</small>
+        </div>
+        {% empty %}<small class="text-muted">Không có lịch</small>{% endfor %}
+      </td>{% endfor %}</tr></tbody>
+    </table>
+  </div>
+</section>
+<section class="idn-card" data-interview-calendar-fragment="upcoming">
+  <h2 class="idn-card-title">Lịch phỏng vấn sắp tới</h2>
+  {% for item in upcoming %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-3">
+    <div><strong>{{ item.application.student.full_name }}</strong> · {{ item.application.opportunity.title }}<p class="mb-0 small">{{ item.starts_at|date:"d/m/Y H:i" }} · {% include "interviews/_calendar_status.html" %}</p></div>
+    <div class="d-flex flex-wrap gap-2"><a class="idn-btn idn-btn--secondary idn-btn--sm" href="?week={{ item.starts_at|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">Đến tuần</a><a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'interviews:list' item.application_id %}">Chi tiết</a></div>
+  </div>
+  {% empty %}<p class="text-muted mb-0">Chưa có lịch phỏng vấn sắp tới.</p>{% endfor %}
+</section>
+{% endblock %}

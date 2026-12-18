@@ -1,0 +1,97 @@
+{% if profile %}
+<section class="border rounded-3 p-3 p-md-4 mb-4 bg-white" aria-label="Thông tin hồ sơ">
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    {% if profile_image.available and profile_image.is_image %}
+      <a href="{{ profile_image.url }}" target="_blank" rel="noopener noreferrer">
+        <img src="{{ profile_image.url }}" alt="{% if kind == 'student' %}Ảnh đại diện{% else %}Logo doanh nghiệp{% endif %}" width="100" height="100" class="rounded border" style="object-fit:contain" loading="lazy">
+      </a>
+    {% else %}
+      <div class="rounded border bg-light d-flex align-items-center justify-content-center text-muted" style="width:100px;height:100px" aria-label="Chưa có ảnh khả dụng">Chưa có ảnh</div>
+    {% endif %}
+    <div>
+      <h2 class="h4 mb-1">{% if kind == 'student' %}{{ profile.full_name }}{% else %}{{ profile.name }}{% endif %}</h2>
+      <div class="text-muted small mb-1">{{ account.email }}</div>
+      {% include "accounts/admin/_profile_file.html" with file=profile_image only %}
+    </div>
+  </div>
+
+  {% if kind == "student" %}
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Trường</dt><dd class="col-sm-9">{{ profile.major.school.name|default:"—" }}</dd>
+    <dt class="col-sm-3">Ngành học</dt><dd class="col-sm-9">{{ profile.major.name|default:"—" }}</dd>
+    <dt class="col-sm-3">Năm học</dt><dd class="col-sm-9">{{ profile.year|default:"—" }}</dd>
+    <dt class="col-sm-3">Giới thiệu</dt><dd class="col-sm-9 text-break">{{ profile.bio|default:"Chưa cập nhật"|linebreaksbr }}</dd>
+  </dl>
+  {% else %}
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Mã số thuế</dt><dd class="col-sm-9">{{ profile.tax_code }}</dd>
+    <dt class="col-sm-3">Lĩnh vực</dt><dd class="col-sm-9">{{ profile.field }}</dd>
+    <dt class="col-sm-3">Địa chỉ</dt><dd class="col-sm-9">{{ profile.address|linebreaksbr }}</dd>
+    <dt class="col-sm-3">Trạng thái xác minh</dt><dd class="col-sm-9">{{ profile.get_status_display }}</dd>
+    <dt class="col-sm-3">Giới thiệu</dt><dd class="col-sm-9 text-break">{{ profile.description|default:"Chưa cập nhật"|linebreaksbr }}</dd>
+  </dl>
+  {% endif %}
+</section>
+
+{% if kind == "student" %}
+<section class="border rounded-3 p-3 p-md-4 mb-4 bg-white" aria-labelledby="student-cv">
+  <h2 class="h5" id="student-cv">CV đã tải lên</h2>
+  {% for row in cvs %}
+    <div class="border-bottom py-3">
+      <div class="fw-semibold">{{ row.item.title }} {% if row.item.is_current %}<span class="badge bg-success">CV hiện hành</span>{% endif %}</div>
+      <div class="text-muted small mb-1">{{ row.item.created_at|date:"d/m/Y H:i" }}</div>
+      {% include "accounts/admin/_profile_file.html" with file=row.file only %}
+    </div>
+  {% empty %}<p class="text-muted mb-0">Chưa có CV.</p>{% endfor %}
+</section>
+<section class="border rounded-3 p-3 p-md-4 mb-4 bg-white" aria-labelledby="student-certificates">
+  <h2 class="h5" id="student-certificates">Bằng cấp, chứng chỉ</h2>
+  {% for row in certificates %}
+    <div class="border-bottom py-3">
+      <div class="fw-semibold">{{ row.item.name }} · <span class="small">{{ row.item.get_status_display }}</span></div>
+      <div class="small text-muted">Đơn vị cấp: {{ row.item.issuer }} · Ngày cấp: {{ row.item.issue_date|date:"d/m/Y"|default:"—" }} · Số hiệu: {{ row.item.serial|default:"—" }}</div>
+      {% if row.item.reviewed_at %}<div class="small mb-1">Xử lý: {{ row.item.reviewed_at|date:"d/m/Y H:i" }} · {{ row.item.reviewed_by.email|default:"—" }}{% if row.item.review_note %} · {{ row.item.review_note }}{% endif %}</div>{% endif %}
+      {% include "accounts/admin/_profile_file.html" with file=row.file only %}
+    </div>
+  {% empty %}<p class="text-muted mb-0">Chưa có chứng chỉ.</p>{% endfor %}
+</section>
+<section class="border rounded-3 p-3 p-md-4 mb-4 bg-white" aria-labelledby="student-skills">
+  <h2 class="h5" id="student-skills">Kỹ năng và minh chứng</h2>
+  {% for row in skills %}
+    <div class="border-bottom py-3">
+      <div class="fw-semibold">{{ row.item.skill.name }} · Mức {{ row.item.level }}/5</div>
+      {% include "accounts/admin/_profile_file.html" with file=row.file only %}
+    </div>
+  {% empty %}<p class="text-muted mb-0">Chưa có kỹ năng.</p>{% endfor %}
+</section>
+<section class="border rounded-3 p-3 p-md-4 mb-4 bg-white" aria-labelledby="student-preferences">
+  <h2 class="h5" id="student-preferences">Nguyện vọng học việc</h2>
+  {% for pref in preferences %}
+    <div class="border-bottom py-2">Vị trí: {{ pref.position.name|default:"—" }} · Hình thức: {{ pref.get_mode_display|default:"—" }} · Địa điểm: {{ pref.location|default:"—" }}</div>
+  {% empty %}<p class="text-muted mb-0">Chưa có nguyện vọng.</p>{% endfor %}
+</section>
+{% else %}
+<section class="border rounded-3 p-3 p-md-4 mb-4 bg-white" aria-labelledby="company-contact">
+  <h2 class="h5" id="company-contact">Người liên hệ</h2>
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Họ và tên</dt><dd class="col-sm-9">{{ profile.contact_name|default:"—" }}</dd>
+    <dt class="col-sm-3">Chức vụ</dt><dd class="col-sm-9">{{ profile.contact_title|default:"—" }}</dd>
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ profile.contact_email|default:"—" }}</dd>
+    <dt class="col-sm-3">Điện thoại</dt><dd class="col-sm-9">{{ profile.contact_phone|default:"—" }}</dd>
+  </dl>
+</section>
+<section class="border rounded-3 p-3 p-md-4 mb-4 bg-white" aria-labelledby="company-documents">
+  <h2 class="h5" id="company-documents">Hồ sơ pháp lý và giấy phép kinh doanh</h2>
+  {% for row in documents %}
+    <div class="border-bottom py-3">
+      <div class="fw-semibold">{{ row.item.license_no }} · <span class="small">{{ row.item.get_status_display }}</span></div>
+      <div class="small text-muted">Ngày cấp: {{ row.item.issue_date|date:"d/m/Y"|default:"—" }} · Tải lên: {{ row.item.created_at|date:"d/m/Y H:i" }}</div>
+      {% if row.item.reviewed_at %}<div class="small mb-1">Xử lý: {{ row.item.reviewed_at|date:"d/m/Y H:i" }} · {{ row.item.reviewed_by.email|default:"—" }}{% if row.item.review_note %} · {{ row.item.review_note }}{% endif %}</div>{% endif %}
+      {% include "accounts/admin/_profile_file.html" with file=row.file only %}
+    </div>
+  {% empty %}<p class="text-muted mb-0">Chưa có hồ sơ pháp lý.</p>{% endfor %}
+</section>
+{% endif %}
+{% else %}
+<div class="alert alert-light border" role="status">Tài khoản này chưa có hồ sơ {{ kind_label }}.</div>
+{% endif %}

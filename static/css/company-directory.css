@@ -1,0 +1,150 @@
+/* Public company cards only — do not change the shared card or homepage styles. */
+.directory-company-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+  overflow-wrap: anywhere;
+}
+.directory-company-header {
+  padding: 22px 20px 18px;
+  border-radius: 13px 13px 0 0;
+  background: linear-gradient(118deg, #e2f3e9, #f7fbf9 85%);
+  border-bottom: 1px solid #d1e5d9;
+}
+.directory-company-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.directory-company-logo {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #bfd7c9;
+  border-radius: 14px;
+  padding: 5px;
+  box-shadow: 0 3px 10px #1118270d;
+}
+.directory-company-initial {
+  display: grid;
+  place-items: center;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--color-primary-hover);
+}
+.directory-company-heading { min-width: 0; }
+.directory-company-heading h2 {
+  font-size: 1.08rem;
+  line-height: 1.4;
+  color: var(--color-ink);
+  font-weight: 750;
+  margin: 0 0 8px;
+}
+.directory-company-verified {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border-radius: 999px;
+  background: #c9efda;
+  color: #14532d;
+  padding: 4px 9px;
+  font-size: .75rem;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.directory-company-verified svg,
+.directory-company-meta svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.directory-company-body { padding: 18px 20px; flex: 1; }
+.directory-company-meta {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  font-size: .85rem;
+}
+.directory-company-meta dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-primary-hover);
+  margin-bottom: 3px;
+}
+.directory-company-meta dd { margin: 0 0 0 21px; color: var(--color-ink-soft); }
+.directory-company-description {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 14px;
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+.directory-company-empty { font-style: italic; }
+.directory-company-footer { padding: 0 20px 20px; }
+.directory-company-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  min-height: 44px;
+  border: 1px solid var(--color-primary);
+  border-radius: 9px;
+  background: #ecfdf5;
+  color: var(--color-primary-hover);
+  font-size: .85rem;
+  line-height: 1.4;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.directory-company-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+.directory-company-link span { transition: transform 180ms ease; }
+.directory-company-card:hover,
+.directory-company-card:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 12px 28px #065f4626;
+}
+.directory-company-card:hover .directory-company-link,
+.directory-company-card:focus-within .directory-company-link {
+  background: var(--color-primary-hover);
+  color: #fff;
+}
+.directory-company-link:focus-visible { outline: none; }
+.directory-company-link:focus-visible::after {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .directory-company-card:hover { transform: translateY(-5px); }
+  .directory-company-card:hover .directory-company-link span { transform: translateX(3px); }
+}
+@media (max-width: 420px) {
+  .directory-company-header { padding: 18px 16px; }
+  .directory-company-body { padding: 16px; }
+  .directory-company-footer { padding: 0 16px 16px; }
+  .directory-company-logo { width: 60px; height: 60px; flex-basis: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .directory-company-card, .directory-company-link, .directory-company-link span {
+    transition: none;
+    transform: none !important;
+  }
+}

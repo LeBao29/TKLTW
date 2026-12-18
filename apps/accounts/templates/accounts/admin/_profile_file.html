@@ -1,0 +1,11 @@
+{% if file %}
+  {% if file.available %}
+    <div class="small text-break">{{ file.name }}</div>
+    <a class="auth-link me-2" href="{{ file.url }}" target="_blank" rel="noopener noreferrer">Xem tệp</a>
+    <a class="auth-link" href="{{ file.url }}?download=1">Tải xuống</a>
+  {% else %}
+    <span class="text-danger small">Tệp {{ file.name }} không còn trong bộ lưu trữ hoặc không hỗ trợ xem.</span>
+  {% endif %}
+{% else %}
+  <span class="text-muted">Chưa tải lên</span>
+{% endif %}

@@ -1,0 +1,36 @@
+.idn-notification-bell {
+  display: inline-flex;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+.idn-notification-bell svg { width: 22px; height: 22px; }
+.idn-notification-bell.has-unread { color: #b91c1c; background: #fef2f2; border-color: #fca5a5; }
+.idn-notification-bell:hover { color: #047857; border-color: #047857; }
+.idn-notification-bell.has-unread:hover { color: #991b1b; border-color: #b91c1c; }
+.idn-notification-bell:focus-visible { outline: 3px solid #047857; outline-offset: 3px; }
+.idn-notification-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; background: #dc2626; border: 1px solid white; border-radius: 50%; }
+.idn-notification-dot[hidden] { display: none; }
+.idn-notification-toast {
+  position: fixed; top: 90px; right: 20px; width: min(385px, calc(100vw - 40px));
+  z-index: 1100; color: #111827; background: white; border: 1px solid #cbd5e1;
+  border-left: 4px solid #047857; border-radius: 12px; padding: 16px 18px;
+  box-shadow: 0 10px 30px #11182726; font-family: var(--font-sans);
+}
+.idn-notification-toast[hidden] { display: none; }
+.idn-notification-toast strong { display: block; padding-right: 30px; font-size: .95rem; line-height: 1.4; }
+.idn-notification-toast p { font-size: .85rem; margin: 8px 0 10px; color: #475569; overflow-wrap: anywhere; }
+.idn-notification-toast a { font-size: .85rem; font-weight: 700; color: #047857; }
+.idn-notification-close { position: absolute; top: 8px; right: 10px; min-width: 32px; min-height: 32px; background: transparent; border: 0; border-radius: 6px; color: #475569; font: inherit; cursor: pointer; }
+.idn-notification-close:hover { background: #f1f5f9; }
+@media(max-width: 650px) { .idn-notification-toast { top: 120px; right: 12px; width: calc(100vw - 24px); } }
+@media(prefers-reduced-motion: reduce) { .idn-notification-bell { transition: none; } }

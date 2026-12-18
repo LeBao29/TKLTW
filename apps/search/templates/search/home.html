@@ -1,0 +1,140 @@
+{% extends "layouts/public.html" %}
+{% load static %}
+{% block title %}InternDN — Khởi đầu đúng hướng{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=homepage-navbar-4">{% endblock %}
+{% block body_class %}home-page{% endblock %}
+{% block public_content %}
+<div class="home-mint-band"><div class="idn-container">
+{% include "components/messages.html" %}
+<section class="home-hero" aria-labelledby="home-title">
+  <div>
+    <p class="home-eyebrow">HỌC VIỆC CNTT / ĐÀ NẴNG</p>
+    <h1 id="home-title">Khởi đầu đúng hướng.<br><span>Vươn xa sự nghiệp.</span></h1>
+    <p class="home-lead">Tìm cơ hội học việc phù hợp với kỹ năng, nguyện vọng và thời khóa biểu của bạn.</p>
+    <div class="home-actions">
+      <a class="home-button" href="{% url 'search:opportunity_search' %}">Khám phá cơ hội →</a>
+      {% if user.is_authenticated %}
+      <a class="home-button home-outline" href="{% url 'companies:public-list' %}">Doanh nghiệp</a>
+      {% else %}
+      <a class="home-button home-outline" href="{% url 'accounts:register-employer' %}">Dành cho doanh nghiệp</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="home-visual home-job-carousel" aria-label="Cơ hội học việc mới nhất" data-job-carousel>
+    <div class="home-carousel-header">
+      <span>✦ CƠ HỘI HỌC VIỆC MỚI NHẤT</span>
+      {% if hero_jobs|length > 1 %}
+      <div class="home-carousel-controls" hidden data-carousel-controls>
+        <button type="button" data-prev aria-label="Tin trước">‹</button>
+        <button type="button" data-next aria-label="Tin tiếp theo">›</button>
+        <button type="button" data-pause aria-label="Tạm dừng tự động chuyển tin" aria-pressed="false">Ⅱ</button>
+      </div>
+      {% endif %}
+    </div>
+    {% for job in hero_jobs %}
+    <article class="home-carousel-slide" data-slide {% if not forloop.first %}hidden{% endif %}>
+      <div class="home-carousel-company"><span class="home-company-mark" aria-hidden="true">{{ job.company.name|first|upper }}</span><span>{{ job.company.name }}</span></div>
+      <h2>{{ job.title }}</h2>
+      <p class="home-carousel-meta">{{ job.location }} · {{ job.get_mode_display }}</p>
+      <p class="home-carousel-description">{{ job.description|striptags|truncatewords:26 }}</p>
+      <div class="home-carousel-skills">{% for req in job.opportunityrequirement_set.all|slice:":3" %}<span>{{ req.skill.name }}</span>{% empty %}<span>{{ job.position.name }}</span>{% endfor %}</div>
+      <div class="home-carousel-bottom"><span>Tin học việc công khai</span><a href="{% url 'search:opportunity_search' %}?selected={{ job.pk }}">{% if not user.is_authenticated or user.role == "STUDENT" %}Xem và ứng tuyển{% else %}Xem chi tiết{% endif %} →</a></div>
+    </article>
+    {% empty %}
+    <article class="home-carousel-slide home-carousel-empty">
+      <h2>Cơ hội mới đang chờ bạn</h2>
+      <p>Hiện chưa có cơ hội học việc công khai. Các tin mới từ doanh nghiệp sẽ xuất hiện tại đây.</p>
+      <a href="{% url 'search:opportunity_search' %}">Khám phá cơ hội →</a>
+    </article>
+    {% endfor %}
+    {% if hero_jobs|length > 1 %}
+    <div class="home-carousel-dots" data-carousel-dots hidden>
+      {% for job in hero_jobs %}<button type="button" data-dot="{{ forloop.counter0 }}" aria-label="Tin {{ forloop.counter }}" {% if forloop.first %}aria-current="true"{% endif %}></button>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+<form class="home-search" method="get" action="{% url 'search:opportunity_search' %}" role="search">
+  <label class="visually-hidden" for="home-keyword">Vị trí hoặc kỹ năng</label>
+  <input id="home-keyword" name="q" placeholder="Tìm theo vị trí, kỹ năng...">
+  <label class="visually-hidden" for="home-location">Địa điểm</label>
+  <input id="home-location" name="location" placeholder="Đà Nẵng">
+  <button class="home-button" type="submit">Tìm kiếm</button>
+</form>
+</div></div>
+<div class="home-white-band"><div class="idn-container">
+<section class="home-featured" aria-labelledby="featured-title">
+  <div class="home-section-head"><h2 id="featured-title">Cơ hội học việc nổi bật</h2><a href="{% url 'search:opportunity_search' %}">Xem tất cả →</a></div>
+  <div class="home-grid">
+    {% for job in featured_jobs %}
+    <article class="home-job">
+      <div class="home-carousel-company">
+        <span class="home-company-mark" aria-hidden="true">{{ job.company.name|first|upper }}</span>
+        <span>{{ job.company.name }}</span>
+      </div>
+      <h3>{{ job.title }}</h3>
+      <p>{{ job.location }} · {{ job.get_mode_display }}</p>
+      <div class="home-carousel-skills">{% for req in job.opportunityrequirement_set.all|slice:":4" %}<span>{{ req.skill.name }}</span>{% empty %}<span>{{ job.position.name }}</span>{% endfor %}</div>
+      <a class="home-job-cta" href="{% url 'search:opportunity_search' %}?selected={{ job.pk }}" aria-label="{% if not user.is_authenticated or user.role == 'STUDENT' %}Xem và ứng tuyển{% else %}Xem chi tiết{% endif %}: {{ job.title }}">{% if not user.is_authenticated or user.role == 'STUDENT' %}Xem và ứng tuyển{% else %}Xem chi tiết{% endif %} <span aria-hidden="true">→</span></a>
+    </article>
+    {% empty %}
+    <p class="home-empty">Hiện chưa có cơ hội học việc công khai. Hãy quay lại sau để khám phá các cơ hội mới.</p>
+    {% endfor %}
+  </div>
+</section>
+</div></div>
+<div class="home-about-band"><div class="idn-container">
+<section class="home-about" id="gioi-thieu" aria-labelledby="about-title">
+  <div class="home-about-intro">
+    <div class="home-about-copy">
+      <p class="home-about-label">Giới thiệu InternDN</p>
+      <h2 id="about-title">Kết nối hôm nay.<br>Vững bước ngày mai.</h2>
+      <p>InternDN là nền tảng kết nối sinh viên CNTT tại Đà Nẵng với các cơ hội học việc, đồng hành cùng doanh nghiệp trong việc tìm kiếm và phát triển nguồn nhân lực trẻ phù hợp.</p>
+    </div>
+    <img class="home-about-image" src="{% static 'images/home-about-team.webp' %}" alt="Sinh viên CNTT cùng người hướng dẫn trao đổi tại văn phòng" width="1200" height="675" loading="lazy" decoding="async">
+  </div>
+
+  <div class="home-audience-grid">
+    <article class="home-audience-card">
+      <header class="home-audience-heading">
+        <span class="home-audience-mark"><i data-lucide="graduation-cap" aria-hidden="true"></i></span>
+        <div><h3>Dành cho sinh viên</h3><p>Khám phá cơ hội học việc phù hợp với kỹ năng và lịch học, dễ dàng theo dõi quá trình ứng tuyển.</p></div>
+      </header>
+      <ul class="home-audience-features">
+        <li><i data-lucide="search" aria-hidden="true"></i><div><h4>Tìm cơ hội phù hợp</h4><p>Khám phá các vị trí đúng ngành, đúng định hướng.</p></div></li>
+        <li><i data-lucide="calendar-days" aria-hidden="true"></i><div><h4>Đối chiếu lịch học</h4><p>Đối chiếu thời gian tiếp nhận với thời khóa biểu của bạn.</p></div></li>
+        <li><i data-lucide="list-checks" aria-hidden="true"></i><div><h4>Theo dõi ứng tuyển</h4><p>Cập nhật trạng thái hồ sơ và lịch phỏng vấn trên nền tảng.</p></div></li>
+      </ul>
+    </article>
+    <article class="home-audience-card">
+      <header class="home-audience-heading">
+        <span class="home-audience-mark"><i data-lucide="building-2" aria-hidden="true"></i></span>
+        <div><h3>Dành cho doanh nghiệp</h3><p>Đăng tin học việc, tìm kiếm ứng viên phù hợp và quản lý quá trình tuyển chọn thuận tiện.</p></div>
+      </header>
+      <ul class="home-audience-features">
+        <li><i data-lucide="circle-plus" aria-hidden="true"></i><div><h4>Đăng tin học việc</h4><p>Tạo và công bố cơ hội học việc cho sinh viên.</p></div></li>
+        <li><i data-lucide="users" aria-hidden="true"></i><div><h4>Tìm ứng viên phù hợp</h4><p>Tiếp cận ứng viên có kỹ năng và định hướng phù hợp.</p></div></li>
+        <li><i data-lucide="calendar-check" aria-hidden="true"></i><div><h4>Quản lý phỏng vấn</h4><p>Sắp xếp lịch, theo dõi phỏng vấn và cập nhật kết quả.</p></div></li>
+      </ul>
+    </article>
+  </div>
+
+  <section class="home-journey" aria-labelledby="journey-title">
+    <h2 id="journey-title">Hành trình học việc cùng InternDN</h2>
+    <ol class="home-journey-steps">
+      <li><span class="home-journey-icon"><i data-lucide="user-round" aria-hidden="true"></i></span><div><h3>Tạo hồ sơ</h3><p>Hoàn thiện thông tin, kỹ năng và định hướng nghề nghiệp.</p></div><i class="home-journey-arrow" data-lucide="arrow-right" aria-hidden="true"></i></li>
+      <li><span class="home-journey-icon"><i data-lucide="search" aria-hidden="true"></i></span><div><h3>Tìm cơ hội phù hợp</h3><p>Khám phá và ứng tuyển các vị trí phù hợp với mục tiêu của bạn.</p></div><i class="home-journey-arrow" data-lucide="arrow-right" aria-hidden="true"></i></li>
+      <li><span class="home-journey-icon"><i data-lucide="rocket" aria-hidden="true"></i></span><div><h3>Bắt đầu học việc</h3><p>Tích lũy kinh nghiệm thực tế và phát triển sự nghiệp.</p></div></li>
+    </ol>
+  </section>
+</section>
+</div></div>
+<section class="home-final-cta" aria-labelledby="final-cta-title">
+  <div class="idn-container home-final-cta-inner">
+    <h2 id="final-cta-title">Sẵn sàng bắt đầu hành trình học việc?</h2>
+    <a class="home-button home-final-button" href="{% url 'search:opportunity_search' %}">Khám phá cơ hội <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/home-carousel.js' %}" defer></script>{% endblock %}

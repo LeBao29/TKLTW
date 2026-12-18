@@ -1,0 +1,52 @@
+{% extends "layouts/admin.html" %}
+{% load static dashboard_extras %}
+{% block title %}{{ titles|get_item:slug|default:"Thống kê" }} · InternDN{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">
+<link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
+{% include "accounts/_messages.html" %}
+<h1 class="h3 fw-bold">Thống kê</h1>
+<nav class="stat-tabs" aria-label="Loại thống kê">
+  {% for key, title, url in tabs %}<a href="{{ url }}" {% if key == slug %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}
+</nav>
+{% if slug == "trends" %}
+<div class="stat-presets mb-3">
+  <a class="idn-btn idn-btn--secondary" href="?{{ month_query }}">Tháng này</a>
+  <a class="idn-btn idn-btn--secondary" href="?{{ year_query }}">Năm nay</a>
+</div>
+{% endif %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  {% for field in form %}<div class="col-auto">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+  <div class="col-auto"><button class="btn btn-primary-cta" type="submit">Áp dụng</button></div>
+</form>
+{% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% for field in form %}{% for e in field.errors %}<div class="alert alert-danger" role="alert">{{ field.label }}: {{ e }}</div>{% endfor %}{% endfor %}
+{% if error %}<div class="alert alert-danger" role="alert">Không thể tổng hợp số liệu lúc này. Vui lòng thử lại sau.</div>{% endif %}
+{% if report %}
+  <p class="text-muted">Khoảng thời gian: <strong>{{ report.period.label }}</strong> (giờ Việt Nam)
+    {% if can_export %} · Xuất:
+      <a class="auth-link" href="{% url 'dashboard:export' slug 'csv' %}?{{ export_query }}">CSV</a> ·
+      <a class="auth-link" href="{% url 'dashboard:export' slug 'xlsx' %}?{{ export_query }}">Excel (.xlsx)</a>{% endif %}</p>
+  {% if not report.has_period_data %}<div class="alert alert-light border" role="status">Không có dữ liệu phát sinh trong khoảng thời gian đã chọn.</div>{% endif %}
+  {% if slug == "trends" %}
+  <div class="row g-3 mb-4">
+    {% for label, value in trend_totals %}
+    <div class="col-12 col-md-4"><div class="dash-card trend-total trend-total-{{ forloop.counter }}">
+      <div class="dash-label">{{ label }}</div><div class="dash-value">{{ value }}</div>
+    </div></div>
+    {% endfor %}
+  </div>
+  <section class="dash-card trend-chart mb-4" aria-labelledby="trend-heading">
+    <h2 class="h5 fw-bold" id="trend-heading">Diễn biến theo thời gian</h2>
+    <div class="trend-legend">{% for label, value in trend_totals %}<span><i class="trend-key trend-key-{{ forloop.counter }}" aria-hidden="true"></i>{{ label }}</span>{% endfor %}</div>
+    <div class="trend-plot"><canvas id="trend-canvas" role="img" aria-label="Biểu đồ đường; số liệu chi tiết có trong bảng bên dưới."></canvas></div>
+    <p class="trend-readout" id="trend-readout">Di chuyển chuột trên biểu đồ để xem số liệu từng kỳ.</p>
+    {{ trend_data|json_script:"trend-data" }}
+    <noscript><p>Vui lòng xem bảng số liệu bên dưới.</p></noscript>
+  </section>
+  {% endif %}
+  {% for table in report.tables %}{% include "dashboard/_table.html" %}{% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}{% if trend_data %}<script src="{% static 'dashboard/trends.js' %}" defer></script>{% endif %}{% endblock %}

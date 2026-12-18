@@ -1,0 +1,19 @@
+{% extends "accounts/auth_base.html" %}
+{% block auth_title %}{{ heading }}{% endblock %}
+{% block auth_head %}
+<h1 id="auth-heading" class="auth-title">{{ heading }}</h1>
+<p class="auth-muted">Email là bắt buộc để nhận OTP xác thực. Bạn có thể khai báo số điện thoại để đăng nhập bằng số đó sau khi tài khoản đã được xác thực.</p>
+<nav class="role-tabs" aria-label="Loại tài khoản đăng ký">
+  <a href="{% url 'accounts:register-student' %}" {% if login_role == 'STUDENT' %}aria-current="page"{% endif %}>Sinh viên</a>
+  <a href="{% url 'accounts:register-employer' %}" {% if login_role == 'EMPLOYER' %}aria-current="page"{% endif %}>Doanh nghiệp</a>
+</nav>
+{% endblock %}
+{% block auth_body %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "accounts/_form_errors.html" %}
+  {% for field in form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
+  <button type="submit" class="btn btn-primary-cta w-100">Tạo tài khoản</button>
+</form>
+<p class="mt-4">Đã có tài khoản? <a class="auth-link" href="{% url 'accounts:login' %}?role={{ login_role }}">Đăng nhập</a></p>
+{% endblock %}

@@ -1,0 +1,9 @@
+Xin chào,
+
+Mã xác thực để {{ purpose_label }} của bạn là: {{ code }}
+
+Mã có hiệu lực trong {{ minutes }} phút và chỉ dùng được một lần.
+Tuyệt đối không chia sẻ mã này với bất kỳ ai, kể cả người tự xưng là nhân viên InternDN.
+Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email.
+
+InternDN

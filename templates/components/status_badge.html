@@ -1,0 +1,12 @@
+{% comment %}
+Usage: {% include "components/status_badge.html" with status=obj.status label=obj.get_status_display %}
+{% endcomment %}
+{% if status == "VERIFIED" or status == "ACTIVE" or status == "PUBLISHED" or status == "COMPLETED" %}
+  <span class="idn-badge idn-badge--success">{{ label|default:status }}</span>
+{% elif status == "PENDING" or status == "REVIEWING" or status == "IN_REVIEW" %}
+  <span class="idn-badge idn-badge--warning">{{ label|default:status }}</span>
+{% elif status == "REJECTED" or status == "LOCKED" or status == "REMOVED" or status == "CANCELLED" %}
+  <span class="idn-badge idn-badge--danger">{{ label|default:status }}</span>
+{% else %}
+  <span class="idn-badge idn-badge--neutral">{{ label|default:status }}</span>
+{% endif %}

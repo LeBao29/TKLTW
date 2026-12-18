@@ -1,0 +1,23 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Tài khoản quản trị · InternDN{% endblock %}
+{% block content %}
+{% include "accounts/admin/_page_head.html" %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">Tài khoản quản trị</h1>
+  <div>
+    <a class="btn btn-outline-secondary" href="{% url 'accounts_admin:group-list' %}">Nhóm quyền</a>
+    {% if perms.accounts.create_admin_account %}<a class="btn btn-primary-cta" href="{% url 'accounts_admin:admin-create' %}">+ Tạo tài khoản</a>{% endif %}
+  </div>
+</div>
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th scope="col">Email</th><th scope="col">Nhóm quyền</th><th scope="col">Trạng thái</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <tbody>
+  {% for a in admins %}
+    <tr><td>{{ a.email }}{% if a.is_superuser %} <span class="badge text-bg-dark">Siêu quản trị</span>{% endif %}</td>
+      <td>{% for g in a.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+      <td>{% include "accounts/admin/_status_badge.html" with status=a.status %}</td>
+      <td class="text-end"><a class="auth-link" href="{% url 'accounts_admin:admin-access' a.pk %}">Phân quyền →</a></td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% include "accounts/admin/_pagination.html" %}
+{% endblock %}

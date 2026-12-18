@@ -1,0 +1,5 @@
+{% if form.non_field_errors %}
+<div class="alert alert-danger" role="alert">
+  {% for error in form.non_field_errors %}<div><span class="auth-alert-icon" aria-hidden="true">!</span>{{ error }}</div>{% endfor %}
+</div>
+{% endif %}

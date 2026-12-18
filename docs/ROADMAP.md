@@ -1,7 +1,7 @@
 # InternDN — Roadmap phát triển dự án
 
 > **Đề tài:** Xây dựng hệ thống học việc cho sinh viên Công nghệ thông tin khu vực trung tâm thành phố Đà Nẵng.  
-> **Phiên bản:** 2.1 – chuẩn triển khai và kế hoạch Sprint của nhóm.  
+> **Phiên bản:** 2.5 – nghiệm thu SEC06/DB04.2 và triển khai DB04.3 (07/12/2026).  
 > **Phạm vi:** Phân tích, thiết kế, phát triển, tích hợp, kiểm thử và bàn giao mã nguồn.  
 > **Công nghệ đã xác định:** Python và PostgreSQL.
 
@@ -350,67 +350,56 @@ Hình dưới đây là mockup tĩnh được dựng riêng từ định hướn
 
 #### 01 — Trang chủ công khai
 
-![Trang chủ InternDN](ui/01-home.png)
 
 Header, hero, CTA tìm cơ hội, lối vào doanh nghiệp, thanh tìm kiếm, thẻ cơ hội. Bản triển khai có thể bổ sung khối doanh nghiệp xác minh, hướng dẫn sử dụng và footer. Gia Bảo phụ trách layout chung, Huy cung cấp dữ liệu cơ hội. Không hiển thị điểm cá nhân hóa khi chưa có đủ hồ sơ.
 
 #### 02 — Tìm kiếm và chi tiết cơ hội
 
-![Tìm kiếm và chi tiết cơ hội](ui/02-search.png)
 
 Bộ lọc theo kỹ năng, lĩnh vực, thời gian, hình thức, địa điểm; danh sách trái, chi tiết phải; CTA ứng tuyển, lưu yêu thích; điểm phù hợp và phân rã khi đủ dữ liệu. Huy MD046–051, MD058; Văn Bảo MD052–057; Gia Bảo MD059; Thu An MD060. Mobile chuyển danh sách/chi tiết thành hai màn hình, bộ lọc dạng drawer.
 
 #### 03 — Đăng nhập, đăng ký và xác thực
 
-![Đăng nhập InternDN](ui/03-login.png)
 
 Tách luồng sinh viên/doanh nghiệp ở cấp giao diện, dùng xác thực chung. Có form đăng ký, OTP, quên/đổi mật khẩu và trạng thái lỗi. Admin đăng nhập riêng, không tự đăng ký công khai. Minh Hiếu MD001–003, MD006, MD015, MD019.
 
 #### 04 — Không gian sinh viên
 
-![Dashboard sinh viên](ui/04-student.png)
 
 Tổng quan hồ sơ, gợi ý, ứng tuyển và lịch sắp tới. Các số liệu tổng hợp phải lấy từ service của app sở hữu. Dashboard sinh viên là đề xuất bố cục tổng hợp, không tạo thêm mã MD mới; Gia Bảo điều phối layout, phối hợp Bảo và An.
 
 #### 05 — Thời khóa biểu và đối chiếu lịch
 
-![Thời khóa biểu](ui/05-schedule.png)
 
 Lịch tuần, import Excel/ICS, xem trước trước khi lưu, thêm/sửa/xóa, giờ bận/rảnh, số giờ học việc và cảnh báo trùng lịch. Văn Bảo MD032–045. Các số giờ và kết quả hình chỉ minh họa; không dùng làm dữ liệu kiểm thử chuẩn.
 
 #### 06 — Hồ sơ sinh viên
 
-![Hồ sơ sinh viên](ui/06-profile.png)
 
 Thông tin cá nhân, kỹ năng, CV, nguyện vọng, bằng cấp/chứng chỉ và minh chứng. Gia Bảo MD004–005, MD007–014; Hiếu MD076 xác minh. Quản lý CV được nhắc trong mục 1 và FR-35; Gia Bảo quản lý CV trong hồ sơ, Thu An sử dụng bản snapshot khi nộp đơn MD060, không tạo mã MD mới.
 
 #### 07 — Theo dõi ứng tuyển
 
-![Theo dõi ứng tuyển](ui/07-applications.png)
 
 Danh sách đơn, bộ lọc trạng thái, tiến trình, xác nhận lịch phỏng vấn, thông báo, hủy đơn theo điều kiện. Thu An MD060–074; mở rộng sang hội thoại và nhật ký trong cùng layout. Trạng thái minh họa không thay cho quy tắc trạng thái ở mục 6.
 
 #### 08 — Dashboard doanh nghiệp
 
-![Dashboard doanh nghiệp](ui/08-employer.png)
 
 Tin đang đăng, ứng viên, lịch tiếp nhận, phỏng vấn và học việc; bảng ứng viên có điểm phù hợp, CTA xem hồ sơ. Huy cung cấp dữ liệu tin, An ứng tuyển/phỏng vấn/tiến độ, Văn Bảo điểm phù hợp và lịch; Gia Bảo điều phối layout doanh nghiệp. Dashboard tổng hợp là đề xuất UI, chưa có mã riêng trong báo cáo.
 
 #### 09 — Dashboard Admin
 
-![Dashboard Admin](ui/09-admin.png)
 
 Quản lý người dùng, doanh nghiệp, kiểm duyệt, vi phạm, danh mục, phân quyền, thống kê. Dùng danh sách ưu tiên và bảng dữ liệu; không công khai giấy tờ pháp lý hay thông tin nhạy cảm. Hiếu MD031, MD075–087, MD091–093; Gia Bảo MD088–090.
 
 #### 10 — Hồ sơ doanh nghiệp công khai
 
-![Hồ sơ doanh nghiệp](ui/10-company.png)
 
 Hiển thị thông tin được phép công khai, trạng thái xác minh, lĩnh vực, địa điểm, cơ hội đang tuyển. Gia Bảo MD016–018, MD059; Huy cung cấp tin. Ảnh văn phòng thật là hướng mở rộng từ Welcome to the Jungle, không mặc định bổ sung album/video ngoài phạm vi hiện tại.
 
 #### 11 — Tạo tin học việc
 
-![Tạo tin học việc](ui/11-create-job.png)
 
 Wizard gồm thông tin, yêu cầu, lịch, xem trước; lưu nháp và gửi kiểm duyệt. Huy MD020–030; Bảo MD041–042; Hiếu MD083–085. Chỉ công khai tin đáp ứng điều kiện kiểm duyệt và trạng thái.
 
@@ -505,6 +494,42 @@ Các checklist dưới đây là kế hoạch, chưa đánh dấu hoàn thành. 
 ### 8.2. Theo dõi nhiệm vụ và rủi ro
 
 Backlog → Ready → In progress → Review → Testing → Done. Mỗi nhiệm vụ ghi mã MD, FR, người phụ trách, input/output, phụ thuộc, tiêu chí nghiệm thu, thời hạn tuần và kết quả test. Chỉ Done khi đạt Definition of Done. Trưởng nhóm theo dõi các rủi ro: schema thay đổi, chậm nền tảng, phụ thuộc giữa app, lỗi tích hợp, dữ liệu thiếu và lệch giao diện; mỗi rủi ro có người xử lý và phương án giảm thiểu. Không tính % hoàn thành chỉ bằng số file hoặc số module chưa kiểm thử.
+
+### 8.3. Lộ trình bàn giao Database Foundation (PM phê duyệt 07/12/2026)
+
+Lộ trình này thay thế yêu cầu hoàn thành tuần tự các Phase Database trước khi bàn giao; không thay thế kế hoạch Sprint và không giảm phạm vi 93 module. Phase 0–6 giữ nguyên kết quả và điều kiện nghiệm thu. Phase 7 tạm dừng mở rộng tại 4/6 batch đã nghiệm thu.
+
+| Cổng | Công việc | Điều kiện đạt | Trạng thái |
+|---|---|---|---|
+| DB01 | Final Rollback Verification | Kiểm kê sau Probe V3: 41 bảng, 1407 dòng, ACL và 65 PDF khớp baseline | CLOSED |
+| DB02 | Workspace Standardization | Tên theo chức năng, kiểm tra phụ thuộc, lưu lịch sử, không mất file | CLOSED WITH CONDITIONS |
+| DB03 | Database Foundation Final Review | 32 Model, 49 quan hệ, migration nhất quán; kiểm thử thiết yếu PostgreSQL; hướng dẫn cài đặt, migration, backup và DDS | CLOSED WITH CONDITIONS |
+| DB04 | Commit Preparation | Rà soát diff, secrets, ignore, chọn file cần commit, kiểm tra staged diff và commit local sau phê duyệt | IN PROGRESS |
+| DB05 | Handover | PM tự push feature/database-foundation, PR và nhóm xác nhận tích hợp | Chờ |
+
+**Backlog chuyển giao:** Phase 7 còn lại (WR08, WR10, workflow apply, dữ liệu ứng tuyển/lịch sử/thông báo, storage và concurrency); Phase 8 kiểm thử nghiệp vụ chưa triển khai; Phase 9 Database Optimization theo truy vấn thực tế; Phase 10 Documentation & Handover hoàn thiện tài liệu mở rộng. Tài liệu và kiểm thử thiết yếu không được hoãn khỏi DB03. Tích hợp cùng nhóm theo Sprint 5 và các Sprint nghiệp vụ tương ứng.
+
+Không đổi tên migration đã áp dụng; không thay đổi logic nghiệp vụ, ACL hoặc dữ liệu. Không tạo database mới hoặc ghi DB chính trong phạm vi hiện tại. Không tự push hoặc thay đổi GitHub. Các kiểm thử cần môi trường mới phải xin phê duyệt riêng. Không đưa secrets, database local, PDF, backup và log tạm vào commit. Probe V3 PASS trong phạm vi rollback-only, chưa chứng minh commit đồng thời; kiểm kê độc lập sau V3 đã đạt tại DB01; không suy rộng sang commit đồng thời hoặc trạng thái vật lý.
+
+**Nghiệm thu DB02 (PM phê duyệt 07/12/2026, Decision Log v3.6):** 357 file nguồn được đối chiếu trong đồng bộ; 92 mục thay đổi; 5 thư mục rỗng đã dọn, 2 script lịch sử đổi tên giữ SHA-256. SQLite 346 PASS/350, 4 skipped PostgreSQL; Migration History 39/39 nhất quán trên instance cách ly 5433. Default Settings E300/E307 chuyển giao tích hợp; không được coi là PASS. Bộ sync và backup giữ ngoài repo; kiểm tra hash đầy đủ tại DB03.
+
+**Nghiệm thu DB03 (PM phê duyệt 07/12/2026, Decision Log v3.7):** CLOSED WITH CONDITIONS. 53 file bảo vệ, 32 bảng nghiệp vụ, 284 cột, 49 FK, 32 PK, 39 migration; audit SQL gốc trên instance cách ly 5433 khớp baseline 41 bảng/1407 dòng theo xác nhận PM. ACL và 8 trigger metadata PASS; không đồng nghĩa kiểm thử hành vi mới. Storage 65 PDF/41080 bytes khớp đường dẫn và SHA-256; backup 92/92 file khớp manifest. SQLite 346 PASS/350, 4 skipped. Tài liệu hợp nhất 14 chương `docs/database/DATABASE_TECHNICAL_DOCUMENTATION.md` đã được PM xác nhận vị trí và ERD. DDS v1.3 không đổi. Sai khác fingerprint của công cụ Python không dùng để thay baseline; nguyên nhân chính xác chưa xác minh độc lập.
+
+**Điều kiện chuyển giao:** TC01 Default Settings E300/E307; TC02 full PostgreSQL regression trên mã nguồn tích hợp; TC03 quyền runtime ngoài 4 bảng lịch sử và hành vi trigger trên DB chính chưa kiểm chứng trực tiếp; TC04 các service/constraint nghiệp vụ, concurrency và snapshot CV; TC05 seed/workflow còn lại, WR08/WR10, storage failure/readability; TC06 tối ưu hiệu năng. Giữ các điều kiện trước đây; không đánh dấu PASS cho công việc chưa kiểm thử.
+
+**DB04 — Commit Preparation (IN PROGRESS):**
+
+| Batch | Công việc | Trạng thái |
+|---|---|---|
+| DB04.1 | Git Status & Diff Audit: branch, HEAD, upstream local, tracked/untracked, staged/unstaged | PASS |
+| DB04.2 | Security & Configuration Review: secrets, Gitignore, SEC06 Refactor và kiểm thử | CLOSED WITH CONDITIONS |
+| DB04.3 | Documentation Synchronization: Decision Log v3.8, ROADMAP v2.5, tài liệu Database đã nghiệm thu | IN PROGRESS |
+| DB04.4 | Commit Preparation: danh sách stage tường minh, kiểm tra staged diff; không git add . | PENDING |
+| DB04.5 | Local Commit Verification: chỉ commit sau phê duyệt riêng, xác minh commit và working tree | PENDING |
+
+**Nghiệm thu DB04.2 / SEC06 (PM phê duyệt 07/12/2026, Decision Log v3.8):** CLOSED WITH CONDITIONS. Thêm schema base settings, tách isolated khỏi legacy sandbox; main không đổi. Giữ 13 biến `.env.example`, bao gồm hai biến PHASE6 cho legacy sandbox/regression/bootstrap. Không yêu cầu PHASE6 hoặc DB_PASSWORD đối với main/isolated; generic vẫn cần DB_PASSWORD. Chương 7 tài liệu Database đã đồng bộ, các chương khác và DDS v1.3 giữ nguyên. Backup/hash, 13 kiểm tra profile, 265 file bảo vệ PASS; SQLite 346 PASS/350, 4 skipped, 0 lỗi; PostgreSQL read-only 4/4 theo kết quả PM báo. Git ignore và không tracked đối với `.env`, `.venv`, evidence, archive; không staged tại thời điểm audit. 13 ứng viên hardcoded đã phân loại, không phát hiện bí mật thật trong phạm vi rà soát; SECRET_KEY phát triển được chấp nhận có điều kiện, phải xử lý trước triển khai thật. Chưa quét toàn bộ lịch sử Git/file nhị phân; FT06 không thay thế full PostgreSQL regression. TC01–TC06 và điều kiện Phase 0–7 giữ nguyên.
+
+**DB04.3:** chuẩn bị Decision Log v3.8 và ROADMAP v2.5, đối chiếu tài liệu kỹ thuật đã nghiệm thu; chờ lưu và xác minh trên workspace. Không stage, commit, fetch, push, merge hoặc sửa remote trong bước này. DB04.4 lập danh sách file tường minh, phân loại tools/docs và kiểm tra staged diff sau phê duyệt; DB04.5 commit local sau phê duyệt riêng. Không thay đổi Model, Migration, ACL, PostgreSQL hay GitHub. DB05 thực hiện sau nghiệm thu DB04; PM tự push và bàn giao cho nhóm. Tiến độ theo số cổng đã nghiệm thu: 3/5 (60%), không phải tiến độ toàn dự án.
 
 ## 9. Thuật toán đối chiếu lịch và Matching v1
 

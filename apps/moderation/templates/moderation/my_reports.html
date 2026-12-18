@@ -1,0 +1,10 @@
+{% extends "layouts/public.html" %}
+{% block title %}Báo cáo của tôi · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<div class="container py-4"><h1 class="h3 fw-bold">Báo cáo của tôi</h1>
+{% for r in reports %}
+  <div class="border rounded p-3 mb-2"><a class="auth-link fw-semibold" href="{% url 'moderation:my-report-detail' r.pk %}">{{ r.code }}</a> · {{ r.get_status_display }}<div class="text-muted">{{ r.title }} · {{ r.created_at|date:"d/m/Y" }}</div></div>
+{% empty %}<div class="alert alert-light border" role="status">Bạn chưa gửi báo cáo nào.</div>{% endfor %}
+{% include "accounts/admin/_pagination.html" %}</div>
+{% endblock %}

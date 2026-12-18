@@ -1,0 +1,73 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}{{ page_title }} — InternDN{% endblock %}
+{% block breadcrumb %}Admin / <a href="{% url 'catalogs:index' %}">Danh mục</a> / {{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div>
+    <h1 class="idn-page-title">{{ page_title }}</h1>
+    <p class="idn-page-subtitle">{{ page_subtitle }}</p>
+  </div>
+  <a class="idn-btn idn-btn--primary" href="{% url create_url_name %}">+ Thêm mới</a>
+</div>
+
+<div class="idn-card mb-4">
+  <form method="get" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo tên hoặc nhóm..." class="form-control" style="max-width: 340px;">
+    <button type="submit" class="idn-btn idn-btn--secondary idn-btn--sm">Tìm kiếm</button>
+    {% if q %}
+      <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ request.path }}">Xóa lọc</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if items %}
+  <div class="idn-card p-0">
+    <div class="idn-table-wrap">
+      <table class="idn-table">
+        <thead>
+          <tr>
+            {% for col in columns %}
+              <th>{{ col }}</th>
+            {% endfor %}
+            <th style="width: 180px;">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              {% if catalog_type == "position" %}
+                <td><span class="idn-badge idn-badge--neutral">{{ item.field }}</span></td>
+                <td class="fw-semibold">{{ item.name }}</td>
+              {% elif catalog_type == "skill" %}
+                <td><span class="idn-badge idn-badge--neutral">{{ item.category }}</span></td>
+                <td class="fw-semibold">{{ item.name }}</td>
+              {% elif catalog_type == "school" %}
+                <td class="fw-semibold">{{ item.name }}</td>
+                <td class="idn-muted">{{ item.address|default:"—" }}</td>
+              {% elif catalog_type == "major" %}
+                <td class="idn-muted">{{ item.school.name }}</td>
+                <td class="fw-semibold">{{ item.name }}</td>
+              {% endif %}
+              <td>
+                <div class="d-flex gap-2">
+                  <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url edit_url_name item.pk %}">Sửa</a>
+                  <form method="post" action="{% url delete_url_name item.pk %}" onsubmit="return confirm('Xác nhận xóa mục danh mục này?');">
+                    {% csrf_token %}
+                    <button type="submit" class="idn-btn idn-btn--danger idn-btn--sm">Xóa</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% url create_url_name as add_url %}
+  {% include "components/empty_state.html" with title="Chưa có mục danh mục nào" description="Hãy thêm mới hoặc chạy lệnh seed_catalogs để khởi tạo dữ liệu mẫu." action_url=add_url action_label="Thêm mục đầu tiên" %}
+{% endif %}
+{% endblock %}

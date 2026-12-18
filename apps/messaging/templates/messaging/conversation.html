@@ -1,0 +1,167 @@
+
+{% extends layout %}
+
+{% block title %}Trao đổi học việc{% endblock %}
+
+{% block breadcrumb %}
+    Đơn ứng tuyển / Tin nhắn
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <a href="{% url 'applications:detail' application.pk %}">
+        &larr; Quay lại chi tiết đơn ứng tuyển
+    </a>
+
+    <h2 class="fw-bold mt-3 mb-4">
+        Trao đổi học việc
+    </h2>
+
+    <p class="small text-muted">Tin nhắn và tệp đính kèm tự động bị xóa sau 7 ngày kể từ lúc gửi, kể cả tin chưa đọc.</p>
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-transparent p-4">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <div>
+                    <h5 class="fw-bold mb-1">
+                        {% if is_student %}
+                            {{ application.opportunity.company.name }}
+                        {% else %}
+                            {{ application.student.full_name }}
+                        {% endif %}
+                    </h5>
+
+                    <div class="text-muted">
+                        {{ application.opportunity.title }}
+                    </div>
+
+                    <small>
+                        Đơn #{{ application.pk }}
+                        · {{ application.get_status_display }}
+                    </small>
+                </div>
+
+                {% if is_student %}
+                    {% url 'moderation:report-user' application.opportunity.company.user_id as report_url %}
+                {% else %}
+                    {% url 'moderation:report-user' application.student.user_id as report_url %}
+                {% endif %}
+                {% if report_url %}
+                    <a href="{{ report_url }}" class="btn btn-outline-secondary"><i data-lucide="flag"></i> Báo cáo vi phạm</a>
+                {% endif %}
+
+                <a href="{% url 'messaging:conversation' application.pk %}"
+                   id="chat-refresh" class="btn btn-outline-secondary">
+
+                    Làm mới
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="card-body p-4"
+             id="conversation-box" role="log" aria-label="Tin nhắn"
+             data-updates="{% url 'messaging:updates' application.pk %}" data-user="{{ request.user.pk }}"
+             style="min-height: 300px; max-height: 500px; overflow-y: auto;">
+
+            {% include "messaging/_messages.html" %}
+
+        </div>
+
+        <div class="card-footer bg-transparent p-4">
+
+            <div id="chat-status" class="small text-muted mb-2" role="status" hidden></div>
+
+                <form method="post"
+                      action="{% url 'messaging:mark-read' application.pk %}"
+                      id="chat-read" class="mb-3" {% if not unread_count %}hidden{% endif %}>
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-secondary">
+
+                        Đánh dấu <span id="chat-count">{{ unread_count }}</span> tin nhắn đã đọc
+
+                    </button>
+
+                </form>
+
+            {% if can_send %}
+
+                <form method="post" enctype="multipart/form-data" id="chat-compose">
+
+                    {% csrf_token %}
+
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                    <div class="mb-3">
+
+                        {{ form.body.label_tag }}
+                        {{ form.body }}
+                        <div class="form-text">Enter để gửi · Shift + Enter để xuống dòng.</div>
+
+                        {% for error in form.body.errors %}
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.attachment.id_for_label }}" class="form-label">
+                            <i data-lucide="paperclip"></i> Đính kèm tệp
+                        </label>
+                        {{ form.attachment }}
+                        <div class="form-text">PDF, DOCX, XLSX, JPG, JPEG, PNG · Tối đa 5 MB · 1 tệp/tin nhắn.</div>
+                        {% for error in form.attachment.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                        <button type="button" id="chat-clear-file" class="btn btn-sm btn-outline-secondary mt-2" hidden>Bỏ tệp đã chọn</button>
+                    </div>
+
+                    <div class="text-end">
+
+                        <button type="submit"
+                                class="idn-btn idn-btn--primary">
+
+                            <i data-lucide="send"></i>
+                            Gửi tin nhắn
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            {% else %}
+
+                <div class="alert alert-secondary mb-0">
+                    Cuộc trò chuyện hiện không cho phép gửi tin nhắn mới.
+                    Bạn vẫn có thể xem lịch sử trao đổi.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% load static %}
+<script src="{% static 'messaging/conversation.js' %}" defer></script>
+
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "layouts/public.html" %}
+{% load static %}
+
+{% block title %}Doanh nghiệp tiếp nhận học việc — InternDN{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/company-directory.css' %}?v=1">{% endblock %}
+
+{% block content %}
+<div class="idn-page-header">
+  <div>
+    <h1 class="idn-page-title">Doanh nghiệp tại Đà Nẵng</h1>
+    <p class="idn-page-subtitle">Danh sách các doanh nghiệp CNTT đã được xác minh trên InternDN.</p>
+  </div>
+</div>
+
+<div class="idn-card mb-4">
+  <form method="get" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo tên doanh nghiệp, lĩnh vực hoặc địa chỉ..." class="form-control" style="max-width: 420px;">
+    <button type="submit" class="idn-btn idn-btn--primary idn-btn--sm">Tìm kiếm</button>
+    {% if q %}
+      <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'companies:public-list' %}">Xóa lọc</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if companies %}
+  <div class="row g-4">
+    {% for company in companies %}
+      <div class="col-md-6 col-lg-4">
+        <article class="directory-company-card h-100" aria-labelledby="company-name-{{ company.pk }}">
+          <div class="directory-company-header">
+            <div class="directory-company-identity">
+              {% if company.logo %}
+                <img src="{% url 'company-logo' company.pk %}" alt="Logo {{ company.name }}" class="directory-company-logo" loading="lazy" width="72" height="72">
+              {% else %}
+                <span class="directory-company-logo directory-company-initial" aria-hidden="true">{{ company.name|slice:":1"|upper }}</span>
+              {% endif %}
+              <div class="directory-company-heading">
+                <h2 id="company-name-{{ company.pk }}">{{ company.name }}</h2>
+                <span class="directory-company-verified"><i data-lucide="shield-check" aria-hidden="true"></i>Đã xác minh</span>
+              </div>
+            </div>
+          </div>
+          <div class="directory-company-body">
+            <dl class="directory-company-meta">
+              <div>
+                <dt><i data-lucide="briefcase-business" aria-hidden="true"></i>Lĩnh vực</dt>
+                <dd>{{ company.field }}</dd>
+              </div>
+              <div>
+                <dt><i data-lucide="map-pin" aria-hidden="true"></i>Địa chỉ</dt>
+                <dd>{{ company.address }}</dd>
+              </div>
+            </dl>
+            {% if company.description %}
+              <p class="directory-company-description">{{ company.description|striptags|truncatewords:28 }}</p>
+            {% else %}
+              <p class="directory-company-description directory-company-empty">Doanh nghiệp chưa cập nhật giới thiệu.</p>
+            {% endif %}
+          </div>
+          <div class="directory-company-footer">
+            <a class="directory-company-link" href="{% url 'companies:public-detail' company.pk %}" aria-label="Xem thông tin doanh nghiệp: {{ company.name }}">Xem thông tin doanh nghiệp <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with title="Chưa có doanh nghiệp phù hợp" description="Hiện chưa có doanh nghiệp đã xác minh nào khớp từ khóa tìm kiếm của bạn." %}
+{% endif %}
+{% endblock %}

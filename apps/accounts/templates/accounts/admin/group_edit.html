@@ -1,0 +1,18 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Sửa quyền nhóm {{ group.name }} · InternDN{% endblock %}
+{% block content %}
+{% include "accounts/admin/_page_head.html" %}
+<p><a class="auth-link" href="{% url 'accounts_admin:group-list' %}">← Nhóm quyền</a></p>
+<h1 class="h3 fw-bold">Nhóm: {{ group.name }}</h1>
+<form method="post" novalidate class="auth-card">
+  {% csrf_token %}
+  {% include "accounts/_form_errors.html" %}
+  {% for field in form %}
+    <fieldset class="mb-4"><legend class="form-label fw-semibold">{{ field.label }}</legend>
+      {% for choice in field %}<div class="form-check">{{ choice.tag }}<label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label></div>{% endfor %}
+      {% for e in field.errors %}<div class="invalid-feedback d-block" role="alert">{{ e }}</div>{% endfor %}
+    </fieldset>
+  {% endfor %}
+  <button class="btn btn-primary-cta" type="submit">Lưu</button>
+</form>
+{% endblock %}

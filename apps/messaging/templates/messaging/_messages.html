@@ -1,0 +1,102 @@
+{% for item in conversation_messages %}
+
+    <div data-message-id="{{ item.pk }}" class="d-flex mb-3
+        {% if item.sender_id == request.user.pk %}
+            justify-content-end
+        {% else %}
+            justify-content-start
+        {% endif %}">
+
+        <div class="rounded-3 p-3
+            {% if item.sender_id == request.user.pk %}
+                bg-success-subtle
+            {% else %}
+                bg-light border
+            {% endif %}"
+            style="max-width: 85%; overflow-wrap: anywhere;">
+
+            <small class="fw-semibold">
+                {% if item.sender_id == request.user.pk %}
+                    Bạn
+                {% else %}
+                    {{ item.sender.email }}
+                {% endif %}
+            </small>
+
+            {% if item.recalled_at %}
+                <div class="my-2 text-muted fst-italic">Tin nhắn đã được thu hồi.</div>
+            {% else %}
+            {% if item.body %}
+                <div class="my-2">{{ item.body|linebreaksbr }}</div>
+            {% endif %}
+            {% if item.attachment %}
+                {% url 'messaging:attachment-download' item.application_id item.pk as attachment_url %}
+                <div class="border rounded bg-white p-2 my-2">
+                    {% if item.attachment_is_image %}
+                        <img src="{{ attachment_url }}?preview=1" alt="{{ item.attachment_name }}"
+                             class="d-block rounded mb-2" style="max-width:100%;max-height:240px;object-fit:contain"
+                             loading="lazy" decoding="async">
+                    {% endif %}
+                    <div class="fw-semibold small">{{ item.attachment_name }}</div>
+                    <div class="small text-muted">{{ item.attachment_size|filesizeformat }}</div>
+                    <a href="{{ attachment_url }}" class="small">Tải tệp xuống</a>
+                </div>
+            {% endif %}
+
+            {% endif %}
+            <small class="text-muted">
+
+                {{ item.created_at|date:"d/m/Y H:i" }}
+
+                {% if item.edited_at and not item.recalled_at %} · Đã chỉnh sửa{% endif %}
+                {% if item.sender_id == request.user.pk and not item.recalled_at %}
+                    ·
+                    {% if item.is_read %}
+                        Đã đọc
+                    {% else %}
+                        Chưa đọc
+                    {% endif %}
+                {% endif %}
+
+            </small>
+
+            {% if item.sender_id == request.user.pk and not item.recalled_at %}
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    {% if can_send %}
+                        <details data-chat-actions name="chat-message-actions" class="small">
+                            <summary class="text-success" style="cursor:pointer">Chỉnh sửa</summary>
+                            <form method="post" action="{% url 'messaging:edit' item.application_id item.pk %}"
+                                  data-chat-mutation class="mt-2">
+                                {% csrf_token %}
+                                <label for="edit-message-{{ item.pk }}" class="visually-hidden">Chỉnh sửa nội dung</label>
+                                <textarea id="edit-message-{{ item.pk }}" name="body" maxlength="3000" rows="3"
+                                          class="form-control form-control-sm mb-2" {% if not item.attachment %}required{% endif %}>{{ item.body }}</textarea>
+                                <p class="text-danger small mb-1" data-mutation-error role="alert" hidden></p>
+                                <button type="submit" class="btn btn-sm btn-success">Lưu</button>
+                            </form>
+                        </details>
+                    {% endif %}
+                    <details data-chat-actions name="chat-message-actions" class="small">
+                        <summary class="text-danger" style="cursor:pointer">Thu hồi</summary>
+                        <form method="post" action="{% url 'messaging:recall' item.application_id item.pk %}"
+                              data-chat-mutation class="mt-2">
+                            {% csrf_token %}
+                            <p class="small mb-2">Xóa nội dung và tệp đính kèm khỏi cuộc trò chuyện của cả hai bên. Không thể hoàn tác.</p>
+                            <p class="text-danger small mb-1" data-mutation-error role="alert" hidden></p>
+                            <button type="submit" class="btn btn-sm btn-danger">Xác nhận thu hồi</button>
+                        </form>
+                    </details>
+                </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+{% empty %}
+
+    <div class="text-center text-muted py-5">
+        Chưa có tin nhắn nào.
+    </div>
+
+{% endfor %}

@@ -1,0 +1,14 @@
+{% extends "layouts/public.html" %}
+{% block title %}{{ report.code }} · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<div class="container py-4">
+  <p><a class="auth-link" href="{% url 'moderation:my-reports' %}">← Báo cáo của tôi</a></p>
+  <h1 class="h3 fw-bold">{{ report.code }}</h1>
+  <dl class="row"><dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ report.get_status_display }}</dd>
+    <dt class="col-sm-3">Lý do</dt><dd class="col-sm-9">{{ report.title }}</dd>
+    <dt class="col-sm-3">Mô tả</dt><dd class="col-sm-9" style="white-space: pre-line">{{ report.reason }}</dd></dl>
+  <h2 class="h5">Phản hồi từ quản trị viên</h2>
+  {% for r in replies %}<div class="border-bottom py-2">{{ r.created_at|date:"d/m/Y H:i" }}<br>{{ r.body }}</div>{% empty %}<p class="text-muted">Chưa có phản hồi.</p>{% endfor %}
+</div>
+{% endblock %}

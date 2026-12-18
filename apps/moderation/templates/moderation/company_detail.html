@@ -1,0 +1,22 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ object.name }} · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<p><a class="auth-link" href="{% url 'moderation:company-list' %}">← Danh sách doanh nghiệp</a></p>
+<h1 class="h3 fw-bold">{{ object.name }}</h1>
+<dl class="row">
+  <dt class="col-sm-3">Mã số thuế</dt><dd class="col-sm-9">{{ object.tax_code }}</dd>
+  <dt class="col-sm-3">Lĩnh vực</dt><dd class="col-sm-9">{{ object.field }}</dd>
+  <dt class="col-sm-3">Địa chỉ</dt><dd class="col-sm-9">{{ object.address }}</dd>
+  <dt class="col-sm-3">Người liên hệ</dt><dd class="col-sm-9">{{ object.contact_name }}</dd>
+  <dt class="col-sm-3">Trạng thái tài khoản</dt><dd class="col-sm-9">{{ object.user.get_status_display }}</dd>
+  <dt class="col-sm-3">Trạng thái duyệt</dt><dd class="col-sm-9">{{ object.status }}</dd>
+</dl>
+<h2 class="h5">Giấy tờ pháp lý</h2>
+{% for d in documents %}
+  <div class="border rounded p-2 mb-2">Giấy phép {{ d.license_no }} · {{ d.status }} ·
+    <a class="auth-link" target="_blank" rel="noopener" href="{% url 'moderation:legal-document-file' d.pk %}">Mở tệp</a>
+    {% if d.review_note %}<div class="text-muted">{{ d.review_note }}</div>{% endif %}</div>
+{% empty %}<p class="text-danger">Doanh nghiệp chưa nộp giấy tờ pháp lý.</p>{% endfor %}
+{% include "moderation/_decision_form.html" %}
+{% endblock %}

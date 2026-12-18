@@ -1,0 +1,31 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Xác minh bằng cấp, chứng chỉ · InternDN{% endblock %}
+{% block content %}
+{% include "moderation/_head.html" %}
+<h1 class="h3 fw-bold mb-3">Xác minh bằng cấp, chứng chỉ</h1>
+<nav class="nav nav-tabs mb-3" aria-label="Trạng thái chứng chỉ">
+  {% for value, label in filter_form.fields.status.choices %}
+  <a class="nav-link{% if selected_status == value %} active{% endif %}"{% if selected_status == value %} aria-current="page"{% endif %}
+     href="?status={{ value }}{% if filter_form.q.value %}&amp;q={{ filter_form.q.value|urlencode }}{% endif %}">{{ label }}</a>
+  {% endfor %}
+</nav>
+<form method="get" class="row g-2 align-items-end mb-3">
+  <input type="hidden" name="status" value="{{ selected_status }}">
+  <div class="col-sm-6 col-lg-4">{{ filter_form.q.label_tag }}{{ filter_form.q }}
+    {% for error in filter_form.q.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+  </div>
+  <div class="col-auto"><button class="btn btn-primary-cta" type="submit">Tìm kiếm</button></div>
+  {% if filter_form.q.value %}<div class="col-auto"><a class="btn btn-outline-secondary" href="?status={{ selected_status }}">Xóa tìm kiếm</a></div>{% endif %}
+</form>
+{% if items %}
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th scope="col">Sinh viên</th><th scope="col">Chứng chỉ</th><th scope="col">Đơn vị cấp</th><th scope="col">Trạng thái</th><th scope="col">Thời gian xử lý</th><th scope="col">Người xử lý</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+  <tbody>{% for c in items %}
+    <tr><td>{{ c.student.full_name }}</td><td>{{ c.name }}</td><td>{{ c.issuer }}</td>
+      <td>{% if c.status == "VERIFIED" %}<span class="badge bg-success">Đã xác minh</span>{% elif c.status == "REJECTED" %}<span class="badge bg-danger">Đã từ chối</span>{% else %}<span class="badge bg-warning text-dark">Chờ duyệt</span>{% endif %}</td>
+      <td>{{ c.reviewed_at|date:"d/m/Y H:i"|default:"—" }}</td><td>{{ c.reviewed_by.email|default:"—" }}</td>
+      <td class="text-end"><a class="auth-link text-nowrap" href="{% url 'moderation:certificate-detail' c.pk %}">{% if c.status == "PENDING" %}Xem / duyệt{% else %}Xem lại{% endif %} →</a></td></tr>
+  {% endfor %}</tbody></table></div>
+{% include "accounts/admin/_pagination.html" %}
+{% else %}<div class="alert alert-light border" role="status">Không có hồ sơ nào phù hợp.</div>{% endif %}
+{% endblock %}
