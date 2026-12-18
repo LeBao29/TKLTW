@@ -2,6 +2,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 
 from .validators import validate_pdf_file
+from apps.moderation.notify import notify_review_admins
 
 from .models import Certificate, ReviewStatus, StudentCV, StudentProfile
 
@@ -53,4 +54,11 @@ def save_certificate(certificate: Certificate, is_update: bool = False) -> Certi
         certificate.review_note = ""
     certificate.full_clean()
     certificate.save()
+    if certificate.status == ReviewStatus.PENDING:
+        notify_review_admins(
+            "moderation.verify_certificate",
+            "Sinh viên gửi lại chứng chỉ cần xác minh" if is_update else "Có chứng chỉ mới cần xác minh",
+            f"Sinh viên {certificate.student.full_name} đã gửi chứng chỉ '{certificate.name}' để xác minh.",
+            "moderation:certificate-detail", certificate.pk,
+        )
     return certificate

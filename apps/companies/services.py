@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from apps.accounts.models import UserStatus
+from apps.moderation.notify import notify_review_admins
 
 from .models import CompanyProfile, ReviewStatus, LegalDocument
 from apps.students.validators import validate_evidence_file
@@ -44,13 +45,20 @@ def submit_legal_document(
     company.status = ReviewStatus.PENDING
     company.save(update_fields=["tax_code", "status", "updated_at"])
 
-    return LegalDocument.objects.create(
+    document = LegalDocument.objects.create(
         company=company,
         license_no=license_no.strip(),
         issue_date=issue_date,
         file=file_obj,
         status=ReviewStatus.PENDING,
     )
+    notify_review_admins(
+        "moderation.verify_company",
+        "Có hồ sơ pháp lý doanh nghiệp cần xác minh",
+        f"Doanh nghiệp {company.name} đã gửi hồ sơ pháp lý để xác minh.",
+        "moderation:company-detail", company.pk,
+    )
+    return document
 
 
 def get_public_companies_queryset():

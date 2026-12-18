@@ -1,8 +1,9 @@
-"""Employer submission; no publication or external notification."""
+"""Employer submission; alerts reviewers without publishing the opportunity."""
 from django.apps import apps
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from apps.opportunities.models import Opportunity, OpportunityStatus
+from apps.moderation.notify import notify_review_admins
 
 @transaction.atomic
 def submit_opportunity_for_review(*, actor, opportunity_id):
@@ -27,4 +28,14 @@ def submit_opportunity_for_review(*, actor, opportunity_id):
     opp.status = OpportunityStatus.PENDING
     opp.full_clean()
     opp.save(update_fields=['status', 'updated_at'])
+    notify_opportunity_review(opp)
     return opp
+
+
+def notify_opportunity_review(opp, *, renewal=False):
+    notify_review_admins(
+        "moderation.review_opportunity",
+        "Có yêu cầu gia hạn tin học việc" if renewal else "Có tin học việc cần kiểm duyệt",
+        f"Doanh nghiệp {opp.company.name} đã gửi {'yêu cầu gia hạn' if renewal else 'yêu cầu kiểm duyệt'} tin '{opp.title}'.",
+        "moderation:opportunity-detail", opp.pk,
+    )

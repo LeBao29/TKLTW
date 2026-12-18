@@ -16,7 +16,7 @@ from apps.moderation.opportunity_services import completeness_problems
 from apps.schedules.models import WorkSchedule
 from .forms import OpportunityForm, RequirementForm, RenewalForm
 from .models import Opportunity, OpportunityRequirement, OpportunityStatus as S
-from .submission_service import submit_opportunity_for_review
+from .submission_service import notify_opportunity_review, submit_opportunity_for_review
 
 def owned(request, pk, lock=False):
     qs = Opportunity.objects.filter(company__user=request.user)
@@ -146,6 +146,7 @@ def action(request, pk):
             log_event("opportunity_renewed", actor=request.user, target=job, request=request,
                       old_deadline=str(previous[0]), new_deadline=str(job.deadline),
                       old_end_date=str(previous[1]), new_end_date=str(job.end_date), previous_status=str(current))
+            notify_opportunity_review(job, renewal=True)
             messages.success(request, "Đã gửi yêu cầu gia hạn cho Admin kiểm duyệt.")
             return redirect("opportunities:detail", pk=pk)
         if command == "revise":
