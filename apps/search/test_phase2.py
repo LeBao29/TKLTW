@@ -75,6 +75,19 @@ class PhaseTwoSearchTests(TestCase):
         detail = self.client.get(profile_url)
         self.assertContains(detail, reverse("search:opportunity_search") + "?selected=" + str(self.job.pk))
 
+    def test_search_card_highlight_and_selected_job(self):
+        response = self.client.get(reverse("search:opportunity_search"), {
+            "selected": self.job.pk, "location": "Đà Nẵng"})
+        self.assertContains(response, "css/opportunity-cards.css")
+        self.assertContains(response, 'class="opportunity-card selected"', count=1)
+        self.assertContains(response, 'aria-current="true"', count=1)
+        self.assertContains(response, "Đang xem")
+        self.assertContains(response, "Xem chi tiết")
+        self.assertContains(response, f"selected={self.other.pk}")
+        self.assertEqual(response.context["selected_id"], self.job.pk)
+        other = self.client.get(reverse("search:opportunity_search"), {"selected": self.other.pk})
+        self.assertEqual(other.context["selected_id"], self.other.pk)
+
     def test_favorite_preserves_filters(self):
         self.client.force_login(self.student_user)
         response = self.client.post(reverse("search:favorite-update", args=[self.job.pk]), {

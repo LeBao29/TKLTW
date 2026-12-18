@@ -22,8 +22,38 @@ class PublicHomeTests(TestCase):
 
     def test_search_brand_returns_to_home(self):
         response = self.client.get(reverse("search:opportunity_search"))
-        self.assertContains(response, 'class="brand" href="/"')
-        self.assertNotContains(response, 'class="brand" href="/opportunities/"')
+        self.assertContains(response, 'class="idn-brand" href="/"')
+        self.assertNotContains(response, 'class="idn-brand" href="/opportunities/"')
+
+    def test_public_pages_share_navigation(self):
+        from django.contrib.auth import get_user_model
+        pages = ("public-home", "search:opportunity_search", "companies:public-list")
+        for role in (None, "STUDENT", "EMPLOYER", "ADMIN"):
+            self.client.logout()
+            if role:
+                user = get_user_model().objects.create_user(
+                    email=f"navbar-{role.lower()}@example.com", role=role, status="ACTIVE")
+                self.client.force_login(user)
+            for page in pages:
+                with self.subTest(role=role, page=page):
+                    response = self.client.get(reverse(page))
+                    self.assertContains(response, 'class="idn-navbar"')
+                    self.assertContains(response, "css/public-navbar.css")
+                    header = response.content.decode(response.charset).split("</header>", 1)[0]
+                    self.assertIn('class="idn-brand" href="/"', header)
+                    self.assertIn(reverse("search:opportunity_search"), header)
+                    self.assertIn(reverse("companies:public-list"), header)
+                    self.assertIn(reverse("public-home") + "#gioi-thieu", header)
+                    if role is None:
+                        self.assertIn(reverse("accounts:login"), header)
+                        self.assertNotIn(reverse("accounts:register-student"), header)
+                        self.assertContains(response, reverse("accounts:register-student"))
+                    else:
+                        self.assertIn(f'action="{reverse("accounts:logout")}"', header)
+                        self.assertIn('method="post"', header)
+                        self.assertIn("Đăng xuất", header)
+                    if page != "public-home":
+                        self.assertIn('aria-current="page"', header)
 
     def test_shared_footer_and_about_navigation(self):
         home_url = reverse("public-home")

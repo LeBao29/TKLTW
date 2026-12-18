@@ -76,12 +76,6 @@
 }
 
 /* Homepage: compact navigation and editorial headline. Other layouts are unchanged. */
-.home-page .idn-navbar-inner { justify-content: flex-start !important; gap: 20px !important; }
-.home-page .idn-brand { font-size: clamp(1.5rem, 2.3vw, 2rem); font-weight: 800; margin-right: auto; }
-.home-page .idn-navbar-links { gap: 4px !important; }
-.home-page .idn-nav-link { font-weight: 700; font-size: .875rem; padding-inline: 12px; }
-.home-page .idn-navbar-login { border-color: var(--color-primary); color: var(--color-primary-hover); padding-inline: 20px; }
-.home-page .idn-navbar-login:hover { background: var(--color-primary); color: white; }
 .home-hero h1 { color: var(--color-ink); font-weight: 800; position: relative; padding-bottom: 17px; line-height: 1.18; }
 .home-hero h1 span { color: inherit; }
 .home-hero h1::after,
@@ -123,17 +117,11 @@
   .home-audience-card:hover { transform: translateY(-4px); border-color: #82bca6; box-shadow: 0 10px 26px #065f461c; }
 }
 @media (max-width: 900px) {
-  .home-page .idn-navbar-inner { gap: 8px 14px !important; }
-  .home-page .idn-navbar-links { order: 2; flex-basis: 100%; }
-  .home-page .idn-navbar-actions { margin-left: auto; }
   .home-about-intro { grid-template-columns: 1fr; gap: 24px; }
   .home-journey-steps { grid-template-columns: 1fr; gap: 20px; }
   .home-journey-arrow { display: none; }
 }
 @media (max-width: 650px) {
-  .home-page .idn-nav-link { font-size: .8rem; padding: 7px 8px; }
-  .home-page .idn-navbar-actions { gap: 5px !important; }
-  .home-page .idn-navbar-actions .idn-btn { font-size: .75rem; padding: 6px 10px; }
   .home-audience-grid { grid-template-columns: 1fr; gap: 16px; margin-top: 22px; }
   .home-audience-mark { width: 52px; height: 52px; flex-basis: 52px; }
   .home-audience-mark svg { width: 28px; height: 28px; }
