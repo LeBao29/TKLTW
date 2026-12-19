@@ -1,0 +1,5 @@
+{% csrf_token %}
+<input type="hidden" name="company" value="{{ company.pk }}">
+<input type="hidden" name="role" value="{{ role.value }}">
+<input type="hidden" name="application" value="{{ app.pk }}">
+{% if app.meeting %}<input type="hidden" name="meeting" value="{{ app.meeting.pk }}">{% endif %}

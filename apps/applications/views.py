@@ -347,7 +347,18 @@ def application_update_status(request, pk):
 
 @role_required(UserRole.STUDENT, UserRole.EMPLOYER)
 def application_download_cv(request, pk):
-    application = get_owned_application(request, pk)
+    if request.user.is_employer:
+        from apps.companies.workflow import memberships, queue
+        application = Application.objects.filter(pk=pk, opportunity__company__user=request.user).first()
+        if not application:
+            for grant in memberships(request.user).exclude(role="MENTOR"):
+                application = queue(grant.company, grant.role, grant).filter(pk=pk).first()
+                if application:
+                    break
+        if not application:
+            raise Http404
+    else:
+        application = get_owned_application(request, pk)
 
     if not application.cv_file_snapshot:
         raise Http404("Đơn không có CV đính kèm.")

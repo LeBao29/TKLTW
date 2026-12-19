@@ -5,7 +5,11 @@
 {% url 'accounts:register-student' as footer_student_register %}
 {% url 'accounts:register-employer' as footer_employer_register %}
 {% url 'students:dashboard' as footer_student_dashboard %}
-{% url 'companies:dashboard' as footer_employer_dashboard %}
+{% if user.role == 'EMPLOYER' and not user.companyprofile and user.company_staff_grants.exists %}
+  {% url 'companies:staff-home' as footer_employer_dashboard %}
+{% else %}
+  {% url 'companies:dashboard' as footer_employer_dashboard %}
+{% endif %}
 <footer class="idn-mega-footer" aria-label="Chân trang InternDN">
   <div class="idn-mega-inner">
     <div class="idn-mega-grid">

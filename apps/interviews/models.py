@@ -18,6 +18,7 @@ class Interview(BaseModel):
     Mode = InterviewMode
     Status = InterviewStatus
     application = models.ForeignKey('applications.Application', on_delete=models.PROTECT)
+    interviewer = models.ForeignKey("companies.CompanyStaffGrant", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     starts_at = models.DateTimeField()
     # Legacy planned end time; new interviews only require an appointment time.
     ends_at = models.DateTimeField(null=True, blank=True)

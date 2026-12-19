@@ -51,6 +51,8 @@ catalogs:skill-delete,302,403,403,405
 catalogs:skill-edit,302,403,403,200
 catalogs:skill-list,302,403,403,200
 companies:contact-edit,302,403,200,403
+companies:staff-home,302,403,200,403
+companies:staff-manage,302,403,200,403
 companies:dashboard,302,403,200,403
 companies:legal-document,302,403,200,403
 companies:legal-download,302,403,200,403

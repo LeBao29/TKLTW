@@ -76,10 +76,11 @@ def get_interviews(*, user, application_id):
 def lock_application(*, user, application_id):
     """Use the same lock order as Application Service."""
 
-    application = get_accessible_application(
-        user=user,
-        application_id=application_id,
-    )
+    if user.role == UserRole.EMPLOYER:
+        from apps.companies.staff_rbac import staff_application
+        application = staff_application(user, application_id, "RECRUITER")
+    else:
+        application = get_accessible_application(user=user, application_id=application_id)
 
     Opportunity.objects.select_for_update().get(
         pk=application.opportunity_id,
@@ -98,7 +99,8 @@ def validate_employer(application, actor):
 
     company = application.opportunity.company
 
-    if company.user_id != actor.pk:
+    from apps.companies.staff_rbac import assigned
+    if company.user_id != actor.pk and not (application.status in {A.REVIEWING, A.INTERVIEW} and assigned(actor, application, "RECRUITER")):
         raise PermissionDenied(
             "Đơn không thuộc doanh nghiệp của bạn."
         )
@@ -307,6 +309,11 @@ def update_interview_status(
         update_fields=["status", "updated_at"]
     )
 
+    from apps.companies.staff_rbac import notify_staff
+    if application.recruiter_id:
+        notify_staff(application, "RECRUITER", "Cập nhật lịch phỏng vấn", application.recruiter_id)
+    if interview.interviewer_id:
+        notify_staff(application, "INTERVIEWER", "Cập nhật lịch phỏng vấn", interview.interviewer_id)
     title = "Cập nhật lịch phỏng vấn"
     body = (
         f"Lịch phỏng vấn cho cơ hội '{application.opportunity.title}' "

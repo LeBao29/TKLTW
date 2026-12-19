@@ -10,7 +10,6 @@ from django.views.decorators.http import require_http_methods
 from apps.accounts.models import User, UserRole, UserStatus
 from apps.accounts.permissions import role_required
 from .models import CompanyProfile, CompanyStaffGrant, CompanyStaffRole, ReviewStatus
-from .staff_rbac import company_roles
 
 STAFF_ROLES = [(code, label) for code, label in CompanyStaffRole.choices if code != CompanyStaffRole.OWNER]
 
@@ -46,6 +45,10 @@ def manage_staff(request):
                 if not sent:
                     messages.warning(request, "Chưa gửi được email. Nhân viên có thể dùng chức năng quên mật khẩu.")
         elif action in ("revoke", "restore"):
+            from django.http import Http404
+            raw = request.POST.get("grant", "")
+            if not raw.isascii() or not raw.isdigit() or len(raw) > 18:
+                raise Http404
             grant = get_object_or_404(CompanyStaffGrant, pk=request.POST.get("grant"), company=company)
             if grant.role == CompanyStaffRole.OWNER:
                 raise PermissionDenied
@@ -58,6 +61,17 @@ def manage_staff(request):
 
 
 @role_required(UserRole.EMPLOYER)
+@require_http_methods(["GET", "POST"])
 def staff_home(request):
-    grants = CompanyStaffGrant.objects.filter(user=request.user, active=True, company__status=ReviewStatus.VERIFIED, company__user__status=UserStatus.ACTIVE, company__user__is_active=True).exclude(role=CompanyStaffRole.OWNER).select_related("company")
-    return render(request, "companies/staff_home.html", {"grants": grants})
+    from .workflow import workspace, perform
+    if request.method == "POST":
+        try:
+            perform(request.user, request.POST)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        else:
+            messages.success(request, "Đã cập nhật hồ sơ.")
+        from urllib.parse import urlencode
+        params = urlencode({k: request.POST.get(k, "") for k in ("company", "role")})
+        return redirect(reverse("companies:staff-home") + "?" + params)
+    return render(request, "companies/staff_home.html", workspace(request.user, request.GET))

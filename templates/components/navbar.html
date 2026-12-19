@@ -24,6 +24,8 @@
         {% if user.role == 'STUDENT' %}
           {% url 'students:profile' as profile_url %}
           {% if profile_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ profile_url }}">Hồ sơ cá nhân</a>{% endif %}
+        {% elif user.role == 'EMPLOYER' and not user.companyprofile and user.company_staff_grants.exists %}
+          <a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'companies:staff-home' %}">Công việc của tôi</a>
         {% elif user.role == 'EMPLOYER' %}
           {% url 'companies:profile-edit' as profile_url %}
           {% if profile_url %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ profile_url }}">Hồ sơ doanh nghiệp</a>{% endif %}

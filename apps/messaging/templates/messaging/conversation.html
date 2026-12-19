@@ -11,7 +11,7 @@
 
 <div class="container-fluid">
 
-    <a href="{% url 'applications:detail' application.pk %}">
+    <a href="{% if request.user.is_employer and not request.user.companyprofile %}{% url 'companies:staff-home' %}{% else %}{% url 'applications:detail' application.pk %}{% endif %}">
         &larr; Quay lại chi tiết đơn ứng tuyển
     </a>
 

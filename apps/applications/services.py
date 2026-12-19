@@ -199,9 +199,15 @@ def validate_transition(
         company = application.opportunity.company
 
         if company.user_id != actor.pk:
-            raise PermissionDenied(
-                "Đơn không thuộc doanh nghiệp của bạn."
-            )
+            from apps.companies.staff_rbac import assigned
+            permission = {
+                S.SUBMITTED: ("INTAKE", {S.REVIEWING, S.REJECTED}),
+                S.REVIEWING: ("RECRUITER", {S.INTERVIEW, S.REJECTED}),
+                S.INTERVIEW: ("INTERVIEWER", {S.ACCEPTED, S.REJECTED}),
+                S.ACCEPTED: ("MENTOR", {S.IN_PROGRESS}),
+            }.get(current_status)
+            if not permission or new_status not in permission[1] or not assigned(actor, application, permission[0]):
+                raise PermissionDenied
 
         if company.status != CompanyStatus.VERIFIED:
             raise PermissionDenied(
@@ -573,6 +579,8 @@ def submit_application(
                 ),
             )
 
+            from apps.companies.staff_rbac import notify_staff
+            notify_staff(application, "INTAKE", "Hồ sơ mới cần sơ duyệt")
             return application
 
     except Exception:

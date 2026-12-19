@@ -63,10 +63,11 @@ def _lock_learning_application(*, actor, application_id, role):
             "Bạn không có quyền thực hiện thao tác này."
         )
 
-    accessible = get_accessible_application(
-        user=actor,
-        application_id=application_id,
-    )
+    if role == UserRole.EMPLOYER:
+        from apps.companies.staff_rbac import staff_application, assigned
+        accessible = staff_application(actor, application_id, "MENTOR")
+    else:
+        accessible = get_accessible_application(user=actor, application_id=application_id)
 
     # Keep the same lock order as Application Service.
     Opportunity.objects.select_for_update().get(
@@ -86,7 +87,7 @@ def _lock_learning_application(*, actor, application_id, role):
     elif role == UserRole.EMPLOYER:
         company = application.opportunity.company
 
-        if company.user_id != actor.pk:
+        if company.user_id != actor.pk and not assigned(actor, application, "MENTOR"):
             raise PermissionDenied(
                 "Đơn không thuộc doanh nghiệp này."
             )
@@ -191,6 +192,9 @@ def create_progress(
         ),
     )
 
+    if application.mentor_id:
+        from apps.companies.staff_rbac import notify_staff
+        notify_staff(application, "MENTOR", "Nhật ký học việc mới", application.mentor_id)
     return progress
 
 

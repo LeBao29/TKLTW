@@ -25,6 +25,8 @@ class Application(BaseModel):
     student = models.ForeignKey('students.StudentProfile', on_delete=models.PROTECT)
     opportunity = models.ForeignKey('opportunities.Opportunity', on_delete=models.PROTECT)
     cv_file_snapshot = models.FileField(upload_to='applications/cv/', max_length=255, null=True, blank=True)
+    recruiter = models.ForeignKey("companies.CompanyStaffGrant", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    mentor = models.ForeignKey("companies.CompanyStaffGrant", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     cover_note = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=ApplicationStatus.choices, default=ApplicationStatus.SUBMITTED)
     submitted_at = models.DateTimeField(default=timezone.now)

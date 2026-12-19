@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.models import UserRole, UserStatus
 from apps.applications.models import Application, ApplicationStatus
-from apps.applications.services import get_accessible_application
+from apps.applications.services import get_accessible_application as owned_application
 from apps.companies.models import CompanyStatus
 from apps.notifications.models import NotificationType
 from apps.notifications.services import create_notification
@@ -16,6 +16,13 @@ from apps.notifications.services import create_notification
 from .models import Message
 from .attachments import PREFIX, store_attachment
 from .retention import active_messages
+
+
+def get_accessible_application(*, user, application_id):
+    if getattr(user, "is_employer", False) and user.can_login:
+        from apps.companies.staff_rbac import staff_application
+        return staff_application(user, application_id, "INTAKE")
+    return owned_application(user=user, application_id=application_id)
 
 
 MAX_MESSAGE_LENGTH = 3000
@@ -136,6 +143,9 @@ def send_message(*, actor, application_id, body="", attachment=None):
         ),
     )
 
+    if actor.is_student and application.status == "SUBMITTED":
+        from apps.companies.staff_rbac import notify_staff
+        notify_staff(application, "INTAKE", "Sinh viên gửi tin nhắn")
     return message
 
 

@@ -1,5 +1,61 @@
-{% extends "layouts/base.html" %}
-{% block body %}<main class="container py-4"><h1>Không gian nhân viên</h1><p>{{ request.user.email }}</p>{% include "components/messages.html" %}
-{% for grant in grants %}<section class="card p-3 mb-2"><h2>{{ grant.company.name }}</h2><p>{{ grant.get_role_display }}</p><p>Chức năng nghiệp vụ đang được tích hợp.</p></section>{% empty %}<p>Chưa có quyền doanh nghiệp đang hoạt động.</p>{% endfor %}
-<a href="{% url 'accounts:change-password' %}">Đổi mật khẩu</a>
-<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-secondary">Đăng xuất</button></form></main>{% endblock %}
+{% extends "layouts/employer.html" %}
+{% block title %}Phân công hồ sơ · InternDN{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold">{% if owner %}Phân công hồ sơ{% else %}Công việc của tôi{% endif %}</h1>
+<nav class="d-flex flex-wrap gap-2 my-3" aria-label="Vai trò">
+{% for c,r in tabs %}<a class="btn {% if role == r and company == c %}btn-success{% else %}btn-outline-success{% endif %}" href="?company={{ c.pk }}&role={{ r.value }}">{{ c.name }} · {{ r.label }}</a>
+{% empty %}<p>Chưa có quyền doanh nghiệp đang hoạt động.</p>{% endfor %}
+</nav>
+{% if role %}
+{% for app in rows %}
+<article class="card p-4 mb-3" id="app-{{ app.pk }}">
+<h2 class="h5 fw-bold">{{ app.student.full_name }} · Đơn #{{ app.pk }}</h2>
+<p>{{ app.opportunity.title }} · {{ app.get_status_display }}</p>
+{% if role != 'MENTOR' %}
+{% if app.cover_note %}<p>{{ app.cover_note }}</p>{% endif %}
+{% if app.cv_file_snapshot %}<a href="{% url 'applications:download-cv' app.pk %}">Tải CV</a>{% endif %}
+{% endif %}
+{% if role == 'INTAKE' %}<a href="{% url 'messaging:conversation' app.pk %}">Trao đổi với sinh viên</a>{% endif %}
+{% if app.meeting %}<p class="alert alert-success mt-2">{{ app.meeting.starts_at|date:"d/m/Y H:i" }} · {{ app.meeting.mode }} · {{ app.meeting.location_or_link }} · {{ app.meeting.get_status_display }}<br>Phỏng vấn · {{ app.meeting.interviewer.user.email|default:"Chưa phân công" }}</p>{% endif %}
+{% if role == 'OWNER' or role == 'INTAKE' %}
+{% if app.status == 'SUBMITTED' or app.status == 'REVIEWING' or app.status == 'INTERVIEW' %}
+<form method="post" class="my-2">{% include "companies/task_fields.html" %}
+<label>Nhà tuyển dụng<select class="form-select" name="target" required><option value="">Chọn nhân viên</option>{% for g in recruiters %}<option value="{{ g.pk }}" {% if app.recruiter_id == g.pk %}selected{% endif %}>{{ g.user.email }}</option>{% endfor %}</select></label>
+<button class="btn btn-success" name="action" value="forward">{% if app.status == 'SUBMITTED' %}Duyệt và chuyển hồ sơ{% else %}Giao lại hồ sơ{% endif %}</button>
+{% if not recruiters %}<p>Cần thêm nhân viên tuyển dụng.</p>{% endif %}</form>
+{% endif %}{% endif %}
+{% if role == 'OWNER' or role == 'RECRUITER' %}
+{% if app.status == 'REVIEWING' or app.status == 'INTERVIEW' %}
+<form method="post" class="my-2">{% include "companies/task_fields.html" %}
+{% if not app.meeting %}{{ app.schedule.as_p }}{% endif %}
+<label>Người phỏng vấn<select class="form-select" name="target" required><option value="">Chọn nhân viên</option>{% for g in interviewers %}<option value="{{ g.pk }}">{{ g.user.email }}</option>{% endfor %}</select></label>
+{% if app.meeting %}<button class="btn btn-success" name="action" value="assign">Phân công</button>
+<button class="btn btn-outline-danger" name="action" value="cancel" formnovalidate>Hủy lịch</button>
+{% else %}<button class="btn btn-success" name="action" value="schedule">Gửi lịch phỏng vấn</button>{% endif %}</form>
+{% endif %}
+{% if app.status == 'ACCEPTED' or app.status == 'IN_PROGRESS' %}
+<form method="post">{% include "companies/task_fields.html" %}{% include "companies/mentor_select.html" %}
+<button class="btn btn-success" name="action" value="mentor">Giao hướng dẫn</button></form>
+{% endif %}{% endif %}
+{% if role == 'INTERVIEWER' and app.meeting.status == 'CONFIRMED' and app.meeting.starts_at <= now %}
+<form method="post">{% include "companies/task_fields.html" %}{% include "companies/mentor_select.html" %}
+<label>Nhận xét<input class="form-control" name="reason"></label>
+<button class="btn btn-success" name="action" value="hire">Nhận sinh viên</button>
+<button class="btn btn-outline-danger" name="action" value="reject">Từ chối</button></form>
+{% endif %}
+{% if role == 'INTAKE' or role == 'RECRUITER' and app.status == 'REVIEWING' %}
+<form method="post" class="mt-2">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input name="reason" class="form-control" required></label>
+<button class="btn btn-outline-danger" name="action" value="reject">Từ chối hồ sơ</button></form>
+{% endif %}
+{% if role == 'MENTOR' %}
+{% if app.status == 'ACCEPTED' %}<form method="post">{% include "companies/task_fields.html" %}<button class="btn btn-success" name="action" value="start">Bắt đầu học việc</button></form>
+{% else %}
+{% for entry in app.progress_set.all %}<p>{{ entry.report_date }} · {{ entry.progress_percent }}% · {{ entry.content }}</p>{% empty %}<p>Chưa có nhật ký.</p>{% endfor %}
+{% for item in app.evaluation_set.all %}<p>{{ item.created_at|date:"d/m/Y" }} · {{ item.comment }} · {{ item.score|default_if_none:"Chưa chấm điểm" }}</p>{% endfor %}
+<details><summary>Nhận xét tiến độ</summary><form method="post">{% include "companies/task_fields.html" %}{{ app.feedback.as_p }}<button class="btn btn-success" name="action" value="evaluate">Gửi nhận xét</button></form></details>
+<details><summary>Đánh giá cuối kỳ</summary><form method="post">{% include "companies/task_fields.html" %}{{ app.final.as_p }}<button class="btn btn-success" name="action" value="complete">Hoàn thành học việc</button></form></details>
+{% endif %}{% endif %}
+</article>
+{% empty %}<p>Chưa có hồ sơ cần xử lý.</p>{% endfor %}
+{% endif %}
+{% endblock %}

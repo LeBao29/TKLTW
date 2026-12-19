@@ -51,7 +51,9 @@ class Evaluation(BaseModel):
         if not self.comment.strip():
             errors['comment'] = 'Không được để trống.'
         if self.application_id and self.reviewer_id and self.reviewer_id != self.application.opportunity.company.user_id:
-            errors['reviewer'] = 'Chỉ doanh nghiệp sở hữu đơn mới được đánh giá.'
+            from apps.companies.staff_rbac import assigned
+            if not assigned(self.reviewer, self.application, "MENTOR"):
+                errors['reviewer'] = 'Chỉ doanh nghiệp sở hữu đơn mới được đánh giá.'
         if self.is_final and self.progress_id:
             errors['progress'] = 'Đánh giá cuối kỳ không gắn với một nhật ký.'
         if self.progress_id and self.application_id and self.progress.application_id != self.application_id:

@@ -40,6 +40,10 @@ class Message(BaseModel):
         if self.application_id and self.sender_id and self.recipient_id:
             parties = {self.application.student.user_id, self.application.opportunity.company.user_id}
             errors = {}
+            if self.sender_id not in parties and self.recipient_id == self.application.student.user_id:
+                from apps.companies.staff_rbac import assigned
+                if assigned(self.sender, self.application, "INTAKE"):
+                    parties.add(self.sender_id)
             if self.sender_id not in parties:
                 errors['sender'] = 'Sender must be an application party.'
             if self.recipient_id not in parties:

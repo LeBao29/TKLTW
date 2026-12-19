@@ -11,7 +11,15 @@ from django.views.decorators.http import require_POST, require_http_methods
 from apps.accounts.models import UserRole
 from apps.applications.models import Application
 from apps.accounts.permissions import role_required
-from apps.applications.views import get_owned_application
+from .services import get_accessible_application
+
+
+def get_owned_application(request, application_id):
+    try:
+        return get_accessible_application(user=request.user, application_id=application_id)
+    except Application.DoesNotExist as exc:
+        raise Http404 from exc
+
 
 from .forms import MessageForm
 from .models import Message
@@ -160,7 +168,12 @@ def attachment_download(request, application_id, message_id):
         active_messages(application).filter(recalled_at__isnull=True).exclude(attachment=""),
         pk=message_id,
     )
-    if request.user.pk not in (item.sender_id, item.recipient_id) or not item.attachment.startswith(PREFIX):
+    if request.user.pk not in (item.sender_id, item.recipient_id):
+        from apps.companies.staff_rbac import assigned
+        if not (request.user.pk == application.opportunity.company.user_id or
+                assigned(request.user, application, "INTAKE")):
+            raise Http404
+    if not item.attachment.startswith(PREFIX):
         raise Http404("Không tìm thấy tệp.")
     from apps.mediafiles.storage import DatabaseStorage
     try:
