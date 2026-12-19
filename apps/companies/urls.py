@@ -1,10 +1,12 @@
 from django.urls import path
 
-from . import views
+from . import views, staff_views
 
 app_name = "companies"
 
 urlpatterns = [
+    path('employer/staff/', staff_views.manage_staff, name='staff-manage'),
+    path('employer/staff/home/', staff_views.staff_home, name='staff-home'),
     # Không gian quản lý doanh nghiệp (EMPLOYER)
     path("employer/", views.CompanyDashboardView.as_view(), name="dashboard"),
     path("employer/profile/", views.CompanyProfileUpdateView.as_view(), name="profile-edit"),

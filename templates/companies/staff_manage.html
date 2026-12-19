@@ -1,0 +1,11 @@
+{% extends "layouts/employer.html" %}
+{% block content %}
+<h1>Quản lý nhân viên</h1><p>{{ company.name }}</p>
+<form method="post" class="card p-3 mb-3">{% csrf_token %}
+<input type="hidden" name="action" value="invite">
+<label for="staff-email">Email nhân viên</label><input id="staff-email" class="form-control" type="email" name="email" required>
+{% for code,label in roles %}<label><input type="checkbox" name="roles" value="{{ code }}"> {{ label }}</label>{% endfor %}
+<button class="btn btn-primary mt-3">Mời nhân viên</button></form>
+<table class="table"><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+{% for grant in grants %}<tr><td>{{ grant.user.email }}</td><td>{{ grant.get_role_display }}</td><td>{{ grant.active|yesno:"Hoạt động,Đã thu hồi" }}</td><td><form method="post">{% csrf_token %}<input type="hidden" name="grant" value="{{ grant.pk }}"><button class="btn btn-outline-secondary" name="action" value="{% if grant.active %}revoke{% else %}restore{% endif %}">{% if grant.active %}Thu hồi{% else %}Khôi phục{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="4">Chưa có nhân viên.</td></tr>{% endfor %}
+</tbody></table>{% endblock %}

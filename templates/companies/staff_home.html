@@ -1,0 +1,5 @@
+{% extends "layouts/base.html" %}
+{% block body %}<main class="container py-4"><h1>Không gian nhân viên</h1><p>{{ request.user.email }}</p>{% include "components/messages.html" %}
+{% for grant in grants %}<section class="card p-3 mb-2"><h2>{{ grant.company.name }}</h2><p>{{ grant.get_role_display }}</p><p>Chức năng nghiệp vụ đang được tích hợp.</p></section>{% empty %}<p>Chưa có quyền doanh nghiệp đang hoạt động.</p>{% endfor %}
+<a href="{% url 'accounts:change-password' %}">Đổi mật khẩu</a>
+<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-secondary">Đăng xuất</button></form></main>{% endblock %}

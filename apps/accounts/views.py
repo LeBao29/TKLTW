@@ -47,6 +47,10 @@ NEUTRAL_OTP_MESSAGE = "Nếu thông tin hợp lệ, mã xác thực đã đượ
 
 def get_role_home_url(user) -> str:
     """URL trang chủ theo vai trò; nếu app đích chưa có thì dùng LOGIN_REDIRECT_URL/'/'."""
+    if getattr(user, "role", None) == UserRole.EMPLOYER:
+        from apps.companies.models import CompanyProfile, CompanyStaffGrant
+        if not CompanyProfile.objects.filter(user=user).exists() and CompanyStaffGrant.objects.filter(user=user).exists():
+            return reverse("companies:staff-home")
     name = conf.role_home_url_names().get(getattr(user, "role", ""))
     if name:
         try:
