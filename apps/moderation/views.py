@@ -95,13 +95,20 @@ class ReviewDetailView(AdminPermissionRequiredMixin, TemplateView):
 
 def serve_private_file(request, filefield, *, action, target):
     """Trả tệp riêng tư (giấy phép/minh chứng) cho admin có quyền; ghi nhật ký truy cập."""
-    if not filefield or not filefield.storage.exists(filefield.name):
-        raise Http404
+    try:
+        if not filefield or not filefield.storage.exists(filefield.name):
+            raise Http404
+    except FileNotFoundError as exc:
+        raise Http404 from exc
     log_event(action, actor=request.user, target=target, request=request)
     ext = extension_of(filefield.name)
     inline = ext in CONTENT_TYPES
+    try:
+        file_handle = filefield.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404 from exc
     response = FileResponse(
-        filefield.open("rb"),
+        file_handle,
         as_attachment=not inline,
         filename=os.path.basename(filefield.name),
         content_type=CONTENT_TYPES.get(ext) or mimetypes.guess_type(filefield.name)[0] or "application/octet-stream",

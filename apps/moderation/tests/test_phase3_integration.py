@@ -1,7 +1,10 @@
 """MD077/MD080: real URL, template, private upload and admin handling workflow."""
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import Http404
+from django.test import RequestFactory
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from unittest.mock import patch
 
 from apps.applications.test_helpers import create_shared_test_data
 from apps.moderation.models import Report, ReportStatus
@@ -131,3 +134,16 @@ class ReportIntegrationTests(TestCase):
         self.assertEqual(self.client.post(url, self.data()).status_code, 302)
         self.assertContains(self.client.post(url, self.data()), "đang được xử lý")
         self.assertEqual(Report.objects.count(), 1)
+
+    def test_missing_private_file_during_open_is_http_404(self):
+        report = Report.objects.create(
+            reporter=self.student, target_user=self.employer, title="Missing evidence",
+            reason="Missing private evidence", evidence=SimpleUploadedFile("proof.pdf", b"%PDF-1.4"),
+        )
+        request = RequestFactory().get("/")
+        request.user = self.admin
+        filefield = report.evidence
+        with patch.object(filefield, "open", side_effect=FileNotFoundError("storage object disappeared")):
+            with self.assertRaises(Http404):
+                from apps.moderation.views import serve_private_file
+                serve_private_file(request, filefield, action="report_evidence_viewed", target=report)

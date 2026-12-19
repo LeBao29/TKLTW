@@ -46,7 +46,9 @@ def notify_review_admins(permission, title, body, url_name, object_id, *, notifi
     except NoReverseMatch:
         logger.warning("Không có URL kiểm duyệt %s; bỏ qua thông báo.", url_name)
         return
-    admins = User.objects.filter(role=UserRole.ADMIN, is_active=True, status=UserStatus.ACTIVE)
+    admins = User.objects.filter(
+        role=UserRole.ADMIN, is_active=True, status=UserStatus.ACTIVE
+    ).prefetch_related("groups__permissions", "user_permissions")
     for admin in admins:
         if admin.has_perm(permission):
             with transaction.atomic():

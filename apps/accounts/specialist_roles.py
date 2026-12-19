@@ -1,4 +1,7 @@
 """Proposed specialist groups; provisioning is explicit, never on login."""
+from django.contrib.auth.models import Group
+
+from . import rbac
 from .rbac import MANAGED_PERMISSIONS
 
 SPECIALIST_GROUPS = {
@@ -10,3 +13,14 @@ SPECIALIST_GROUPS = {
     "Ban quản lý danh mục": tuple(code for code, _ in MANAGED_PERMISSIONS if code.startswith("catalogs.")),
     "Ban thống kê và báo cáo": ("dashboard.view_statistics", "dashboard.export_statistics"),
 }
+
+
+def seed_specialist_groups(*, reset=False):
+    """Create the seven specialist groups without overwriting existing access."""
+    result = {}
+    for name, codes in SPECIALIST_GROUPS.items():
+        group, created = Group.objects.get_or_create(name=name)
+        if created or reset:
+            group.permissions.set(rbac.permissions_for(codes))
+        result[name] = "created" if created else ("reset" if reset else "kept")
+    return result

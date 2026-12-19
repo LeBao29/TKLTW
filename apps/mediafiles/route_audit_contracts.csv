@@ -1,4 +1,4 @@
-# Route, guest, student, employer, admin
+# Route, guest, student, OWNER/employer, SuperAdmin; INTAKE/RECRUITER/INTERVIEWER/MENTOR and all seven specialist groups are also exercised by test_route_audit.py (role-specific status is asserted in RBAC workflow tests; 5xx is never allowed).
 accounts:admin-login,200,302,302,302
 accounts:admin-login-otp,302,302,302,302
 accounts:change-password,302,200,200,200

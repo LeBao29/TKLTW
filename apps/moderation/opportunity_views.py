@@ -52,10 +52,12 @@ class OpportunityListView(AdminPermissionRequiredMixin, ListView):
         for opp in ctx["items"]:
             opp.is_public = svc.is_publicly_visible(opp)
             opp.status_label = svc.STATUS_LABELS.get(opp.current_status, opp.current_status)
+        params = self.request.GET.copy()
+        params.pop("page", None)
         ctx.update(
             filter_form=self.get_filter_form(),
             status_cards=[(s, svc.STATUS_LABELS[s], counts[s]) for s in svc.ALL_STATUSES],
-            querystring="&".join(f"{k}={v}" for k, v in self.request.GET.items() if k != "page" and v),
+            querystring=params.urlencode(),
         )
         return ctx
 
