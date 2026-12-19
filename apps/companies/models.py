@@ -51,3 +51,32 @@ class LegalDocument(BaseModel):
 
 # Compatibility alias for application workflows; no schema change.
 CompanyStatus = ReviewStatus
+
+
+class CompanyStaffRole(models.TextChoices):
+    OWNER = "OWNER", "Quản trị doanh nghiệp"
+    INTAKE = "INTAKE", "Tiếp nhận hồ sơ"
+    RECRUITER = "RECRUITER", "Tuyển dụng"
+    INTERVIEWER = "INTERVIEWER", "Phỏng vấn"
+    MENTOR = "MENTOR", "Hướng dẫn học việc"
+
+
+class CompanyStaffGrant(BaseModel):
+    """Company-scoped role grant; inactive until explicitly provisioned."""
+    company = models.ForeignKey(CompanyProfile, on_delete=models.PROTECT, related_name="staff_grants")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="company_staff_grants")
+    role = models.CharField(max_length=20, choices=CompanyStaffRole.choices)
+    active = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["company", "user", "role"], name="company_staff_grant_unique"),
+            models.CheckConstraint(condition=Q(role__in=CompanyStaffRole.values), name="company_staff_role_valid"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.user_id and self.user.role != "EMPLOYER":
+            raise ValidationError({"user": "Yêu cầu tài khoản doanh nghiệp."})
+        if self.role == CompanyStaffRole.OWNER:
+            raise ValidationError({"role": "Quyền chủ sở hữu được xác định từ hồ sơ doanh nghiệp."})
