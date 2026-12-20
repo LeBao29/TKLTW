@@ -4,7 +4,7 @@
 {% block content %}
 <div class="idn-page-header">
   <div><h1 class="idn-page-title">Lịch</h1><p class="idn-page-subtitle">Lịch phỏng vấn tự động cập nhật từ các đơn ứng tuyển.</p></div>
-  <a class="idn-btn idn-btn--primary" href="{% url 'applications:employer-list' %}{% if selected_job %}?job={{ selected_job.pk }}{% endif %}"><i data-lucide="calendar-plus"></i>Chọn ứng viên / Tạo lịch</a>
+  {% if is_owner %}<a class="idn-btn idn-btn--primary" href="{% url 'applications:employer-list' %}{% if selected_job %}?job={{ selected_job.pk }}{% endif %}"><i data-lucide="calendar-plus"></i>Chọn ứng viên / Tạo lịch</a>{% endif %}
 </div>
 <section class="idn-card mb-3">
   <form method="get" class="row align-items-end g-3">
@@ -30,11 +30,11 @@
       <tbody><tr>{% for day in days %}<td style="height:180px">
         {% for item in day.events %}
         <div class="rounded border p-2 mb-2 {% if item.status == 'CONFIRMED' %}bg-success-subtle{% elif item.status == 'PENDING' %}bg-warning-subtle{% else %}bg-light{% endif %}" style="overflow-wrap:anywhere">
-          <a class="fw-semibold d-block" href="{% url 'interviews:list' item.application_id %}">{{ item.application.student.full_name }}</a>
+          <a class="fw-semibold d-block" href="{% if item.staff_interviewer %}{% url 'companies:candidate-profile' item.application_id %}{% else %}{% url 'interviews:list' item.application_id %}{% endif %}">{{ item.application.student.full_name }}</a>
           <small class="d-block">{{ item.starts_at|date:"H:i" }}</small>
           <small class="d-block">{{ item.application.opportunity.title }}</small>
           <small class="d-block">{{ item.get_mode_display }} · {% include "interviews/_calendar_status.html" %}</small>
-          {% if item.can_hire and item.status == 'CONFIRMED' or item.can_hire and item.status == 'COMPLETED' %}{% include "applications/_hire_button.html" with application=item.application calendar_return=True %}{% endif %}
+          {% if item.is_owner and item.can_hire and item.status == 'CONFIRMED' or item.is_owner and item.can_hire and item.status == 'COMPLETED' %}{% include "applications/_hire_button.html" with application=item.application calendar_return=True %}{% endif %}{% include "interviews/_staff_decision.html" %}
         </div>
         {% empty %}<small class="text-muted">Không có lịch</small>{% endfor %}
       </td>{% endfor %}</tr></tbody>
@@ -46,7 +46,7 @@
   {% for item in upcoming %}
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-3">
     <div><strong>{{ item.application.student.full_name }}</strong> · {{ item.application.opportunity.title }}<p class="mb-0 small">{{ item.starts_at|date:"d/m/Y H:i" }} · {% include "interviews/_calendar_status.html" %}</p></div>
-    <div class="d-flex flex-wrap gap-2"><a class="idn-btn idn-btn--secondary idn-btn--sm" href="?week={{ item.starts_at|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">Đến tuần</a><a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% url 'interviews:list' item.application_id %}">Chi tiết</a>{% if item.can_hire and item.status == "CONFIRMED" %}{% include "applications/_hire_button.html" with application=item.application calendar_return=True %}{% endif %}</div>
+    <div class="d-flex flex-wrap gap-2"><a class="idn-btn idn-btn--secondary idn-btn--sm" href="?week={{ item.starts_at|date:'Y-m-d' }}{% if selected_job %}&amp;job={{ selected_job.pk }}{% endif %}">Đến tuần</a><a class="idn-btn idn-btn--secondary idn-btn--sm" href="{% if item.staff_interviewer %}{% url 'companies:candidate-profile' item.application_id %}{% else %}{% url 'interviews:list' item.application_id %}{% endif %}">Chi tiết</a>{% if item.is_owner and item.can_hire and item.status == "CONFIRMED" %}{% include "applications/_hire_button.html" with application=item.application calendar_return=True %}{% endif %}{% include "interviews/_staff_decision.html" %}</div>
   </div>
   {% empty %}<p class="text-muted mb-0">Chưa có lịch phỏng vấn sắp tới.</p>{% endfor %}
 </section>

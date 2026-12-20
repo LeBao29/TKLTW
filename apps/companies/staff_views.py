@@ -116,6 +116,9 @@ def staff_home(request):
         else:
             messages.success(request, "Đã cập nhật hồ sơ.")
         from urllib.parse import urlencode
+        if request.POST.get("return_to") == "calendar" and request.POST.get("role") == "INTERVIEWER":
+            params = urlencode({k: request.POST.get(k, "") for k in ("week", "job")})
+            return redirect(reverse("interviews:employer-calendar") + "?" + params)
         params = urlencode({k: request.POST.get(k, "") for k in ("company", "role")})
         return redirect(reverse("companies:staff-home") + "?" + params)
     return render(request, "companies/staff_home.html", workspace(request.user, request.GET))

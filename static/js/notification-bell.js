@@ -6,6 +6,7 @@
   let initialized = false;
   let pending = false;
   let toast = null;
+  let lastCalendarRefresh = 0;
 
   function showToast(item) {
     if (!toast) {
@@ -35,13 +36,18 @@
   async function refreshCalendar() {
     const fragments = document.querySelectorAll("[data-interview-calendar-fragment]");
     if (!fragments.length) return;
+    // Never replace an expanded decision form while the interviewer is filling it.
+    const editing = () => Array.from(fragments).some(el => el.querySelector("details[open]"));
+    if (editing()) return;
     const response = await fetch(location.href, { credentials: "same-origin", cache: "no-store" });
     if (!response.ok || response.redirected) return;
     const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    if (editing()) return;
     fragments.forEach(el => {
       const replacement = doc.querySelector('[data-interview-calendar-fragment="' + el.dataset.interviewCalendarFragment + '"]');
       if (replacement) el.replaceWith(replacement);
     });
+    lastCalendarRefresh = Date.now();
   }
 
   async function refresh() {
@@ -67,7 +73,7 @@
       } else if (!item && toast) {
         toast.hidden = true;
       }
-      if (changed || !initialized) {
+      if (changed || !initialized || Date.now() - lastCalendarRefresh >= 30000) {
         await refreshCalendar();
       }
       previousId = id;

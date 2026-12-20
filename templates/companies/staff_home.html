@@ -6,6 +6,7 @@
 {% for c,r in tabs %}<a class="btn {% if role == r and company == c %}btn-success{% else %}btn-outline-success{% endif %}" href="?company={{ c.pk }}&role={{ r.value }}">{{ c.name }} · {{ r.label }}</a>
 {% empty %}<p>Chưa có quyền doanh nghiệp đang hoạt động.</p>{% endfor %}
 </nav>
+{% if role == 'INTERVIEWER' %}<a class="btn btn-success mb-3" href="{% url 'interviews:employer-calendar' %}"><i data-lucide="calendar"></i> Lịch phỏng vấn của tôi</a>{% endif %}
 {% if role == 'INTAKE' %}
 <a class="btn btn-success mb-3" href="{% url 'messaging:inbox' %}"><i data-lucide="message-circle"></i> Tin nhắn với sinh viên</a>
 {% endif %}
@@ -49,7 +50,10 @@
 <form method="post">{% include "companies/task_fields.html" %}{% include "companies/mentor_select.html" %}
 <p>Vị trí tiếp nhận: <strong>{{ app.opportunity.position.name }}</strong></p><label>Nhận xét<input class="form-control" name="reason"></label>
 <button class="btn btn-success" name="action" value="hire">Nhận sinh viên</button>
-</form><form method="post">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input class="form-control" name="reason" required></label><button class="btn btn-outline-danger" name="action" value="reject">Từ chối</button></form>
+</form><form method="post">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input class="form-control" name="reason" required></label><button class="btn btn-outline-danger" name="action" value="reject">Không nhận</button></form>
+{% elif role == 'INTERVIEWER' %}
+<div class="d-flex gap-2 flex-wrap my-2"><button type="button" class="btn btn-success" disabled>Nhận sinh viên</button><button type="button" class="btn btn-outline-danger" disabled>Không nhận</button></div>
+<p class="small text-muted">{% if app.meeting.status == 'PENDING' %}Chờ sinh viên xác nhận lịch.{% else %}Chưa đến giờ phỏng vấn.{% endif %}</p>
 {% endif %}
 {% if role == 'INTAKE' or role == 'RECRUITER' and app.status == 'REVIEWING' %}
 <form method="post" class="mt-2">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input name="reason" class="form-control" required></label>

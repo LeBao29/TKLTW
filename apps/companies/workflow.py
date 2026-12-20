@@ -107,6 +107,12 @@ def perform(user, data):
     args = dict(actor=user, application_id=pk)
     reason = data.get("reason", "").strip()[:2000]
 
+    # A decision submitted from an old calendar must not apply to a replacement appointment.
+    if role == Role.INTERVIEWER and action in ("hire", "reject") and (data.get("meeting") or data.get("return_to") == "calendar"):
+        meeting = get_object_or_404(Interview.objects.select_for_update(), application=app,
+                                    interviewer=grant, pk=number(data.get("meeting")),
+                                    status="CONFIRMED", starts_at__lte=timezone.now())
+
     def target(kind):
         return get_object_or_404(available(company, kind).select_for_update(of=("self",)),
                                  pk=number(data.get("target")))

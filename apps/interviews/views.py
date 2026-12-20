@@ -1,6 +1,7 @@
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Q, F
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -174,7 +175,13 @@ def interview_update_status(
 @role_required(UserRole.EMPLOYER)
 @require_http_methods(["GET"])
 def employer_calendar(request):
-    """Owner-scoped weekly calendar, read directly from Interview records."""
+    """Owners see their company; interviewers see only their assigned appointments."""
+    from apps.companies.models import CompanyProfile, CompanyStaffRole
+    from apps.companies.staff_rbac import active_grants, available
+    is_owner = CompanyProfile.objects.filter(user=request.user).exists()
+    grant_ids = set(active_grants(CompanyStaffRole.INTERVIEWER).filter(user=request.user).values_list("pk", flat=True))
+    if not is_owner and not grant_ids:
+        raise PermissionDenied
     today = timezone.localdate()
     try:
         requested = date.fromisoformat(request.GET.get("week", ""))
@@ -188,9 +195,14 @@ def employer_calendar(request):
     tz = timezone.get_current_timezone()
     start_at = timezone.make_aware(datetime.combine(start, time.min), tz)
     end_at = timezone.make_aware(datetime.combine(end, time.min), tz)
-    jobs = Opportunity.objects.filter(company__user=request.user).order_by("title", "pk")
+    scoped = Interview.objects.filter(
+        Q(application__opportunity__company__user=request.user)
+        | Q(interviewer_id__in=grant_ids, interviewer__company_id=F("application__opportunity__company_id"))
+    )
+    jobs = Opportunity.objects.filter(
+        Q(company__user=request.user) | Q(pk__in=scoped.values("application__opportunity_id"))
+    ).order_by("title", "pk")
     selected_job = None
-    scoped = Interview.objects.filter(application__opportunity__company__user=request.user)
     job_id = request.GET.get("job", "")
     if job_id:
         try:
@@ -201,9 +213,10 @@ def employer_calendar(request):
             raise Http404("Không tìm thấy tin học việc.")
         selected_job = get_object_or_404(jobs, pk=job_pk)
         scoped = scoped.filter(application__opportunity=selected_job)
-    scoped = scoped.select_related("application__student", "application__opportunity").order_by("starts_at", "pk")
+    scoped = scoped.select_related("application__student", "application__opportunity__company", "application__opportunity__position").order_by("starts_at", "pk")
     events = list(scoped.filter(starts_at__gte=start_at, starts_at__lt=end_at)
-                  .exclude(status=InterviewStatus.DECLINED)
+                  .exclude(status__in=[InterviewStatus.DECLINED, InterviewStatus.CANCELLED])
+                  .filter(Q(application__opportunity__company__user=request.user) | Q(status__in=ACTIVE_INTERVIEW_STATUSES, application__status="INTERVIEW"))
                   .filter(application__status__in=HIRABLE_STATUSES))
     days = []
     for index, label in enumerate(("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")):
@@ -218,10 +231,24 @@ def employer_calendar(request):
     eligible = set(with_hire_availability(Application.objects.filter(
         pk__in={item.application_id for item in events + upcoming}
     )).filter(can_hire=True).values_list("pk", flat=True))
+    mentors_by_company = {}
+    now = timezone.now()
     for item in events + upcoming:
+        company = item.application.opportunity.company
+        item.is_owner = company.user_id == request.user.pk
+        item.staff_interviewer = item.interviewer_id in grant_ids and not item.is_owner
+        item.can_decide = (
+            item.staff_interviewer and item.application.status == "INTERVIEW"
+            and item.status == InterviewStatus.CONFIRMED and item.starts_at <= now
+        )
         item.can_hire = item.application_id in eligible
+        if item.staff_interviewer:
+            if company.pk not in mentors_by_company:
+                mentors_by_company[company.pk] = list(available(company, CompanyStaffRole.MENTOR))
+            item.mentors = mentors_by_company[company.pk]
     return render(request, "interviews/calendar.html", {
         "days": days, "week_start": start, "week_end": end - timedelta(days=1),
         "previous_week": start - timedelta(days=7), "next_week": end,
         "today": today, "jobs": jobs, "selected_job": selected_job, "upcoming": upcoming,
+        "is_owner": is_owner,
     })

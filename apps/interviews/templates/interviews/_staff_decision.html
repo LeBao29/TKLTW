@@ -1,0 +1,35 @@
+{% if item.staff_interviewer %}
+  {% if item.can_decide %}
+    <div class="mt-2">
+      <p class="small mb-1">Vị trí: <strong>{{ item.application.opportunity.position.name }}</strong></p>
+      {% if item.can_hire and item.mentors %}
+      <details class="mb-1">
+        <summary class="idn-btn idn-btn--primary idn-btn--sm w-100" style="white-space:normal">Nhận sinh viên</summary>
+        <form method="post" action="{% url 'companies:staff-home' %}" class="mt-2">
+          {% include "interviews/_decision_fields.html" %}
+          <label class="small d-block">Người hướng dẫn
+            <select class="form-select form-select-sm" name="target" required><option value="">Chọn</option>
+            {% for grant in item.mentors %}<option value="{{ grant.pk }}">{{ grant.user.email }}</option>{% endfor %}
+            </select>
+          </label>
+          <button class="idn-btn idn-btn--primary idn-btn--sm w-100 mt-1" name="action" value="hire">Xác nhận nhận</button>
+        </form>
+      </details>
+      {% else %}<button class="btn btn-success btn-sm w-100 mb-1" disabled>Nhận sinh viên</button><p class="small text-muted">Chưa đủ điều kiện nhận hoặc chưa có người hướng dẫn.</p>{% endif %}
+      <details>
+        <summary class="btn btn-outline-danger btn-sm w-100">Không nhận</summary>
+        <form method="post" action="{% url 'companies:staff-home' %}" class="mt-2">
+          {% include "interviews/_decision_fields.html" %}
+          <label class="small d-block">Lý do từ chối <textarea class="form-control form-control-sm" name="reason" rows="2" maxlength="2000" required></textarea></label>
+          <button class="btn btn-outline-danger btn-sm w-100 mt-1" name="action" value="reject">Xác nhận từ chối</button>
+        </form>
+      </details>
+    </div>
+  {% else %}
+    <div class="d-grid gap-1 mt-2">
+      <button type="button" disabled class="btn btn-success btn-sm">Nhận sinh viên</button>
+      <button type="button" disabled class="btn btn-outline-danger btn-sm">Không nhận</button>
+      <small class="text-muted">{% if item.status == "PENDING" %}Chờ sinh viên xác nhận{% elif item.status == "CONFIRMED" %}Chưa đến giờ phỏng vấn{% else %}Không thể quyết định{% endif %}</small>
+    </div>
+  {% endif %}
+{% endif %}

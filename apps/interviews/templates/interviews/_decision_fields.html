@@ -1,0 +1,8 @@
+{% csrf_token %}
+<input type="hidden" name="role" value="INTERVIEWER">
+<input type="hidden" name="company" value="{{ item.application.opportunity.company_id }}">
+<input type="hidden" name="application" value="{{ item.application_id }}">
+<input type="hidden" name="meeting" value="{{ item.pk }}">
+<input type="hidden" name="return_to" value="calendar">
+<input type="hidden" name="week" value="{{ week_start|date:'Y-m-d' }}">
+<input type="hidden" name="job" value="{{ selected_job.pk|default:'' }}">
