@@ -214,3 +214,9 @@ Lần chạy full đầu phát hiện 6 assertion theo yêu cầu cũ: 1 test b�
 Lần full suite đầu có 1 assertion còn đòi quyền review tin đã bỏ; cập nhật contract để xác nhận quyền cũ bị từ chối, chạy lại toàn bộ đạt kết quả trên. HTTP 302/403/404/405/410 được chấp nhận khi đúng hợp đồng điều hướng, phân quyền và phương thức, không phải mọi URL đều phải 200.
 
 Giới hạn nghiệm thu: 4 bài trigger PostgreSQL và 1 bài Playwright SKIP vì thiếu PostgreSQL độc lập và binary Chromium. Chưa kiểm tra trực tiếp Neon production, browser responsive thực, hoặc commit đang chạy trên Render. Kiểm thử không dùng dữ liệu thật; không cập nhật nhánh main.
+
+## Gộp điều hướng lịch tiếp nhận — 20/12/2026
+
+Bỏ mục Lịch tiếp nhận ở sidebar doanh nghiệp và liên kết mở trang lịch riêng ở chi tiết tin. Form đăng/sửa tin vẫn có lịch, ca bắt buộc, tổng giờ; lịch phỏng vấn không đổi. URL cũ được giữ cho các bookmark (không thay đổi quyền hoặc dữ liệu). Không cần migration mới.
+
+Kiểm thử bổ sung xác nhận sidebar không có link lịch tiếp nhận riêng trên danh sách, đăng, sửa, và chi tiết tin; form giữ trường ca và tổng giờ; lịch phỏng vấn và URL cũ vẫn hoạt động. Focused: 6 PASS. Full suite trên SQLite (`config.schema_test_settings`): 821 test, 816 PASS, 5 SKIP, 0 FAIL (125,127 giây). URL audit: 144 URL, 14 nhóm vai trò, 2.113 GET, 1.148 POST; 65 trang Django admin. Compileall, Django check, makemigrations --check --dry-run, migrate --check trên DB local: PASS. 4 test PostgreSQL và 1 Playwright chưa chạy; chưa xác minh Render.

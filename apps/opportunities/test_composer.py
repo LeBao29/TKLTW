@@ -65,3 +65,24 @@ class ComposerTests(ModerationTestCase):
         self.client.post(reverse("opportunities:action",args=[self.job.pk]),{"action":"submit"})
         self.job.refresh_from_db()
         self.assertEqual(self.job.status,"PUBLISHED")
+
+
+    def test_schedule_is_integrated_without_standalone_navigation(self):
+        schedule_url = reverse("schedules:employer")
+        for destination in (
+            reverse("opportunities:list"),
+            reverse("opportunities:create"),
+            reverse("opportunities:edit", args=[self.job.pk]),
+            reverse("opportunities:detail", args=[self.job.pk]),
+        ):
+            with self.subTest(destination=destination):
+                response = self.client.get(destination)
+                self.assertNotContains(response, f'href="{schedule_url}')
+                self.assertContains(response, reverse("interviews:employer-calendar"))
+        for destination in (reverse("opportunities:create"), reverse("opportunities:edit", args=[self.job.pk])):
+            response = self.client.get(destination)
+            self.assertContains(response, 'data-formset="shifts"')
+            self.assertContains(response, 'name="shifts-TOTAL_FORMS"')
+            self.assertContains(response, 'id="weekly-hours"')
+        # Existing bookmarks remain compatible; no data is deleted.
+        self.assertEqual(self.client.get(schedule_url, {"job": self.job.pk}).status_code, 200)
