@@ -1,2 +1,2 @@
-<label>Người hướng dẫn<select name="target" class="form-select" {% if role != 'INTERVIEWER' %}required{% endif %}><option value="">Chưa phân công</option>
+<label>Người hướng dẫn<select name="target" class="form-select" required><option value="">Chưa phân công</option>
 {% for g in mentors %}<option value="{{ g.pk }}" {% if app.mentor_id == g.pk %}selected{% endif %}>{{ g.user.email }}</option>{% endfor %}</select></label>

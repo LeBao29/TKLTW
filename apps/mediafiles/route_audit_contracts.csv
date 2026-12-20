@@ -73,12 +73,12 @@ interviews:list,302,200,200,403
 interviews:schedule,302,403,302,403
 interviews:update-status,302,405,405,403
 matching:feedback,302,405,403,403
-messaging:attachment-download,302,200,200,403
+messaging:attachment-download,302,200,404,403
 messaging:edit,302,405,405,403
 messaging:recall,302,405,405,403
-messaging:conversation,302,200,200,403
+messaging:conversation,302,200,404,403
 messaging:mark-read,302,405,405,403
-messaging:updates,302,200,200,403
+messaging:updates,302,200,404,403
 moderation:certificate-detail,302,403,403,200
 moderation:certificate-evidence,302,403,403,200
 moderation:certificate-list,302,403,403,200
@@ -141,3 +141,5 @@ students:skill-create,302,200,403,403
 students:skill-delete,302,405,403,403
 students:skill-edit,302,200,403,403
 students:skill-evidence,302,200,403,403
+progress:workspace,302,200,200,403
+progress:learning-file,302,404,404,403

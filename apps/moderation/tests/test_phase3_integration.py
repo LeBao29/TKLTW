@@ -26,6 +26,10 @@ class ReportIntegrationTests(TestCase):
         cls.opportunity = d["opportunity1"]
         cls.application = d["application1"]
         cls.admin = d["admin"]
+        from apps.accounts.models import User
+        from apps.companies.models import CompanyStaffGrant
+        cls.intake = User.objects.create_user(email="report-intake@example.org", role="EMPLOYER", status="ACTIVE")
+        CompanyStaffGrant.objects.create(company=cls.company, user=cls.intake, role="INTAKE", active=True)
 
     def report_url(self, user):
         return reverse("moderation:report-user", args=[user.pk])
@@ -58,9 +62,13 @@ class ReportIntegrationTests(TestCase):
     def test_employer_can_find_report_and_history_links(self):
         self.client.force_login(self.employer)
         user_url = self.report_url(self.student)
-        for name in ("applications:detail", "messaging:conversation"):
-            self.assert_link(self.client.get(reverse(name, args=[self.application.pk])), user_url)
+        self.assert_link(self.client.get(reverse("applications:detail", args=[self.application.pk])), user_url)
+        chat_url = reverse("messaging:conversation", args=[self.application.pk])
+        self.assertEqual(self.client.get(chat_url).status_code, 404)
         self.assert_link(self.client.get(reverse("companies:dashboard")), reverse("moderation:my-reports"))
+        self.assertContains(self.client.get(user_url), self.application.student.full_name)
+        self.client.force_login(self.intake)
+        self.assert_link(self.client.get(chat_url), user_url)
         self.assertContains(self.client.get(user_url), self.application.student.full_name)
 
     def test_report_buttons_hidden_for_guest_and_wrong_role(self):

@@ -24,7 +24,10 @@ class AttachmentTests(TestCase):
         cls.d = create_shared_test_data()
         cls.ap = cls.d["application1"]
         cls.student = cls.d["student1"].user
-        cls.employer = cls.d["company1"].user
+        from apps.accounts.models import User
+        from apps.companies.models import CompanyStaffGrant
+        cls.employer = User.objects.create_user(email="chat-intake@example.org", role="EMPLOYER", status="ACTIVE")
+        CompanyStaffGrant.objects.create(company=cls.d["company1"], user=cls.employer, role="INTAKE", active=True)
         cls.other_ap = create_test_application(cls.d["student1"], cls.d["opportunity2"])
 
     def pdf(self, name="minh-chung.pdf", content=b"%PDF-1.4\n%%EOF"):

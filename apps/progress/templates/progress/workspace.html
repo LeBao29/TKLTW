@@ -1,0 +1,67 @@
+{% extends layout %}
+{% block title %}Quản lý học việc · InternDN{% endblock %}
+{% block content %}
+<style media="print">
+aside, header, nav, form, .btn, .sidebar, .no-print {display:none!important}
+main,.card {margin:0!important;box-shadow:none!important}
+.card {break-inside:avoid}
+</style>
+<div class="d-flex justify-content-between flex-wrap gap-2">
+<div><h1 class="h3 fw-bold">Quản lý học việc</h1><p>{{ application.student.full_name }} · {{ application.opportunity.title }} · {{ application.get_status_display }}</p></div>
+<div class="no-print">
+{% if mentor %}<a class="btn btn-outline-success" href="{% url 'companies:staff-home' %}?company={{ application.opportunity.company_id }}&role=MENTOR">Danh sách sinh viên</a>{% endif %}
+{% if in_progress or application.status == 'COMPLETED' %}<a class="btn btn-outline-success" href="{% url 'progress:detail' application.pk %}">Nhật ký và đánh giá</a>{% endif %}
+<button type="button" class="btn btn-outline-secondary" onclick="window.print()">In / lưu PDF</button>
+</div></div>
+<div class="row g-3 mb-4">
+<div class="col-md-4"><div class="card p-3"><span>Nhiệm vụ hoàn thành</span><strong class="h3">{{ done_count }}/{{ tasks|length }}</strong></div></div>
+<div class="col-md-4"><div class="card p-3"><span>Nhiệm vụ quá hạn</span><strong class="h3">{{ overdue_count }}</strong></div></div>
+<div class="col-md-4"><div class="card p-3"><span>Điểm tuần trung bình</span><strong class="h3">{{ average|floatformat:1|default_if_none:"—" }}</strong></div></div>
+</div>
+<section class="card p-4 mb-3"><h2 class="h5 fw-bold">Kế hoạch học việc</h2>
+{% if plan %}<h3 class="h6">Mục tiêu</h3><p>{{ plan.goals|linebreaksbr }}</p><h3 class="h6">Các giai đoạn</h3><p>{{ plan.milestones|linebreaksbr }}</p><h3 class="h6">Kết quả mong đợi</h3><p>{{ plan.expected_result|linebreaksbr }}</p>{% else %}<p>Chưa có kế hoạch.</p>{% endif %}
+{% if mentor and editable %}<details><summary>Cập nhật kế hoạch</summary><form method="post">{% csrf_token %}{{ plan_form.as_p }}<button class="btn btn-success" name="action" value="plan">Lưu kế hoạch</button></form></details>{% endif %}
+</section>
+<section class="card p-4 mb-3"><h2 class="h5 fw-bold">Nhiệm vụ</h2>
+{% if mentor and editable %}<details class="mb-3"><summary>Giao nhiệm vụ mới</summary><form method="post">{% csrf_token %}{{ task_form.as_p }}<button class="btn btn-success" name="action" value="task">Giao nhiệm vụ</button></form></details>{% endif %}
+{% for task in tasks %}
+<article class="border rounded p-3 mb-3">
+<h3 class="h6 fw-bold">{{ task.title }}</h3><p>{{ task.get_status_display }} · Ưu tiên {{ task.get_priority_display }} · Hạn {{ task.due_date|date:"d/m/Y" }} {% if task.overdue %}<strong class="text-danger">Quá hạn</strong>{% endif %}</p><p>{{ task.description|linebreaksbr }}</p>
+{% if mentor and editable and task.status != 'DONE' and task.status != 'CANCELLED' %}
+{% if task.status != 'SUBMITTED' %}<details><summary>Chỉnh sửa hoặc gia hạn</summary><form method="post">{% csrf_token %}<input type="hidden" name="task" value="{{ task.pk }}">{{ task.edit_form.as_p }}<button class="btn btn-success" name="action" value="edit">Lưu</button></form></details>{% endif %}
+<form method="post" class="my-2">{% csrf_token %}<input type="hidden" name="task" value="{{ task.pk }}"><button class="btn btn-outline-danger btn-sm" name="action" value="cancel">Hủy nhiệm vụ</button></form>
+{% endif %}
+{% if student and in_progress %}{% if task.status == 'PENDING' or task.status == 'REVISION' or task.status == 'DOING' %}
+{% if task.status != 'DOING' %}<form method="post">{% csrf_token %}<input type="hidden" name="task" value="{{ task.pk }}"><button class="btn btn-outline-success" name="action" value="start-task">Bắt đầu</button></form>{% endif %}
+<details class="my-2"><summary>Nộp kết quả</summary><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="task" value="{{ task.pk }}">{{ task.submit_form.as_p }}<button class="btn btn-success" name="action" value="submit">Nộp bài</button></form></details>
+{% endif %}{% endif %}
+<h4 class="h6 mt-3">Lịch sử bài nộp</h4>
+{% for item in task.submissions.all %}
+<div class="border-start ps-3 mb-3"><p>{{ item.created_at|date:"d/m/Y H:i" }} · {{ item.get_status_display }}</p><p>{{ item.notes|linebreaksbr }}</p>
+{% if item.link %}<a href="{{ item.link }}" rel="noopener noreferrer" target="_blank">Xem kết quả</a>{% endif %}
+{% if item.file_key %}<a href="{% url 'progress:learning-file' application.pk item.pk %}">{{ item.file_name }}</a>{% endif %}
+{% if item.feedback %}<p>Nhận xét: {{ item.feedback|linebreaksbr }}</p>{% endif %}
+{% if mentor and editable and task.status == 'SUBMITTED' and item.status == 'SUBMITTED' %}
+<form method="post">{% csrf_token %}<input type="hidden" name="task" value="{{ task.pk }}"><input type="hidden" name="submission" value="{{ item.pk }}"><input type="hidden" name="action" value="review">{{ review_form.as_p }}<button class="btn btn-success" name="decision" value="DONE">Duyệt</button> <button class="btn btn-outline-warning" name="decision" value="REVISION">Yêu cầu làm lại</button></form>
+{% endif %}</div>
+{% empty %}<p>Chưa có bài nộp.</p>{% endfor %}
+</article>
+{% empty %}<p>Chưa có nhiệm vụ.</p>{% endfor %}
+</section>
+<section class="card p-4 mb-3"><h2 class="h5 fw-bold">Đánh giá hằng tuần</h2>
+<p>Thái độ 25% · Chất lượng 30% · Chuyên môn 20% · Tiến độ 15% · Giao tiếp 10%</p>
+{% for w in weeks %}<article class="border rounded p-3 mb-2"><h3 class="h6">Tuần {{ w.week }} · {{ w.score|floatformat:1 }}/100</h3><p>{{ w.attitude }}/10 · {{ w.quality }}/10 · {{ w.skills }}/10 · {{ w.progress }}/10 · {{ w.communication }}/10</p><p>{{ w.comment|linebreaksbr }}</p><p>Cần cải thiện: {{ w.improvement|linebreaksbr }}</p></article>{% empty %}<p>Chưa có đánh giá tuần.</p>{% endfor %}
+{% if mentor and in_progress %}<details><summary>Thêm / cập nhật đánh giá theo tuần</summary><form method="post">{% csrf_token %}{{ week_form.as_p }}<button class="btn btn-success" name="action" value="week">Lưu đánh giá</button></form></details>{% endif %}
+</section>
+<section class="card p-4 mb-3"><h2 class="h5 fw-bold">Lịch hướng dẫn</h2>
+{% for session in sessions %}<div class="border-bottom py-2"><strong>{{ session.starts_at|date:"d/m/Y H:i" }} · {{ session.topic }}</strong><p>{{ session.location }} {% if session.cancelled %}· Đã hủy{% endif %}</p>
+{% if mentor and editable and not session.cancelled %}<form method="post">{% csrf_token %}<input type="hidden" name="session" value="{{ session.pk }}"><button class="btn btn-outline-danger btn-sm" name="action" value="cancel-guidance">Hủy lịch</button></form>{% endif %}</div>{% empty %}<p>Chưa có lịch.</p>{% endfor %}
+{% if mentor and editable %}<details><summary>Thêm lịch hướng dẫn</summary><form method="post">{% csrf_token %}{{ guidance_form.as_p }}<button class="btn btn-success" name="action" value="guidance">Tạo lịch</button></form></details>{% endif %}
+</section>
+<section class="card p-4 mb-3"><h2 class="h5 fw-bold">Nhật ký học việc</h2>
+{% for entry in journal %}<p>{{ entry.report_date|date:"d/m/Y" }} · {{ entry.progress_percent }}% · {{ entry.content|linebreaksbr }}</p>{% empty %}<p>Chưa có nhật ký.</p>{% endfor %}
+{% if student and in_progress %}<a href="{% url 'progress:detail' application.pk %}">Thêm nhật ký</a>{% endif %}</section>
+<section class="card p-4 mb-3"><h2 class="h5 fw-bold">Nhận xét và tổng kết</h2>
+{% for item in evaluations %}<p>{% if item.is_final %}<strong>Cuối kỳ</strong>{% endif %} {{ item.created_at|date:"d/m/Y" }} · {{ item.score|default_if_none:"Chưa chấm điểm" }} · {{ item.comment|linebreaksbr }}</p>{% empty %}<p>Chưa có nhận xét.</p>{% endfor %}
+{% if mentor and in_progress %}<details><summary>Kết thúc học việc</summary><form method="post">{% csrf_token %}{{ completion_form.as_p }}<button class="btn btn-success" name="action" value="complete">Xác nhận hoàn thành</button></form></details>{% endif %}</section>
+{% endblock %}

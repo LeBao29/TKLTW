@@ -46,8 +46,8 @@ class PublicHomeTests(TestCase):
                     self.assertIn(reverse("public-home") + "#gioi-thieu", header)
                     if role is None:
                         self.assertIn(reverse("accounts:login"), header)
-                        self.assertNotIn(reverse("accounts:register-student"), header)
-                        self.assertContains(response, reverse("accounts:register-student"))
+                        self.assertIn(reverse("accounts:register-student"), header)
+                        self.assertIn(reverse("accounts:register-employer"), header)
                     else:
                         self.assertIn(f'action="{reverse("accounts:logout")}"', header)
                         self.assertIn('method="post"', header)
@@ -89,7 +89,7 @@ class PublicHomeTests(TestCase):
         html = response.content.decode(response.charset)
         header = html.split("</header>", 1)[0]
         self.assertIn(reverse("accounts:login"), header)
-        self.assertNotIn(reverse("accounts:register-student"), header)
+        self.assertIn(reverse("accounts:register-student"), header)
         self.assertContains(response, reverse("accounts:register-student"))
         self.assertContains(response, reverse("accounts:register-employer"))
         self.assertContains(response, reverse("search:opportunity_search"))

@@ -20,7 +20,10 @@ class MessageMutationTests(TestCase):
         cls.data = create_shared_test_data()
         cls.ap = cls.data["application1"]
         cls.student = cls.data["student1"].user
-        cls.employer = cls.data["company1"].user
+        from apps.accounts.models import User
+        from apps.companies.models import CompanyStaffGrant
+        cls.employer = User.objects.create_user(email="chat-intake@example.org", role="EMPLOYER", status="ACTIVE")
+        CompanyStaffGrant.objects.create(company=cls.data["company1"], user=cls.employer, role="INTAKE", active=True)
         cls.other_ap = create_test_application(cls.data["student1"], cls.data["opportunity2"])
 
     def send(self, actor=None, body="Nội dung ban đầu", attachment=None):

@@ -6,6 +6,10 @@
 {% for c,r in tabs %}<a class="btn {% if role == r and company == c %}btn-success{% else %}btn-outline-success{% endif %}" href="?company={{ c.pk }}&role={{ r.value }}">{{ c.name }} · {{ r.label }}</a>
 {% empty %}<p>Chưa có quyền doanh nghiệp đang hoạt động.</p>{% endfor %}
 </nav>
+{% if role == 'INTAKE' and chat_rows %}
+<section class="card p-3 my-3"><h2 class="h5">Trao đổi với sinh viên đã chuyển hồ sơ</h2>
+{% for item in chat_rows %}<p><a href="{% url 'messaging:conversation' item.pk %}">{{ item.student.full_name }} · {{ item.opportunity.title }} · {{ item.get_status_display }}</a></p>{% endfor %}
+</section>{% endif %}
 {% if role %}
 {% for app in rows %}
 <article class="card p-4 mb-3" id="app-{{ app.pk }}">
@@ -40,17 +44,18 @@
 {% endif %}{% endif %}
 {% if role == 'INTERVIEWER' and app.meeting.status == 'CONFIRMED' and app.meeting.starts_at <= now %}
 <form method="post">{% include "companies/task_fields.html" %}{% include "companies/mentor_select.html" %}
-<label>Nhận xét<input class="form-control" name="reason"></label>
+<p>Vị trí tiếp nhận: <strong>{{ app.opportunity.position.name }}</strong></p><label>Nhận xét<input class="form-control" name="reason"></label>
 <button class="btn btn-success" name="action" value="hire">Nhận sinh viên</button>
-<button class="btn btn-outline-danger" name="action" value="reject">Từ chối</button></form>
+</form><form method="post">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input class="form-control" name="reason" required></label><button class="btn btn-outline-danger" name="action" value="reject">Từ chối</button></form>
 {% endif %}
 {% if role == 'INTAKE' or role == 'RECRUITER' and app.status == 'REVIEWING' %}
 <form method="post" class="mt-2">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input name="reason" class="form-control" required></label>
 <button class="btn btn-outline-danger" name="action" value="reject">Từ chối hồ sơ</button></form>
 {% endif %}
 {% if role == 'MENTOR' %}
+<a class="btn btn-outline-success my-2" href="{% url 'progress:workspace' app.pk %}">Quản lý học việc</a>
 {% if app.status == 'ACCEPTED' %}<form method="post">{% include "companies/task_fields.html" %}<button class="btn btn-success" name="action" value="start">Bắt đầu học việc</button></form>
-{% else %}
+{% elif app.status == 'IN_PROGRESS' %}
 {% for entry in app.progress_set.all %}<p>{{ entry.report_date }} · {{ entry.progress_percent }}% · {{ entry.content }}</p>{% empty %}<p>Chưa có nhật ký.</p>{% endfor %}
 {% for item in app.evaluation_set.all %}<p>{{ item.created_at|date:"d/m/Y" }} · {{ item.comment }} · {{ item.score|default_if_none:"Chưa chấm điểm" }}</p>{% endfor %}
 <details><summary>Nhận xét tiến độ</summary><form method="post">{% include "companies/task_fields.html" %}{{ app.feedback.as_p }}<button class="btn btn-success" name="action" value="evaluate">Gửi nhận xét</button></form></details>

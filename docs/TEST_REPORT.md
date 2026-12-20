@@ -166,3 +166,30 @@ Các thư mục `.venv`, `__pycache__`, `node_modules`, `.git`, `staticfiles` v�
 | JavaScript | 7 file syntax PASS; chat keyboard, chat mutations và trends chart PASS |
 
 5 SKIP gồm 4 test trigger PostgreSQL (SQLite cô lập) và 1 test Playwright (dependency/browser chưa có trong môi trường test hiện tại). CSS không thay đổi, chưa chạy lại parser CSS. Chưa nghiệm thu trình duyệt với hotfix này, chưa xác minh PostgreSQL và commit đang chạy trên Render. Cần triển khai thật và xác minh nhóm chuyên trách đã được seed bằng quy trình quản trị an toàn; không tự chạy thao tác production trong phiên này.
+
+## Phase 1–2: INTAKE, INTERVIEWER và MENTOR – 20/12/2026
+
+Base develop: `e0a4426f359db4a2e873e68aaf0585ca9bb529ca`.
+
+- Khôi phục đăng ký sinh viên/doanh nghiệp ở thanh điều hướng khách; chuyển chat sang INTAKE hoạt động. Nếu có nhiều INTAKE, tin mới của sinh viên gửi đến grant hoạt động đầu tiên theo ID; các INTAKE cùng công ty có thể mở trao đổi. Không fallback gửi OWNER. Tin cũ còn trong thời hạn lưu vẫn giữ nguyên; quyền truy cập theo vai trò mới.
+- INTERVIEWER đã được phân công, lịch xác nhận và đã đến giờ mới được quyết định. Hiển thị vị trí từ tin đăng; nhận sinh viên phải chọn MENTOR, từ chối phải ghi lý do. Lịch phỏng vấn hết hiệu lực được xử lý bằng nghiệp vụ hiện có, lịch sử giữ lại.
+- MENTOR: danh sách sinh viên được giao, kế hoạch, nhiệm vụ và gia hạn/hủy, nộp lại và nhận xét có lịch sử, đánh giá tuần theo trọng số 25/30/20/15/10, lịch hướng dẫn và hủy lịch, nhật ký, thống kê và tổng kết. Bài nộp tệp tối đa 5 MiB dùng DatabaseStorage với prefix riêng (không bị retention chat). Chủ doanh nghiệp có quyền xem workspace, không được sửa qua workspace MENTOR. Các hành vi cũ của chủ doanh nghiệp ở tiến độ vẫn được giữ để tương thích. Báo cáo có chức năng in/lưu PDF bằng trình duyệt, không có bộ sinh PDF server.
+- Migration mới `progress.0002_guidancesession_learningplan_learningtask_and_more`: 5 bảng và 7 quan hệ mới; bảng bài nộp giữ lịch sử và tệp riêng tư. Không xóa bảng/dữ liệu tồn tại.
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Phase 1: focused + URL audit | 88 PASS; 142 named URL, 15 vai trò, 2.230 GET và 1.215 POST |
+| Phase 2: luồng mentor–sinh viên và phân quyền | 2 PASS |
+| Kiểm thử lại các contract thay đổi | 21 PASS |
+| Full suite cuối | 814 test: 809 PASS, 5 SKIP, 0 FAIL (88,663 giây) |
+| URL audit cuối | 144 named URL, 15 vai trò, 2.260 GET, 1.230 POST |
+| Django admin | 65 trang PASS |
+| Python | AST 345 file, compileall PASS |
+| Django check, makemigrations --check --dry-run | PASS; không migration thiếu |
+| Migration trên SQLite tạm | migrate từ rỗng, rollback progress 0002, apply lại và migrate --check PASS |
+| Template | compile 101 template PASS (apps/templates) |
+| JavaScript | 7 file syntax PASS, 3 script chat keyboard/mutations/trends PASS |
+
+Lần chạy full đầu phát hiện 6 assertion theo yêu cầu cũ: 1 test báo cáo qua chat OWNER, 4 assertion navbar ẩn đăng ký, 1 test inventory chưa khai báo 5 model mới. Đã chỉnh contract kiểm thử theo yêu cầu mới, bổ sung kiểm tra quyền INTAKE/OWNER và 7 quan hệ; không bỏ test. Full suite chạy lại đạt như bảng trên.
+
+5 SKIP: 4 bài PostgreSQL trigger và 1 bài Playwright. Máy hiện có wrapper Chromium nhưng thiếu binary thực thi (/usr/lib/chromium/chromium), nên chưa nghiệm thu responsive, print/PDF và JS bằng browser thực. Không kết nối Neon production. Nếu Render dùng runtime role khác migration owner và không có default privileges, cần cấp CRUD giới hạn trên 5 bảng progress mới cùng USAGE/SELECT sequence tương ứng trước khi nghiệm thu runtime. Không tự thay đổi quyền Neon. Chưa xác minh commit Render đang chạy. Phase 3–4 (gộp form đăng tin/lịch tự tính, tổ chức Admin) nằm ngoài phạm vi lần này.

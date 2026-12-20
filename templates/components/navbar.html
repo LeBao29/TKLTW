@@ -40,6 +40,10 @@
         </form>
         {% endif %}
       {% else %}
+        {% url 'accounts:register-student' as register_student %}
+        {% url 'accounts:register-employer' as register_employer %}
+        {% if register_student %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ register_student }}">Đăng ký sinh viên</a>{% endif %}
+        {% if register_employer %}<a class="idn-btn idn-btn--secondary idn-btn--sm" href="{{ register_employer }}">Đăng ký doanh nghiệp</a>{% endif %}
         {% if url_login %}
         <a class="idn-btn idn-btn--secondary idn-btn--sm idn-navbar-login" href="{{ url_login }}{% if request.resolver_match.app_name == 'search' %}?next={{ request.get_full_path|urlencode }}{% endif %}">Đăng nhập</a>
         {% endif %}

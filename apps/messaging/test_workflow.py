@@ -35,7 +35,10 @@ class MessagingWorkflowTests(TestCase):
         cls.application = cls.data["application1"]
 
         cls.student = cls.data["student1"].user
-        cls.employer = cls.data["company1"].user
+        from apps.accounts.models import User
+        from apps.companies.models import CompanyStaffGrant
+        cls.employer = User.objects.create_user(email="chat-intake@example.org", role="EMPLOYER", status="ACTIVE")
+        CompanyStaffGrant.objects.create(company=cls.data["company1"], user=cls.employer, role="INTAKE", active=True)
 
         cls.other_student = cls.data["student2"].user
         cls.other_employer = cls.data["company2"].user

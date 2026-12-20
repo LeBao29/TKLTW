@@ -105,6 +105,8 @@ class RouteAuditTests(TestCase):
         cls.draft = create_test_opportunity(cls.co, index=3, status="DRAFT", published_at=None)
         cls.learning_job = create_test_opportunity(cls.co, index=4, start_date=timezone.localdate()-timedelta(days=7), deadline=timezone.localdate()-timedelta(days=10))
         cls.learning = create_test_application(cls.st, cls.learning_job, status="IN_PROGRESS")
+        cls.learning.mentor = staff_users["mentor"][1]
+        cls.learning.save(update_fields=["mentor"])
         cls.post_message_job = create_test_opportunity(cls.co, index=5)
         cls.post_message_application = create_test_application(cls.st, cls.post_message_job)
         cls.skill = Skill.objects.create(name="Audit Python", category="IT")

@@ -16,6 +16,18 @@ RELATIONS.extend([
     ('R54','Interview','interviewer','CompanyStaffGrant','Có','PROTECT'),
 ])
 
+EXPECTED.extend(["progress.LearningPlan", "progress.LearningTask", "progress.TaskSubmission",
+                 "progress.WeeklyEvaluation", "progress.GuidanceSession"])
+RELATIONS.extend([
+    ("R55", "LearningPlan", "application", "Application", "Không", "PROTECT"),
+    ("R56", "LearningTask", "application", "Application", "Không", "PROTECT"),
+    ("R57", "TaskSubmission", "task", "LearningTask", "Không", "PROTECT"),
+    ("R58", "TaskSubmission", "reviewer", "User", "Có", "PROTECT"),
+    ("R59", "WeeklyEvaluation", "application", "Application", "Không", "PROTECT"),
+    ("R60", "WeeklyEvaluation", "reviewer", "User", "Không", "PROTECT"),
+    ("R61", "GuidanceSession", "application", "Application", "Không", "PROTECT"),
+])
+
 class SchemaTests(SimpleTestCase):
     def test_inventory(self):
         actual = {m._meta.label for m in apps.get_models() if m._meta.app_label in {n.split('.')[0] for n in EXPECTED} and m._meta.managed}
@@ -32,7 +44,7 @@ class SchemaTests(SimpleTestCase):
                 self.assertIs(field.related_model, lookup[target])
                 self.assertEqual(field.null, nullable == 'Có')
                 self.assertEqual(field.remote_field.on_delete.__name__, policy)
-                self.assertEqual(field.one_to_one, rid in ('R01','R02','R23'))
+                self.assertEqual(field.one_to_one, rid in ('R01','R02','R23','R55'))
 
 class ModerationSchemaTests(TestCase):
     def test_audit_append_only(self):

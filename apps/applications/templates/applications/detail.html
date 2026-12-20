@@ -165,7 +165,7 @@
 
                     {% url 'messaging:conversation' application.pk as conversation_url %}
 
-                    {% if conversation_url %}
+                    {% if conversation_url and is_student %}
                         <div class="mb-4">
                             <a href="{{ conversation_url }}"
                                class="idn-btn idn-btn--secondary">
@@ -212,6 +212,7 @@
                         </div>
                     {% endif %}
 
+                    {% if application.status == 'ACCEPTED' %}<p><a class="idn-btn idn-btn--secondary" href="{% url 'progress:workspace' application.pk %}">Kế hoạch học việc</a></p>{% endif %}
                     {% if application.status == 'IN_PROGRESS' or application.status == 'COMPLETED' or application.status == 'CANCELLED' %}
 
                         {% url 'progress:detail' application.pk as progress_url %}

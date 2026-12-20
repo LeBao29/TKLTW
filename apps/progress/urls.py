@@ -1,13 +1,15 @@
 
 from django.urls import path
 
-from . import views
+from . import views, learning_views
 
 
 app_name = "progress"
 
 
 urlpatterns = [
+    path("<int:application_id>/workspace/", learning_views.workspace, name="workspace"),
+    path("<int:application_id>/workspace/files/<int:file_id>/", learning_views.learning_file, name="learning-file"),
 
     path(
         "<int:application_id>/",

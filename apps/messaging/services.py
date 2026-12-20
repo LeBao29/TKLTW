@@ -19,9 +19,14 @@ from .retention import active_messages
 
 
 def get_accessible_application(*, user, application_id):
-    if getattr(user, "is_employer", False) and user.can_login:
-        from apps.companies.staff_rbac import staff_application
-        return staff_application(user, application_id, "INTAKE")
+    if getattr(user, "is_employer", False):
+        if not user.can_login:
+            raise PermissionDenied
+        from apps.companies.staff_rbac import available
+        app = Application.objects.get(pk=application_id)
+        if not available(app.opportunity.company, "INTAKE").filter(user=user).exists():
+            raise Application.DoesNotExist
+        return app
     return owned_application(user=user, application_id=application_id)
 
 
@@ -53,7 +58,9 @@ def get_message_recipient(*, application, user):
     """Determine the other participant."""
 
     if user.role == UserRole.STUDENT:
-        return application.opportunity.company.user
+        from apps.companies.staff_rbac import available
+        grant = available(application.opportunity.company, "INTAKE").order_by("pk").first()
+        return grant.user if grant else None
 
     return application.student.user
 
@@ -73,7 +80,7 @@ def can_send_message(*, application, user):
     )
 
     return (
-        recipient.is_active
+        recipient is not None and recipient.is_active
         and recipient.status == UserStatus.ACTIVE
     )
 
@@ -143,9 +150,6 @@ def send_message(*, actor, application_id, body="", attachment=None):
         ),
     )
 
-    if actor.is_student and application.status == "SUBMITTED":
-        from apps.companies.staff_rbac import notify_staff
-        notify_staff(application, "INTAKE", "Sinh viên gửi tin nhắn")
     return message
 
 

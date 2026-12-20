@@ -44,7 +44,7 @@ class WorkflowTests(TestCase):
         self.assertTrue(Message.objects.filter(sender=self.INTAKE.user, recipient=self.app.student.user).exists())
         self.act(self.INTAKE, "forward", target=self.RECRUITER.pk)
         self.assertEqual(self.app.status, "REVIEWING")
-        self.assertEqual(self.client.get(chat).status_code, 404)
+        self.assertEqual(self.client.get(chat).status_code, 200)
         self.assertTrue(Notification.objects.filter(recipient=self.RECRUITER.user).exists())
         self.client.force_login(self.RECRUITER.user)
         self.assertContains(self.client.get(self.home), "Gửi lịch")
@@ -58,6 +58,10 @@ class WorkflowTests(TestCase):
                                 interview_id=meeting.pk, new_status="CONFIRMED")
         Interview.objects.filter(pk=meeting.pk).update(starts_at=timezone.now()-timedelta(minutes=5))
         self.assertContains(self.client.get(self.home), "Nhận sinh viên")
+        self.act(self.INTERVIEWER, "hire")
+        self.assertEqual(self.app.status, "INTERVIEW")
+        self.act(self.INTERVIEWER, "reject")
+        self.assertEqual(self.app.status, "INTERVIEW")
         self.act(self.INTERVIEWER, "hire", target=self.MENTOR.pk)
         self.assertEqual(self.app.status, "ACCEPTED")
         self.assertEqual(self.app.mentor, self.MENTOR)
@@ -132,3 +136,24 @@ class WorkflowTests(TestCase):
         for value in ("abc", "", "9"*30):
             self.assertEqual(self.client.post(reverse("companies:staff-manage"),
                                               {"action": "revoke", "grant": value}).status_code, 404)
+
+    def test_chat_is_exclusive_to_intake(self):
+        chat = reverse("messaging:conversation", args=[self.app.pk])
+        self.client.force_login(self.app.student.user)
+        self.assertEqual(self.client.post(chat, {"body": "Xin chào"}).status_code, 302)
+        self.assertTrue(Message.objects.filter(application=self.app, recipient=self.INTAKE.user).exists())
+        self.assertFalse(Notification.objects.filter(recipient=self.company.user, type="MESSAGE").exists())
+        for user in (self.company.user, self.RECRUITER.user, self.INTERVIEWER.user, self.MENTOR.user):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(chat).status_code, 404)
+            self.assertEqual(self.client.post(chat, {"body": "Không được"}).status_code, 404)
+        self.INTAKE.active = False
+        self.INTAKE.save()
+        self.client.force_login(self.app.student.user)
+        self.assertEqual(self.client.post(chat, {"body": "Không có người nhận"}).status_code, 200)
+        self.assertEqual(Message.objects.filter(application=self.app).count(), 1)
+
+    def test_public_registration_links(self):
+        response = self.client.get("/")
+        self.assertContains(response, reverse("accounts:register-student"))
+        self.assertContains(response, reverse("accounts:register-employer"))

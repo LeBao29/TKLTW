@@ -40,10 +40,11 @@ LEARNING_STATUSES = {
 def get_learning_application(*, user, application_id):
     """Retrieve an owned learning application."""
 
-    application = get_accessible_application(
-        user=user,
-        application_id=application_id,
-    )
+    if user.is_employer:
+        from apps.companies.staff_rbac import staff_application
+        application = staff_application(user, application_id, "MENTOR")
+    else:
+        application = get_accessible_application(user=user, application_id=application_id)
 
     if application.status not in LEARNING_STATUSES:
         raise PermissionDenied(
@@ -297,6 +298,10 @@ def complete_learning(
         raise ValidationError(
             "Nội dung đánh giá không vượt quá 5000 ký tự."
         )
+
+    from .models import LearningTask
+    if application.learning_tasks.exclude(status__in=[LearningTask.Status.DONE, LearningTask.Status.CANCELLED]).exists():
+        raise ValidationError("Cần hoàn thành hoặc hủy các nhiệm vụ đang mở trước khi kết thúc.")
 
     if Evaluation.objects.filter(
         application=application,

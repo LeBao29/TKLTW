@@ -42,7 +42,7 @@ def queue(company, role, grant):
         base = base.filter(status="INTERVIEW", interview__interviewer=grant,
                            interview__status__in=["PENDING", "CONFIRMED"])
     elif role == Role.MENTOR:
-        base = base.filter(mentor=grant, status__in=["ACCEPTED", "IN_PROGRESS"])
+        base = base.filter(mentor=grant, status__in=["ACCEPTED", "IN_PROGRESS", "COMPLETED"])
     elif role == Role.OWNER:
         base = base.filter(status__in=["SUBMITTED", "REVIEWING", "INTERVIEW", "ACCEPTED", "IN_PROGRESS"])
     else:
@@ -69,6 +69,9 @@ def workspace(user, query):
                 app.final = CompletionForm(auto_id=f"final_{app.pk}_%s")
             if role in (Role.OWNER, Role.RECRUITER):
                 app.schedule = InterviewScheduleForm(auto_id=f"schedule_{app.pk}_%s")
+        if role == Role.INTAKE:
+            context["chat_rows"] = Application.objects.filter(opportunity__company=company).exclude(
+                status="SUBMITTED").select_related("student", "opportunity").order_by("-updated_at")
         context.update(company=company, role=Role(role), rows=rows, now=timezone.now(),
                        recruiters=available(company, Role.RECRUITER),
                        interviewers=available(company, Role.INTERVIEWER),
@@ -121,6 +124,8 @@ def perform(user, data):
     elif action == "reject" and ((role == Role.INTAKE and app.status == "SUBMITTED") or
                                  (role == Role.RECRUITER and app.status == "REVIEWING") or
                                  role == Role.INTERVIEWER):
+        if not reason:
+            raise ValidationError("Vui lòng nhập lý do từ chối.")
         change_application_status(**args, new_status="REJECTED", reason=reason)
     elif action in ("schedule", "assign") and role in (Role.OWNER, Role.RECRUITER) and app.status in ("REVIEWING", "INTERVIEW"):
         person = target(Role.INTERVIEWER)
@@ -139,11 +144,13 @@ def perform(user, data):
         meeting = get_object_or_404(Interview, application=app, pk=number(data.get("meeting")))
         update_interview_status(**args, interview_id=meeting.pk, new_status="CANCELLED")
     elif action == "hire" and role == Role.INTERVIEWER:
+        if not data.get("target"):
+            raise ValidationError("Cần chọn người hướng dẫn học việc.")
+        person = target(Role.MENTOR)
         change_application_status(**args, new_status="ACCEPTED", reason=reason)
-        if data.get("target"):
-            handoff("mentor", Role.MENTOR, "Bạn được giao hướng dẫn sinh viên")
-        elif app.recruiter_id:
-            notify_staff(app, Role.RECRUITER, "Cần phân công người hướng dẫn", app.recruiter_id)
+        app.mentor = person
+        app.save(update_fields=["mentor", "updated_at"])
+        notify_staff(app, Role.MENTOR, "Bạn được giao hướng dẫn sinh viên", person.pk)
     elif action == "mentor" and role in (Role.OWNER, Role.RECRUITER) and app.status in ("ACCEPTED", "IN_PROGRESS"):
         handoff("mentor", Role.MENTOR, "Bạn được giao hướng dẫn sinh viên")
     elif action == "start" and role == Role.MENTOR and app.status == "ACCEPTED":

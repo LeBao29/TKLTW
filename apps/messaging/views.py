@@ -168,11 +168,6 @@ def attachment_download(request, application_id, message_id):
         active_messages(application).filter(recalled_at__isnull=True).exclude(attachment=""),
         pk=message_id,
     )
-    if request.user.pk not in (item.sender_id, item.recipient_id):
-        from apps.companies.staff_rbac import assigned
-        if not (request.user.pk == application.opportunity.company.user_id or
-                assigned(request.user, application, "INTAKE")):
-            raise Http404
     if not item.attachment.startswith(PREFIX):
         raise Http404("Không tìm thấy tệp.")
     from apps.mediafiles.storage import DatabaseStorage
