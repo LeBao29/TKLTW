@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Case, Count, OuterRef, Q, Subquery, Value, When
 from django.http import Http404, FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,12 +13,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_GET
 from apps.accounts.permissions import role_required
 from apps.accounts.models import UserRole
-from apps.applications.models import Application
+from apps.applications.models import Application, ApplicationStatus
 from apps.companies.staff_rbac import available
 from apps.mediafiles.storage import DatabaseStorage
 from apps.notifications.services import create_notification
 from apps.opportunities.models import Opportunity
-from .models import LearningPlan, LearningTask, TaskSubmission, WeeklyEvaluation, GuidanceSession
+from .models import LearningPlan, LearningTask, TaskSubmission, WeeklyEvaluation, GuidanceSession, Progress
 from .learning_forms import PlanForm, TaskForm, SubmissionForm, ReviewForm, WeekForm, GuidanceForm
 from .forms import CompletionForm
 from .services import complete_learning
@@ -166,6 +167,29 @@ def mutate(request, application_id):
         complete_learning(actor=request.user, application_id=app.pk, comment=values["comment"], score=values["score"])
     else:
         raise PermissionDenied
+
+
+@never_cache
+@role_required(UserRole.STUDENT)
+@require_GET
+def student_learning_list(request):
+    """All of the student's own placements, independent of notifications."""
+    status = ApplicationStatus
+    latest = Progress.objects.filter(application_id=OuterRef("pk")).order_by("-report_date", "-pk")
+    applications = Application.objects.filter(
+        student__user=request.user,
+        status__in=(status.ACCEPTED, status.IN_PROGRESS, status.COMPLETED, status.CANCELLED),
+    ).select_related("opportunity__company", "opportunity__position").annotate(
+        latest_percent=Subquery(latest.values("progress_percent")[:1]),
+        task_count=Count("learning_tasks", filter=~Q(learning_tasks__status=S.CANCELLED)),
+        done_count=Count("learning_tasks", filter=Q(learning_tasks__status=S.DONE)),
+        priority=Case(
+            When(status=status.IN_PROGRESS, then=Value(0)),
+            When(status=status.ACCEPTED, then=Value(1)),
+            default=Value(2),
+        ),
+    ).order_by("priority", "-updated_at", "-pk")
+    return render(request, "progress/student_list.html", {"applications": applications})
 
 
 @never_cache

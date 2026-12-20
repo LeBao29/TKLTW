@@ -7,8 +7,9 @@ main,.card {margin:0!important;box-shadow:none!important}
 .card {break-inside:avoid}
 </style>
 <div class="d-flex justify-content-between flex-wrap gap-2">
-<div><h1 class="h3 fw-bold">Quản lý học việc</h1><p>{{ application.student.full_name }} · {{ application.opportunity.title }} · {{ application.get_status_display }}</p></div>
+<div><h1 class="h3 fw-bold">{% if student %}Tiến độ học việc{% else %}Quản lý học việc{% endif %}</h1><p>{{ application.student.full_name }} · {{ application.opportunity.title }} · {{ application.get_status_display }}</p></div>
 <div class="no-print">
+{% if student %}<a class="btn btn-outline-success" href="{% url 'progress:student-list' %}">Tất cả kỳ học việc</a>{% endif %}
 {% if mentor %}<a class="btn btn-outline-success" href="{% url 'companies:staff-home' %}?company={{ application.opportunity.company_id }}&role=MENTOR">Danh sách sinh viên</a>{% endif %}
 {% if in_progress or application.status == 'COMPLETED' %}<a class="btn btn-outline-success" href="{% url 'progress:detail' application.pk %}">Nhật ký và đánh giá</a>{% endif %}
 <button type="button" class="btn btn-outline-secondary" onclick="window.print()">In / lưu PDF</button>

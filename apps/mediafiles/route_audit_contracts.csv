@@ -115,6 +115,7 @@ opportunities:requirement,302,403,405,403
 progress:complete,302,403,405,403
 progress:create,302,405,403,403
 progress:detail,302,200,200,403
+progress:student-list,302,200,403,403
 progress:evaluate,302,403,405,403
 public-home,200,200,200,200
 schedules:employer,302,403,200,403

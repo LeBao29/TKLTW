@@ -1,0 +1,45 @@
+{% extends "layouts/student.html" %}
+{% block title %}Tiến độ học việc · InternDN{% endblock %}
+{% block breadcrumb %}Sinh viên / Tiến độ học việc{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold mb-2">Tiến độ học việc</h1>
+<p class="text-muted mb-4">Theo dõi nhiệm vụ, nhật ký và đánh giá của từng kỳ học việc.</p>
+<div class="row g-3">
+{% for application in applications %}
+  <div class="col-12 col-xl-6">
+    <article class="card h-100 p-4">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <h2 class="h5 fw-bold mb-0">{{ application.opportunity.title }}</h2>
+        {% if application.status == 'IN_PROGRESS' %}<span class="badge text-bg-success">Đang học việc</span>
+        {% elif application.status == 'ACCEPTED' %}<span class="badge text-bg-primary">Đã được nhận</span>
+        {% elif application.status == 'COMPLETED' %}<span class="badge text-bg-light border">Đã hoàn thành</span>
+        {% else %}<span class="badge text-bg-secondary">Đã hủy</span>{% endif %}
+      </div>
+      <p class="text-muted mb-3">{{ application.opportunity.company.name }}</p>
+      <p class="mb-2">Nhiệm vụ hoàn thành: <strong>{{ application.done_count }}/{{ application.task_count }}</strong></p>
+      {% if application.latest_percent is not None %}
+      <div class="d-flex justify-content-between mb-1"><span>Tiến độ nhật ký gần nhất</span><strong>{{ application.latest_percent }}%</strong></div>
+      <div class="progress mb-3" role="progressbar" aria-label="Tiến độ nhật ký gần nhất" aria-valuenow="{{ application.latest_percent }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar bg-success" style="width:{{ application.latest_percent }}%"></div>
+      </div>
+      {% else %}<p class="text-muted small">Chưa có nhật ký tiến độ.</p>{% endif %}
+      <div class="d-flex flex-wrap gap-2 mt-auto">
+        <a class="idn-btn idn-btn--primary" href="{% url 'progress:workspace' application.pk %}">Xem tiến độ học việc</a>
+        {% if application.status != 'ACCEPTED' %}
+        <a class="idn-btn idn-btn--secondary" href="{% url 'progress:detail' application.pk %}">Nhật ký và đánh giá</a>
+        {% endif %}
+      </div>
+    </article>
+  </div>
+{% empty %}
+  <div class="col-12">
+    <div class="card p-5 text-center">
+      <i data-lucide="clipboard-list" class="mx-auto mb-3"></i>
+      <h2 class="h5 fw-bold">Bạn chưa có kỳ học việc</h2>
+      <p class="text-muted">Khi doanh nghiệp nhận bạn, kỳ học việc sẽ tự động xuất hiện tại đây.</p>
+      <a class="idn-btn idn-btn--primary mx-auto" href="{% url 'applications:student-list' %}">Theo dõi đơn ứng tuyển</a>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

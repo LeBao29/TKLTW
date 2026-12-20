@@ -4,11 +4,11 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from apps.accounts.models import User
-from apps.applications.test_helpers import create_shared_test_data
+from apps.applications.test_helpers import create_shared_test_data, create_test_application, create_test_opportunity
 from apps.companies.models import CompanyStaffGrant
 from apps.mediafiles.models import StoredFile
 from apps.notifications.models import Notification
-from .models import LearningTask, LearningPlan, TaskSubmission, WeeklyEvaluation, GuidanceSession
+from .models import LearningTask, LearningPlan, TaskSubmission, WeeklyEvaluation, GuidanceSession, Progress
 
 
 class LearningWorkspaceTests(TestCase):
@@ -94,3 +94,52 @@ class LearningWorkspaceTests(TestCase):
         self.client.force_login(self.mentor)
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.post(self.mentor, "task", status=404, title="Không thể")
+
+    def test_student_learning_menu_and_current_progress(self):
+        url = reverse("progress:student-list")
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(reverse("students:dashboard")), f'href="{url}"')
+        self.assertContains(self.client.get(reverse("applications:student-list")), f'href="{self.url}"')
+        for state in ("DONE", "PENDING", "CANCELLED"):
+            LearningTask.objects.create(application=self.app, title=state, description="API",
+                                        due_date=timezone.localdate(), status=state)
+        for days, percent in ((1, 20), (0, 60)):
+            Progress.objects.create(application=self.app, report_date=timezone.localdate()-timedelta(days=days),
+                                    progress_percent=percent, content="Nhật ký")
+        page = self.client.get(url)
+        self.assertContains(page, self.app.opportunity.title)
+        self.assertContains(page, 'aria-valuenow="60"')
+        self.assertContains(page, "1/2")
+        self.assertContains(page, f'href="{self.url}"')
+        self.assertContains(page, f'href="{reverse("progress:detail", args=[self.app.pk])}"')
+        self.assertContains(self.client.get(self.url), "Nhật ký học việc")
+
+    def test_learning_list_statuses_and_private_data(self):
+        self.client.force_login(self.student)
+        own = [self.app]
+        for i, status in enumerate(("ACCEPTED", "COMPLETED", "CANCELLED", "SUBMITTED", "REJECTED"), 10):
+            job = create_test_opportunity(self.d["company1"], index=i)
+            app = create_test_application(self.app.student, job, status=status)
+            if status in ("ACCEPTED", "COMPLETED", "CANCELLED"):
+                own.append(app)
+        foreign = create_test_application(self.d["student2"], self.d["opportunity2"], status="IN_PROGRESS")
+        url = reverse("progress:student-list")
+        page = self.client.get(url)
+        self.assertEqual({a.pk for a in page.context["applications"]}, {a.pk for a in own})
+        self.assertEqual(list(page.context["applications"])[0], self.app)
+        for app in own:
+            self.assertContains(page, f'href="{reverse("progress:workspace", args=[app.pk])}"')
+        self.assertNotContains(page, foreign.opportunity.title)
+        self.assertEqual(self.client.get(reverse("progress:workspace", args=[foreign.pk])).status_code, 404)
+        self.assertNotContains(page, f'href="{reverse("progress:detail", args=[own[1].pk])}"')
+
+    def test_learning_list_empty_state_and_roles(self):
+        self.client.force_login(self.d["student2"].user)
+        url = reverse("progress:student-list")
+        self.assertContains(self.client.get(url), "Bạn chưa có kỳ học việc")
+        self.assertEqual(self.client.post(url).status_code, 405)
+        for user in (self.owner, self.mentor, self.d["admin"]):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)

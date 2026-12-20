@@ -17,6 +17,7 @@
       {% url 'notifications:list' as notification_url %}{% if notification_url %}<li><a class="idn-sidebar-link" href="{{ notification_url }}"><i data-lucide="bell"></i><span>Thông báo</span></a></li>{% endif %}
       {% url 'messaging:inbox' as chat_url %}{% if chat_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'messaging' %}is-active{% endif %}" href="{{ chat_url }}"><i data-lucide="message-circle"></i><span>Tin nhắn</span></a></li>{% endif %}
       {% url 'applications:student-list' as application_url %}{% if application_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'applications' %}is-active{% endif %}" href="{{ application_url }}"><i data-lucide="briefcase"></i><span>Đơn ứng tuyển</span></a></li>{% endif %}
+      {% url 'progress:student-list' as progress_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'progress' %}is-active{% endif %}" href="{{ progress_url }}"><i data-lucide="chart-no-axes-column"></i><span>Tiến độ học việc</span></a></li>
       {% url 'schedules:student' as schedule_url %}{% if schedule_url %}<li><a class="idn-sidebar-link {% if request.resolver_match.app_name == 'schedules' %}is-active{% endif %}" href="{{ schedule_url }}"><i data-lucide="calendar-days"></i><span>Thời khóa biểu</span></a></li>{% endif %}
       {% if url_student_home %}
       <li>

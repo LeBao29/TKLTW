@@ -105,6 +105,11 @@
                                     Xem chi tiết
 
                                 </a>
+                                {% if application.status == 'ACCEPTED' or application.status == 'IN_PROGRESS' or application.status == 'COMPLETED' or application.status == 'CANCELLED' %}
+                                <a href="{% url 'progress:workspace' application.pk %}" class="idn-btn idn-btn--primary idn-btn--sm">
+                                    Tiến độ học việc
+                                </a>
+                                {% endif %}
 
                             </td>
 

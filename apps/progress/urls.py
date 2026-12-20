@@ -8,6 +8,7 @@ app_name = "progress"
 
 
 urlpatterns = [
+    path("", learning_views.student_learning_list, name="student-list"),
     path("<int:application_id>/workspace/", learning_views.workspace, name="workspace"),
     path("<int:application_id>/workspace/files/<int:file_id>/", learning_views.learning_file, name="learning-file"),
 
