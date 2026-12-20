@@ -11,8 +11,8 @@
 
 <div class="container-fluid">
 
-    <a href="{% if request.user.is_employer and not request.user.companyprofile %}{% url 'companies:staff-home' %}{% else %}{% url 'applications:detail' application.pk %}{% endif %}">
-        &larr; Quay lại chi tiết đơn ứng tuyển
+    <a href="{% url 'messaging:inbox' %}">
+        &larr; Quay lại hộp thư
     </a>
 
     <h2 class="fw-bold mt-3 mb-4">

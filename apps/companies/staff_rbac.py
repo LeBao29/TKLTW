@@ -19,12 +19,23 @@ def require_company_role(user, company, *roles):
         raise PermissionDenied
 
 
-def available(company, role):
+def active_grants(role):
     return CompanyStaffGrant.objects.filter(
-        company=company, company__status="VERIFIED", company__user__is_active=True,
+        company__status="VERIFIED", company__user__is_active=True,
         company__user__status="ACTIVE", role=role, active=True,
         user__is_active=True, user__status="ACTIVE", user__role="EMPLOYER",
     ).select_related("user")
+
+
+def available(company, role):
+    return active_grants(role).filter(company=company)
+
+
+def intake_grants(user):
+    grants = active_grants(CompanyStaffRole.INTAKE)
+    if not getattr(user, "is_authenticated", False) or not user.can_login or not user.is_employer:
+        return grants.none()
+    return grants.filter(user=user)
 
 
 def assigned(user, app, role):

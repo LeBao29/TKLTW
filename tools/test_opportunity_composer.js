@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {minute,union,totals}=require("../static/js/opportunity-composer.js");
+const {minute,union,totals,selectedTime}=require("../static/js/opportunity-composer.js");
 assert.equal(minute("08:31"),511);
 assert.equal(minute("8:31"),511);
 assert.equal(minute(" 8:31 "),511);
@@ -15,3 +15,9 @@ assert.deepEqual(totals(days,"2026-12-21","2027-01-03"),{known:true,total:482,we
 assert.deepEqual(totals(days,"2026-12-21","2026-12-21"),{known:true,total:210,weekly:210});
 assert.equal(totals(days,"","").known,false);
 console.log("Opportunity composer: all assertions passed");
+
+assert.equal(selectedTime("07","05"),425);
+assert.equal(selectedTime("24","00"),1440);
+assert.equal(selectedTime("24","01"),null);
+assert.equal(selectedTime("","00"),null);
+assert.equal(selectedTime("00",""),null);

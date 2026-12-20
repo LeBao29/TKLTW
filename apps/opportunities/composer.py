@@ -37,10 +37,38 @@ class SkillRow(forms.Form):
     required = forms.BooleanField(required=False, initial=True, label="Bắt buộc")
 
 
+class ClockPicker(forms.MultiWidget):
+    template_name = "opportunities/widgets/clock_picker.html"
+
+    def __init__(self, *, end=False):
+        hours = [("", "Giờ"), *((f"{i:02}", f"{i:02}") for i in range(25 if end else 24))]
+        mins = [("", "Phút"), *((f"{i:02}", f"{i:02}") for i in range(60))]
+        super().__init__([
+            forms.Select(choices=hours, attrs={"aria-label": "Giờ"}),
+            forms.Select(choices=mins, attrs={"aria-label": "Phút"}),
+        ])
+
+    def decompress(self, value):
+        if isinstance(value, str) and ":" in value:
+            hour, minute = value.split(":", 1)
+            return [hour.zfill(2) if hour else "", minute]
+        return ["", ""]
+
+    def value_from_datadict(self, data, files, name):
+        # Keep older clients that post one HH:MM field working.
+        if name + "_0" not in data and name + "_1" not in data:
+            return data.get(name, "")
+        hour, minute = super().value_from_datadict(data, files, name)
+        return f"{hour or ''}:{minute or ''}" if hour or minute else ""
+
+    def id_for_label(self, id_):
+        return id_ + "_0" if id_ else ""
+
+
 class MinuteField(forms.CharField):
     def __init__(self, *args, end=False, **kwargs):
         self.end = end
-        super().__init__(*args, max_length=5, widget=forms.TextInput(attrs={"placeholder":"HH:MM", "inputmode":"numeric", "pattern":"[0-9]{1,2}:[0-9]{2}"}), **kwargs)
+        super().__init__(*args, max_length=5, widget=ClockPicker(end=end), **kwargs)
 
     def clean(self, value):
         value = super().clean(value)

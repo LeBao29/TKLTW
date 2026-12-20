@@ -3,6 +3,7 @@
 {% block content %}
 <a href="{% url 'companies:staff-home' %}">← Quay lại công việc của tôi</a>
 <h1 class="h3 fw-bold mt-3">Hồ sơ sinh viên</h1>
+{% if can_chat %}<a class="btn btn-success mb-3" href="{% url 'messaging:conversation' application.pk %}"><i data-lucide="message-circle"></i> Nhắn tin với sinh viên</a>{% endif %}
 <div class="card p-4 mb-3">
   <div class="d-flex align-items-center flex-wrap gap-3">
     {% if avatar.available %}<img src="{{ avatar.url }}" width="96" height="96" class="rounded object-fit-cover" alt="Ảnh đại diện">{% endif %}

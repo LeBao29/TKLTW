@@ -1,0 +1,3 @@
+<div class="d-flex align-items-center gap-1 clock-picker" role="group">
+{% for part in widget.subwidgets %}{% if not forloop.first %}<span aria-hidden="true" class="fw-bold">:</span>{% endif %}{% include part.template_name with widget=part %}{% endfor %}
+</div>

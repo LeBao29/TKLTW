@@ -6,6 +6,9 @@
 {% for c,r in tabs %}<a class="btn {% if role == r and company == c %}btn-success{% else %}btn-outline-success{% endif %}" href="?company={{ c.pk }}&role={{ r.value }}">{{ c.name }} · {{ r.label }}</a>
 {% empty %}<p>Chưa có quyền doanh nghiệp đang hoạt động.</p>{% endfor %}
 </nav>
+{% if role == 'INTAKE' %}
+<a class="btn btn-success mb-3" href="{% url 'messaging:inbox' %}"><i data-lucide="message-circle"></i> Tin nhắn với sinh viên</a>
+{% endif %}
 {% if role == 'INTAKE' and chat_rows %}
 <section class="card p-3 my-3"><h2 class="h5">Trao đổi với sinh viên đã chuyển hồ sơ</h2>
 {% for item in chat_rows %}<p><a href="{% url 'messaging:conversation' item.pk %}">{{ item.student.full_name }} · {{ item.opportunity.title }} · {{ item.get_status_display }}</a></p>{% endfor %}
@@ -20,7 +23,7 @@
 {% if app.cover_note %}<p>{{ app.cover_note }}</p>{% endif %}
 {% if app.cv_file_snapshot %}<a href="{% url 'applications:download-cv' app.pk %}">Tải CV</a>{% endif %}
 {% endif %}
-{% if role == 'INTAKE' %}<a href="{% url 'messaging:conversation' app.pk %}">Trao đổi với sinh viên</a>{% endif %}
+{% if role == 'INTAKE' %}<a class="btn btn-success btn-sm mb-2" href="{% url 'messaging:conversation' app.pk %}"><i data-lucide="message-circle"></i> Nhắn tin với sinh viên</a>{% endif %}
 {% if app.meeting %}<p class="alert alert-success mt-2">{{ app.meeting.starts_at|date:"d/m/Y H:i" }} · {{ app.meeting.mode }} · {{ app.meeting.location_or_link }} · {{ app.meeting.get_status_display }}<br>Phỏng vấn · {{ app.meeting.interviewer.user.email|default:"Chưa phân công" }}</p>{% endif %}
 {% if role == 'OWNER' or role == 'INTAKE' %}
 {% if app.status == 'SUBMITTED' or app.status == 'REVIEWING' or app.status == 'INTERVIEW' %}

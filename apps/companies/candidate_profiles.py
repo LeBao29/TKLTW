@@ -14,6 +14,7 @@ from apps.applications.models import Application
 from apps.students.models import Certificate, StudentSkill
 from .models import CompanyStaffRole as Role
 from .workflow import memberships, queue
+from .staff_rbac import intake_grants
 
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
@@ -63,6 +64,7 @@ def candidate_profile(request, application_id):
     student = app.student
     return render(request, "companies/candidate_profile.html", {
         "application": app,
+        "can_chat": intake_grants(request.user).filter(company_id=app.opportunity.company_id).exists(),
         "student": student,
         "avatar": file_info(app, student, "avatar", student.avatar),
         "certificates": [

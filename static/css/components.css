@@ -386,3 +386,11 @@
   html { scroll-behavior: auto; }
   .idn-btn, .btn-primary-cta, .idn-sidebar-link { transition: none; transform: none !important; }
 }
+
+/* The two clock selects share a column; keep both readable on narrow screens. */
+.idn-field .clock-picker select {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  padding-inline: 6px;
+}

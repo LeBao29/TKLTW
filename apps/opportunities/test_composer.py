@@ -128,3 +128,43 @@ class ComposerTests(ModerationTestCase):
         }))
         self.assertEqual(response.status_code, 302)
         self.assertTrue(public_queryset().filter(title="Tin tích hợp").exists())
+
+    def picker_payload(self, **changes):
+        data = self.payload()
+        for k in list(data):
+            if k.endswith(("-start_time", "-end_time")):
+                hour, minute = data.pop(k).split(":")
+                data[k+"_0"], data[k+"_1"] = hour, minute
+        data.update(changes)
+        return data
+
+    def test_clock_picker_renders_and_publishes(self):
+        page = self.client.get(reverse("opportunities:create"))
+        self.assertContains(page, 'name="shifts-0-start_time_0"')
+        self.assertContains(page, 'name="shifts-0-start_time_1"')
+        self.assertContains(page, 'name="shifts-0-end_time_0"')
+        self.assertContains(page, 'class="fw-bold">:</span>')
+        response = self.client.post(reverse("opportunities:create"), self.picker_payload())
+        job = Opportunity.objects.get(title="Tin tích hợp")
+        self.assertRedirects(response, reverse("opportunities:detail", args=[job.pk]))
+        self.assertEqual(job.hours_per_week, Decimal("3.50"))
+
+    def test_picker_partial_invalid_and_midnight(self):
+        for fields in (
+            {"shifts-0-start_time_1": ""},
+            {"shifts-0-start_time_0": "24", "shifts-0-start_time_1": "00"},
+            {"shifts-0-end_time_0": "24", "shifts-0-end_time_1": "01"},
+        ):
+            response = self.client.post(reverse("opportunities:create"), self.picker_payload(**fields))
+            self.assertContains(response, "Tin chưa được đăng.")
+            self.assertFalse(Opportunity.objects.filter(title="Tin tích hợp").exists())
+        response = self.client.post(reverse("opportunities:create"), self.picker_payload(**{
+            "shifts-0-start_time_0": "23", "shifts-0-start_time_1": "30",
+            "shifts-0-end_time_0": "24", "shifts-0-end_time_1": "00",
+            "shifts-1-DELETE": "on",
+            "shifts-TOTAL_FORMS": 3, "shifts-2-weekday": "",
+            "shifts-2-start_time_0": "", "shifts-2-start_time_1": "", "shifts-2-end_time_0": "",
+            "shifts-2-end_time_1": "", "shifts-2-mandatory": "on",
+        }))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Opportunity.objects.get(title="Tin tích hợp").hours_per_week, Decimal("0.50"))

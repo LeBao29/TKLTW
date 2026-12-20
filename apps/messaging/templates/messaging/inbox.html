@@ -1,0 +1,18 @@
+{% extends layout %}
+{% block title %}Tin nhắn · InternDN{% endblock %}
+{% block breadcrumb %}Tin nhắn{% endblock %}
+{% block content %}
+<h1 class="idn-page-title mb-3">Tin nhắn</h1>
+<p class="text-muted">{% if is_student %}Trao đổi với nhân viên tiếp nhận hồ sơ của doanh nghiệp.{% else %}Trao đổi với sinh viên theo từng hồ sơ ứng tuyển của doanh nghiệp bạn phụ trách.{% endif %}</p>
+<div class="d-grid gap-2">
+{% for app in page %}
+<a class="idn-card text-decoration-none d-flex align-items-center justify-content-between gap-3" href="{% url 'messaging:conversation' app.pk %}">
+  <div class="min-w-0"><h2 class="h6 fw-bold mb-1">{% if is_student %}{{ app.opportunity.company.name }}{% else %}{{ app.student.full_name }}{% endif %}</h2>
+  <p class="mb-1">{{ app.opportunity.title }}</p>
+  <small class="text-muted">Đơn #{{ app.pk }} · {{ app.get_status_display }}{% if app.last_message_at %} · {{ app.last_message_at|date:"d/m/Y H:i" }}{% endif %}</small></div>
+  <div class="d-flex align-items-center gap-2 flex-shrink-0">{% if app.unread_messages %}<span class="badge bg-danger" aria-label="Tin chưa đọc">{{ app.unread_messages }}</span>{% endif %}<span class="text-success">Mở trò chuyện →</span></div>
+</a>
+{% empty %}<div class="idn-card">Chưa có hồ sơ ứng tuyển để trao đổi.</div>{% endfor %}
+</div>
+{% if page.has_other_pages %}<nav class="d-flex justify-content-between mt-3" aria-label="Trang hộp thư">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Trang trước</a>{% endif %}<span>Trang {{ page.number }}/{{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Trang sau →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

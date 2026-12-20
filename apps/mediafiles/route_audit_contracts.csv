@@ -77,6 +77,7 @@ messaging:attachment-download,302,200,404,403
 messaging:edit,302,405,405,403
 messaging:recall,302,405,405,403
 messaging:conversation,302,200,404,403
+messaging:inbox,302,200,403,403
 messaging:mark-read,302,405,405,403
 messaging:updates,302,200,404,403
 moderation:certificate-detail,302,403,403,200

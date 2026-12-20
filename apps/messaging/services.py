@@ -3,6 +3,7 @@
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Count, Max, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -10,6 +11,7 @@ from apps.accounts.models import UserRole, UserStatus
 from apps.applications.models import Application, ApplicationStatus
 from apps.applications.services import get_accessible_application as owned_application
 from apps.companies.models import CompanyStatus
+from apps.companies.staff_rbac import intake_grants
 from apps.notifications.models import NotificationType
 from apps.notifications.services import create_notification
 
@@ -22,11 +24,10 @@ def get_accessible_application(*, user, application_id):
     if getattr(user, "is_employer", False):
         if not user.can_login:
             raise PermissionDenied
-        from apps.companies.staff_rbac import available
-        app = Application.objects.get(pk=application_id)
-        if not available(app.opportunity.company, "INTAKE").filter(user=user).exists():
-            raise Application.DoesNotExist
-        return app
+        return Application.objects.get(
+            pk=application_id,
+            opportunity__company_id__in=intake_grants(user).values("company_id"),
+        )
     return owned_application(user=user, application_id=application_id)
 
 
@@ -54,12 +55,37 @@ def get_conversation(*, user, application_id):
     ).order_by("created_at", "pk")
 
 
+def inbox_applications(user):
+    """Every accessible application, including newly submitted ones without any messages."""
+    if user.role == UserRole.STUDENT:
+        applications = Application.objects.filter(student__user=user)
+    elif user.role == UserRole.EMPLOYER:
+        grants = intake_grants(user)
+        if not grants.exists():
+            raise PermissionDenied
+        applications = Application.objects.filter(opportunity__company_id__in=grants.values("company_id"))
+    else:
+        raise PermissionDenied
+    from .retention import RETENTION
+    recent = Q(message__created_at__gt=timezone.now() - RETENTION)
+    unread = recent & Q(message__recipient=user, message__read_at__isnull=True, message__recalled_at__isnull=True)
+    return applications.select_related("student", "opportunity__company").annotate(
+        unread_messages=Count("message", filter=unread),
+        last_message_at=Max("message__created_at", filter=recent),
+    ).order_by("-unread_messages", "-updated_at", "-pk")
+
+
 def get_message_recipient(*, application, user):
     """Determine the other participant."""
 
     if user.role == UserRole.STUDENT:
         from apps.companies.staff_rbac import available
-        grant = available(application.opportunity.company, "INTAKE").order_by("pk").first()
+        grants = available(application.opportunity.company, "INTAKE").order_by("pk")
+        last_sender = active_messages(application).filter(
+            sender_id__in=grants.values("user_id"), recipient=user, recalled_at__isnull=True,
+        ).order_by("-created_at", "-pk").values_list("sender_id", flat=True).first()
+        grant = grants.filter(user_id=last_sender).first() if last_sender else None
+        grant = grant or grants.first()
         return grant.user if grant else None
 
     return application.student.user

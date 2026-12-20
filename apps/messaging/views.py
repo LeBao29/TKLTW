@@ -27,6 +27,7 @@ from .attachments import PREFIX, attachment_mime
 from .retention import active_messages
 from .services import (
     can_send_message,
+    inbox_applications,
     edit_message,
     recall_message,
     get_conversation,
@@ -34,6 +35,19 @@ from .services import (
     mark_conversation_as_read,
     send_message,
 )
+
+
+@never_cache
+@role_required(UserRole.STUDENT, UserRole.EMPLOYER)
+@require_http_methods(["GET"])
+def inbox(request):
+    from django.core.paginator import Paginator
+    is_student = request.user.role == UserRole.STUDENT
+    page = Paginator(inbox_applications(request.user), 25).get_page(request.GET.get("page"))
+    return render(request, "messaging/inbox.html", {
+        "page": page, "is_student": is_student,
+        "layout": "layouts/student.html" if is_student else "layouts/employer.html",
+    })
 
 
 @never_cache
