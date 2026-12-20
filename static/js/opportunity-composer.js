@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const minute = value => {
-    if (!/^\d{2}:\d{2}$/.test(value)) return null;
-    const [h,m] = value.split(":").map(Number);
+    if (!/^\d{1,2}:\d{2}$/.test(value.trim())) return null;
+    const [h,m] = value.trim().split(":").map(Number);
     return (h<24 && m<60) || (h===24 && m===0) ? h*60+m : null;
   };
   const union = ranges => {
@@ -48,5 +48,11 @@
   }
   form.addEventListener("input",calculate);
   form.addEventListener("change",calculate);
+  form.addEventListener("submit", event => {
+    const status = document.getElementById("composer-status");
+    if (status) status.textContent = event.submitter?.value === "draft" ? "Đang lưu bản nháp…" : "Đang gửi tin…";
+  });
+  const errors = document.getElementById("composer-errors");
+  if (errors) errors.focus();
   calculate();
 })();

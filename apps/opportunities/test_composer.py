@@ -86,3 +86,45 @@ class ComposerTests(ModerationTestCase):
             self.assertContains(response, 'id="weekly-hours"')
         # Existing bookmarks remain compatible; no data is deleted.
         self.assertEqual(self.client.get(schedule_url, {"job": self.job.pk}).status_code, 200)
+
+    def test_single_digit_hour_and_deleted_invalid_row_publish_to_student(self):
+        page = self.client.get(reverse("opportunities:create"))
+        self.assertContains(page, 'id="opportunity-composer" novalidate')
+        self.assertNotContains(page, 'id="composer-errors"')
+        response = self.client.post(reverse("opportunities:create"), self.payload(**{
+            "shifts-0-start_time": "8:00",
+            "shifts-1-start_time": "invalid",
+            "shifts-1-end_time": "invalid",
+            "shifts-1-DELETE": "on",
+        }))
+        job = Opportunity.objects.get(title="Tin tích hợp")
+        self.assertRedirects(response, reverse("opportunities:detail", args=[job.pk]))
+        self.assertEqual(job.status, "PUBLISHED")
+        self.assertEqual(job.hours_per_week, Decimal("2.25"))
+        self.assertEqual(job.workschedule_set.count(), 1)
+        user, _ = self.make_student("composer-visible-student@example.com")
+        self.client.force_login(user)
+        self.assertContains(self.client.get(reverse("search:opportunity_search"), {"q": job.title}), job.title)
+
+    def test_invalid_submission_returns_visible_error_summary(self):
+        for extra, expected in [
+            ({"title": ""}, "Tiêu đề"),
+            ({"shifts-0-start_time": "25:00"}, "Giờ không hợp lệ"),
+            ({"skills-0-min_level": 9}, "Kỹ năng – dòng 1"),
+            ({"description": ""}, "Thiếu mô tả"),
+        ]:
+            with self.subTest(extra=extra):
+                response = self.client.post(reverse("opportunities:create"), self.payload(**extra))
+                self.assertContains(response, 'id="composer-errors"')
+                self.assertContains(response, "Tin chưa được đăng.")
+                self.assertContains(response, expected)
+                self.assertFalse(Opportunity.objects.filter(title="Tin tích hợp").exists())
+
+    def test_blank_extra_rows_do_not_block_publication(self):
+        response = self.client.post(reverse("opportunities:create"), self.payload(**{
+            "skills-TOTAL_FORMS": 2, "skills-1-skill": "", "skills-1-min_level": 1, "skills-1-required": "on",
+            "shifts-TOTAL_FORMS": 3, "shifts-2-weekday": "", "shifts-2-start_time": "",
+            "shifts-2-end_time": "", "shifts-2-mandatory": "on",
+        }))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(public_queryset().filter(title="Tin tích hợp").exists())

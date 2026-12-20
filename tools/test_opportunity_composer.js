@@ -1,6 +1,9 @@
 const assert=require("node:assert/strict");
 const {minute,union,totals}=require("../static/js/opportunity-composer.js");
 assert.equal(minute("08:31"),511);
+assert.equal(minute("8:31"),511);
+assert.equal(minute(" 8:31 "),511);
+assert.equal(minute("8:3"),null);
 assert.equal(minute("24:00"),1440);
 assert.equal(minute("25:00"),null);
 assert.equal(minute("10:60"),null);

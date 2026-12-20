@@ -1,0 +1,9 @@
+{{ formset.non_form_errors }}
+{% for row in formset %}
+{% if not row.cleaned_data.DELETE and row.errors %}
+<div><strong>{{ section }} – dòng {{ forloop.counter }}</strong>
+{{ row.non_field_errors }}
+{% for field in row %}{% if field.errors %}<div><a href="#{{ field.id_for_label }}">{{ field.label }}</a>{{ field.errors }}</div>{% endif %}{% endfor %}
+</div>
+{% endif %}
+{% endfor %}

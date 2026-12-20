@@ -40,12 +40,12 @@ class SkillRow(forms.Form):
 class MinuteField(forms.CharField):
     def __init__(self, *args, end=False, **kwargs):
         self.end = end
-        super().__init__(*args, max_length=5, widget=forms.TextInput(attrs={"placeholder":"HH:MM", "inputmode":"numeric", "pattern":"[0-9]{2}:[0-9]{2}"}), **kwargs)
+        super().__init__(*args, max_length=5, widget=forms.TextInput(attrs={"placeholder":"HH:MM", "inputmode":"numeric", "pattern":"[0-9]{1,2}:[0-9]{2}"}), **kwargs)
 
     def clean(self, value):
         value = super().clean(value)
         parts = value.split(":")
-        if len(parts) != 2 or not all(p.isascii() and p.isdigit() and len(p)==2 for p in parts):
+        if len(parts) != 2 or not all(p.isascii() and p.isdigit() for p in parts) or len(parts[0]) not in (1, 2) or len(parts[1]) != 2:
             raise forms.ValidationError("Nhập giờ dạng HH:MM.")
         h,m = map(int, parts)
         if not (0 <= h < 24 and 0 <= m < 60) and not (self.end and h==24 and m==0):
