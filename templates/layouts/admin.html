@@ -12,6 +12,7 @@
     {% url 'accounts_admin:student-list' as url_students %}
     {% url 'accounts_admin:employer-list' as url_employers %}
     {% url 'accounts_admin:admin-list' as url_admins %}
+    {% url 'accounts_admin:admin-create' as url_admin_create %}
     {% url 'accounts_admin:group-list' as url_groups %}
     {% url 'moderation:certificate-list' as url_mod_certs %}
     {% url 'moderation:company-list' as url_mod_companies %}
@@ -34,63 +35,66 @@
         </a>
       </li>
       {% endif %}
-      {% if url_students %}
+      {% if url_students and perms.accounts.manage_students %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'student-list' %}is-active{% endif %}" href="{{ url_students }}">
           <i data-lucide="graduation-cap"></i><span>Sinh viên</span>
         </a>
       </li>
       {% endif %}
-      {% if url_employers %}
+      {% if url_employers and perms.accounts.manage_companies %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'employer-list' %}is-active{% endif %}" href="{{ url_employers }}">
           <i data-lucide="building-2"></i><span>Doanh nghiệp</span>
         </a>
       </li>
       {% endif %}
-      {% if url_mod_companies %}
+      {% if url_mod_companies and perms.moderation.verify_company %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'company-list' %}is-active{% endif %}" href="{{ url_mod_companies }}">
           <i data-lucide="shield-check"></i><span>Xác minh doanh nghiệp</span>
         </a>
       </li>
       {% endif %}
-      {% if url_mod_certs %}
+      {% if url_mod_certs and perms.moderation.verify_certificate %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'certificate-list' %}is-active{% endif %}" href="{{ url_mod_certs }}">
           <i data-lucide="award"></i><span>Xác minh chứng chỉ</span>
         </a>
       </li>
       {% endif %}
-      {% if url_mod_opps %}
+      {% if url_mod_opps and perms.moderation.monitor_opportunities or url_mod_opps and perms.moderation.review_opportunity or url_mod_opps and perms.moderation.moderate_content %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'opportunity-list' %}is-active{% endif %}" href="{{ url_mod_opps }}?status=PENDING">
           <i data-lucide="briefcase"></i><span>Kiểm duyệt tin</span>
         </a>
       </li>
       {% endif %}
-      {% if url_mod_reports %}
+      {% if url_mod_reports and perms.moderation.handle_report %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'report-list' %}is-active{% endif %}" href="{{ url_mod_reports }}">
           <i data-lucide="flag"></i><span>Báo cáo vi phạm</span>
         </a>
       </li>
       {% endif %}
-      {% if url_catalogs %}
+      {% if url_catalogs and perms.catalogs.view_school or url_catalogs and perms.catalogs.view_major or url_catalogs and perms.catalogs.view_position or url_catalogs and perms.catalogs.view_skill %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'catalogs' %}is-active{% endif %}" href="{{ url_catalogs }}">
           <i data-lucide="folder-tree"></i><span>Danh mục</span>
         </a>
       </li>
       {% endif %}
-      {% if url_admins %}
+      {% if url_admins and perms.accounts.manage_permissions %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'admin-list' %}is-active{% endif %}" href="{{ url_admins }}">
           <i data-lucide="user-cog"></i><span>Quản trị viên</span>
         </a>
       </li>
       {% endif %}
-      {% if url_groups %}
+      {% if url_admin_create and perms.accounts.create_admin_account and not perms.accounts.manage_permissions %}
+      <li><a class="idn-sidebar-link" href="{{ url_admin_create }}"><i data-lucide="user-plus"></i><span>Tạo quản trị viên</span></a></li>
+      {% endif %}
+      {% if url_groups and perms.accounts.manage_permissions %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'group-list' %}is-active{% endif %}" href="{{ url_groups }}">
           <i data-lucide="key-round"></i><span>Phân quyền</span>

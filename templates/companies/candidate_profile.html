@@ -1,0 +1,37 @@
+{% extends "layouts/employer.html" %}
+{% block title %}Hồ sơ ứng viên · InternDN{% endblock %}
+{% block content %}
+<a href="{% url 'companies:staff-home' %}">← Quay lại công việc của tôi</a>
+<h1 class="h3 fw-bold mt-3">Hồ sơ sinh viên</h1>
+<div class="card p-4 mb-3">
+  <div class="d-flex align-items-center flex-wrap gap-3">
+    {% if avatar.available %}<img src="{{ avatar.url }}" width="96" height="96" class="rounded object-fit-cover" alt="Ảnh đại diện">{% endif %}
+    <div><h2 class="h4">{{ student.full_name }}</h2><p class="mb-1">{{ student.user.email }}</p>
+    {% if student.user.phone %}<p class="mb-1">{{ student.user.phone }}</p>{% endif %}
+    <p class="mb-1">{{ student.major.school.name|default:"Chưa khai báo trường" }} · {{ student.major.name|default:"Chưa khai báo ngành" }}{% if student.year %} · Năm {{ student.year }}{% endif %}</p>
+    </div>
+  </div>
+  {% if student.bio %}<p class="mt-3">{{ student.bio|linebreaksbr }}</p>{% endif %}
+  <p class="mt-2 mb-0">Đơn #{{ application.pk }} · {{ application.opportunity.title }} · {{ application.get_status_display }}</p>
+</div>
+<section class="card p-4 mb-3">
+  <h2 class="h5">CV và thư ứng tuyển</h2>
+  {% if application.cv_file_snapshot %}<a href="{% url 'applications:download-cv' application.pk %}">Tải CV đính kèm đơn ứng tuyển</a>{% else %}<p>Chưa có CV đính kèm.</p>{% endif %}
+  {% if application.cover_note %}<p class="mt-2">{{ application.cover_note|linebreaksbr }}</p>{% endif %}
+</section>
+<section class="card p-4 mb-3">
+  <h2 class="h5">Kỹ năng</h2>
+  {% for item,file in skills %}<div class="border-bottom py-2">
+    <strong>{{ item.skill.name }}</strong> · Mức {{ item.level }}/5
+    {% if file.available %}<div><a href="{{ file.url }}" target="_blank" rel="noopener">Xem minh chứng</a> · <a href="{{ file.url }}?download=1">Tải tệp</a></div>{% elif file %}<p class="text-muted small">Tệp không còn trong bộ lưu trữ hoặc không hỗ trợ xem.</p>{% endif %}
+  </div>{% empty %}<p>Chưa khai báo kỹ năng.</p>{% endfor %}
+</section>
+<section class="card p-4">
+  <h2 class="h5">Chứng chỉ</h2>
+  {% for item,file in certificates %}<div class="border-bottom py-2">
+    <strong>{{ item.name }}</strong> · {{ item.issuer }} · {{ item.get_status_display }}
+    {% if item.issue_date %}<div>Ngày cấp: {{ item.issue_date|date:"d/m/Y" }}</div>{% endif %}
+    {% if file.available %}<div><a href="{{ file.url }}" target="_blank" rel="noopener">Xem minh chứng</a> · <a href="{{ file.url }}?download=1">Tải tệp</a></div>{% elif file %}<p class="text-muted small">Tệp không còn trong bộ lưu trữ hoặc không hỗ trợ xem.</p>{% endif %}
+  </div>{% empty %}<p>Chưa khai báo chứng chỉ.</p>{% endfor %}
+</section>
+{% endblock %}

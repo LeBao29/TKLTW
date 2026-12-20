@@ -12,6 +12,7 @@
 <h2 class="h5 fw-bold">{{ app.student.full_name }} · Đơn #{{ app.pk }}</h2>
 <p>{{ app.opportunity.title }} · {{ app.get_status_display }}</p>
 {% if role != 'MENTOR' %}
+<a class="btn btn-outline-success btn-sm mb-2" href="{% url 'companies:candidate-profile' app.pk %}">Xem hồ sơ sinh viên</a>
 {% if app.cover_note %}<p>{{ app.cover_note }}</p>{% endif %}
 {% if app.cv_file_snapshot %}<a href="{% url 'applications:download-cv' app.pk %}">Tải CV</a>{% endif %}
 {% endif %}

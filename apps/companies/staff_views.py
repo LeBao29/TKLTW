@@ -3,10 +3,12 @@ from django.core.mail import send_mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
 from django.db import transaction, IntegrityError
+from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
+from apps.accounts.audit import log_event
 from apps.accounts.models import User, UserRole, UserStatus
 from apps.accounts.permissions import role_required
 from .models import CompanyProfile, CompanyStaffGrant, CompanyStaffRole, ReviewStatus
@@ -44,20 +46,62 @@ def manage_staff(request):
                 messages.success(request, "Đã tạo tài khoản nhân viên.")
                 if not sent:
                     messages.warning(request, "Chưa gửi được email. Nhân viên có thể dùng chức năng quên mật khẩu.")
+        elif action == "set-roles":
+            from .workflow import number
+            roles = set(request.POST.getlist("roles"))
+            allowed = {code for code, _ in STAFF_ROLES}
+            if not roles <= allowed:
+                raise PermissionDenied
+            with transaction.atomic():
+                locked = CompanyProfile.objects.select_for_update().get(pk=company.pk)
+                if locked.status != ReviewStatus.VERIFIED:
+                    messages.error(request, "Doanh nghiệp cần được xác minh.")
+                    return redirect("companies:staff-manage")
+                staff_id = number(request.POST.get("staff"))
+                grants = list(locked.staff_grants.select_for_update().filter(
+                    user_id=staff_id, user__role=UserRole.EMPLOYER, role__in=allowed))
+                if not grants or staff_id == request.user.pk:
+                    raise Http404
+                by_role = {grant.role: grant for grant in grants}
+                before = sorted(grant.role for grant in grants if grant.active)
+                for code in allowed:
+                    grant = by_role.get(code)
+                    enabled = code in roles
+                    if grant and grant.active != enabled:
+                        grant.active = enabled
+                        grant.save(update_fields=["active", "updated_at"])
+                    elif not grant and enabled:
+                        CompanyStaffGrant.objects.create(
+                            company=locked, user_id=staff_id, role=code, active=True)
+                log_event("company_staff_roles_updated", actor=request.user, target=grants[0].user,
+                          request=request, company_id=company.pk, previous_roles=before, roles=sorted(roles))
+            messages.success(request, "Đã cập nhật vai trò nhân viên.")
         elif action in ("revoke", "restore"):
-            from django.http import Http404
             raw = request.POST.get("grant", "")
             if not raw.isascii() or not raw.isdigit() or len(raw) > 18:
                 raise Http404
-            grant = get_object_or_404(CompanyStaffGrant, pk=request.POST.get("grant"), company=company)
-            if grant.role == CompanyStaffRole.OWNER:
-                raise PermissionDenied
-            grant.active = action == "restore"
-            grant.save(update_fields=["active", "updated_at"])
+            with transaction.atomic():
+                locked = CompanyProfile.objects.select_for_update().get(pk=company.pk)
+                grant = get_object_or_404(locked.staff_grants.select_for_update(), pk=raw)
+                if grant.role == CompanyStaffRole.OWNER:
+                    raise PermissionDenied
+                if action == "restore" and locked.status != ReviewStatus.VERIFIED:
+                    messages.error(request, "Doanh nghiệp cần được xác minh.")
+                    return redirect("companies:staff-manage")
+                grant.active = action == "restore"
+                grant.save(update_fields=["active", "updated_at"])
         else:
             raise PermissionDenied
         return redirect("companies:staff-manage")
-    return render(request, "companies/staff_manage.html", {"company": company, "roles": STAFF_ROLES, "grants": company.staff_grants.select_related("user").order_by("user__email", "role")})
+    grants = list(company.staff_grants.exclude(role=CompanyStaffRole.OWNER).select_related("user").order_by("user__email", "role"))
+    staff = {}
+    for grant in grants:
+        row = staff.setdefault(grant.user_id, {"user": grant.user, "active_roles": set()})
+        if grant.active:
+            row["active_roles"].add(grant.role)
+    return render(request, "companies/staff_manage.html", {
+        "company": company, "roles": STAFF_ROLES, "grants": grants, "staff": staff.values(),
+    })
 
 
 @role_required(UserRole.EMPLOYER)

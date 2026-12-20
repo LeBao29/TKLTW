@@ -172,6 +172,8 @@ class RouteAuditTests(TestCase):
         is_student = role == "student"
         if name == "accounts_admin:student-profile-file":
             obj, file_kind, file_id = self.st.user, "certificate", self.cert.pk
+        elif name == "companies:candidate-file":
+            file_kind, file_id = "certificate", self.cert.pk
         elif name == "accounts_admin:employer-profile-file":
             obj, file_kind, file_id = self.co.user, "legal", self.legal.pk
         else:

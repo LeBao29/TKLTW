@@ -6,6 +6,22 @@
 <label for="staff-email">Email nhân viên</label><input id="staff-email" class="form-control" type="email" name="email" required>
 {% for code,label in roles %}<label><input type="checkbox" name="roles" value="{{ code }}"> {{ label }}</label>{% endfor %}
 <button class="btn btn-primary mt-3">Mời nhân viên</button></form>
-<table class="table"><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+<h2 class="h5 mt-4">Chỉnh sửa vai trò nhân viên</h2>
+{% for row in staff %}
+<form method="post" class="card p-3 mb-3">
+  {% csrf_token %}<input type="hidden" name="action" value="set-roles">
+  <input type="hidden" name="staff" value="{{ row.user.pk }}">
+  <strong>{{ row.user.email }}</strong>
+  <fieldset class="d-flex flex-wrap gap-3 my-2">
+    <legend class="small">Vai trò đang hoạt động</legend>
+    {% for code,label in roles %}
+    <label><input type="checkbox" name="roles" value="{{ code }}" {% if code in row.active_roles %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </fieldset>
+  <button class="btn btn-success align-self-start" type="submit">Lưu vai trò</button>
+</form>
+{% empty %}<p>Chưa có nhân viên để chỉnh sửa.</p>{% endfor %}
+<h2 class="h5 mt-4">Trạng thái quyền</h2>
+<div class="table-responsive"><table class="table"><thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
 {% for grant in grants %}<tr><td>{{ grant.user.email }}</td><td>{{ grant.get_role_display }}</td><td>{{ grant.active|yesno:"Hoạt động,Đã thu hồi" }}</td><td><form method="post">{% csrf_token %}<input type="hidden" name="grant" value="{{ grant.pk }}"><button class="btn btn-outline-secondary" name="action" value="{% if grant.active %}revoke{% else %}restore{% endif %}">{% if grant.active %}Thu hồi{% else %}Khôi phục{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="4">Chưa có nhân viên.</td></tr>{% endfor %}
-</tbody></table>{% endblock %}
+</tbody></table></div>{% endblock %}

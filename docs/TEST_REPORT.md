@@ -144,3 +144,25 @@ Các thư mục `.venv`, `__pycache__`, `node_modules`, `.git`, `staticfiles` v�
 - PostgreSQL local isolation: không xác minh migrations, trigger, row-level privileges và 4 test PostgreSQL trigger do thiếu credentials local/DB riêng và không có Docker.
 - Không chạy Neon production.
 - Không có Render preview URL nên không thực hiện GET public preview hoặc đối chiếu commit Render.
+
+## Hotfix phân quyền và hồ sơ ứng viên – 20/12/2026
+
+- Base develop: `9d604d5e1e0d805d4f0a2e3be6c50001d8f76c2a`.
+- Sau kiểm tra độc lập phát hiện 3 vấn đề: menu Admin lộ mục không có quyền (backend trả 403), không đổi được vai trò nhân viên cũ, INTAKE chưa xem được đầy đủ hồ sơ ứng viên.
+- Đã sửa điều hướng chuyên trách theo permission thực tế; SuperAdmin giữ quyền cũ. Thêm chỉnh sửa nhiều vai trò trên tài khoản nhân viên đã liên kết cùng công ty, giữ bản ghi grant và thu hồi quyền bằng active=False, chặn OWNER hoặc nhân viên công ty khác.
+- Thêm trang hồ sơ ứng viên chỉ đọc, ảnh đại diện, thông tin cá nhân, kỹ năng/chứng chỉ và tệp minh chứng. CV lấy từ bản đính kèm đơn ứng tuyển, không mở lịch sử CV riêng tư. Kiểm tra phạm vi công ty và phân công ở cả URL trang và từng URL tệp; từ chối khi quyền bị thu hồi, sai ứng viên hoặc không còn trong hàng đợi. Tệp bị mất trả 404, không cache.
+- Không thêm model/migration. Không sửa main hoặc kết nối Neon production.
+
+| Kiểm tra độc lập sau hotfix | Kết quả |
+| --- | --- |
+| 6 test hồi quy mới | PASS (2.445 giây) |
+| Full Django test suite | 810 test, 805 PASS, 5 SKIP, 0 FAIL (102.139 giây) |
+| URL audit | 15 vai trò, 142 named URL, 2.230 GET, 1.215 POST; không có 5xx bất thường |
+| Navigation audit | 3.569 GET targets, 397 POST targets |
+| Django admin pages | 65 PASS |
+| Python compileall, Django check | PASS |
+| makemigrations --check --dry-run | PASS, No changes detected |
+| HTML template compilation | 102 HTML, PASS |
+| JavaScript | 7 file syntax PASS; chat keyboard, chat mutations và trends chart PASS |
+
+5 SKIP gồm 4 test trigger PostgreSQL (SQLite cô lập) và 1 test Playwright (dependency/browser chưa có trong môi trường test hiện tại). CSS không thay đổi, chưa chạy lại parser CSS. Chưa nghiệm thu trình duyệt với hotfix này, chưa xác minh PostgreSQL và commit đang chạy trên Render. Cần triển khai thật và xác minh nhóm chuyên trách đã được seed bằng quy trình quản trị an toàn; không tự chạy thao tác production trong phiên này.
