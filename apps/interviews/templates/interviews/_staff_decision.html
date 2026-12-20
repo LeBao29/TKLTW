@@ -29,7 +29,7 @@
     <div class="d-grid gap-1 mt-2">
       <button type="button" disabled class="btn btn-success btn-sm">Nhận sinh viên</button>
       <button type="button" disabled class="btn btn-outline-danger btn-sm">Không nhận</button>
-      <small class="text-muted">{% if item.status == "PENDING" %}Chờ sinh viên xác nhận{% elif item.status == "CONFIRMED" %}Chưa đến giờ phỏng vấn{% else %}Không thể quyết định{% endif %}</small>
+      <small class="text-muted">{% if item.status == "PENDING" %}Chờ sinh viên xác nhận{% else %}Không thể quyết định{% endif %}</small>
     </div>
   {% endif %}
 {% endif %}

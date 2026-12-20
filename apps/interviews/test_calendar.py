@@ -218,12 +218,12 @@ class EmployerCalendarTests(TestCase):
         self.assertEqual(list(page.context["upcoming"]), [event])
         self.assertContains(page, "Nhận sinh viên")
         self.assertContains(page, "Không nhận")
-        self.assertContains(page, "Chưa đến giờ phỏng vấn")
+        self.assertTrue(page.context["upcoming"][0].can_decide)
+        self.assertNotContains(page, "Chưa đến giờ phỏng vấn")
         self.assertNotContains(page, "Chọn ứng viên / Tạo lịch")
         self.assertContains(self.client.get(reverse("companies:staff-home")), self.calendar)
         self.assertEqual(self.client.get(self.calendar, {"job": self.second_job.pk}).status_code, 404)
         self.assertEqual(self.decision(other, "reject", reason="Không phù hợp").status_code, 404)
-        self.assertEqual(self.decision(event, "reject", reason="Chưa phỏng vấn").status_code, 404)
         self.client.force_login(self.employer)
         self.client.post(reverse("interviews:update-status", args=[self.application.pk, event.pk]), {"new_status": "CANCELLED"})
         self.client.force_login(grant.user)
@@ -268,6 +268,38 @@ class EmployerCalendarTests(TestCase):
         self.assertEqual(rejected.status, "CANCELLED")
         self.assertFalse(any(d["events"] for d in self.client.get(self.calendar, params).context["days"]))
         self.assertTrue(ApplicationHistory.objects.filter(application=self.second_application, to_status="REJECTED", reason="Không đạt phỏng vấn").exists())
+
+    def test_interviewer_can_decide_before_confirmed_interview(self):
+        grant = self.make_interviewer("early-interviewer@example.org")
+        mentor = self.make_interviewer("early-mentor@example.org", role="MENTOR")
+        received = self.assign_event(self.application, grant)
+        rejected = self.assign_event(self.second_application, grant, confirmed=False)
+        self.client.force_login(grant.user)
+        params = {"week": self.start.date()}
+        page = self.client.get(self.calendar, params)
+        self.assertGreater(received.starts_at, timezone.now())
+        self.assertContains(page, 'value="hire"')
+        self.assertContains(page, 'value="reject"')
+        self.assertContains(page, "Chờ sinh viên xác nhận")
+        self.assertEqual(self.decision(rejected, "reject", reason="Chưa xác nhận").status_code, 404)
+        self.assertEqual(self.decision(rejected, "hire", target=mentor.pk).status_code, 404)
+        rejected.status = InterviewStatus.CONFIRMED
+        rejected.save(update_fields=["status"])
+        self.assertEqual(self.decision(received, "hire", target=mentor.pk).status_code, 302)
+        self.assertEqual(self.decision(rejected, "reject", reason="Không phù hợp").status_code, 302)
+        for app, event, status in ((self.application, received, "ACCEPTED"),
+                                  (self.second_application, rejected, "REJECTED")):
+            app.refresh_from_db()
+            event.refresh_from_db()
+            self.assertEqual(app.status, status)
+            self.assertEqual(event.status, InterviewStatus.CANCELLED)
+        self.assertEqual(self.application.mentor_id, mentor.pk)
+        self.assertTrue(Notification.objects.filter(recipient=mentor.user, title="Bạn được giao hướng dẫn sinh viên").exists())
+        for user in (grant.user, self.employer):
+            self.client.force_login(user)
+            page = self.client.get(self.calendar, params)
+            self.assertFalse(any(d["events"] for d in page.context["days"]))
+            self.assertFalse(page.context["upcoming"])
 
     def test_stale_calendar_decision_does_not_affect_replacement(self):
         grant = self.make_interviewer("stale-interviewer@example.org")

@@ -111,7 +111,7 @@ def perform(user, data):
     if role == Role.INTERVIEWER and action in ("hire", "reject") and (data.get("meeting") or data.get("return_to") == "calendar"):
         meeting = get_object_or_404(Interview.objects.select_for_update(), application=app,
                                     interviewer=grant, pk=number(data.get("meeting")),
-                                    status="CONFIRMED", starts_at__lte=timezone.now())
+                                    status="CONFIRMED")
 
     def target(kind):
         return get_object_or_404(available(company, kind).select_for_update(of=("self",)),

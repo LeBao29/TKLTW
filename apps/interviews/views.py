@@ -232,14 +232,13 @@ def employer_calendar(request):
         pk__in={item.application_id for item in events + upcoming}
     )).filter(can_hire=True).values_list("pk", flat=True))
     mentors_by_company = {}
-    now = timezone.now()
     for item in events + upcoming:
         company = item.application.opportunity.company
         item.is_owner = company.user_id == request.user.pk
         item.staff_interviewer = item.interviewer_id in grant_ids and not item.is_owner
         item.can_decide = (
             item.staff_interviewer and item.application.status == "INTERVIEW"
-            and item.status == InterviewStatus.CONFIRMED and item.starts_at <= now
+            and item.status == InterviewStatus.CONFIRMED
         )
         item.can_hire = item.application_id in eligible
         if item.staff_interviewer:

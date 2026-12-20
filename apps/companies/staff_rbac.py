@@ -1,5 +1,4 @@
 """Company-scoped authorization primitives. Not a replacement for object checks."""
-from django.utils import timezone
 from django.core.exceptions import PermissionDenied
 from .models import CompanyStaffGrant, CompanyStaffRole
 
@@ -46,7 +45,6 @@ def assigned(user, app, role):
         from apps.interviews.models import Interview
         return app.status == "INTERVIEW" and Interview.objects.filter(
             application=app, interviewer__in=grants, status="CONFIRMED",
-            starts_at__lte=timezone.now(),
         ).exists()
     field = {"RECRUITER": "recruiter_id", "MENTOR": "mentor_id"}[role]
     return grants.filter(pk=getattr(app, field)).exists()

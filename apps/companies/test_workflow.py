@@ -56,8 +56,10 @@ class WorkflowTests(TestCase):
         self.act(self.INTERVIEWER, "hire", status=403, target=self.MENTOR.pk)
         update_interview_status(actor=self.app.student.user, application_id=self.app.pk,
                                 interview_id=meeting.pk, new_status="CONFIRMED")
-        Interview.objects.filter(pk=meeting.pk).update(starts_at=timezone.now()-timedelta(minutes=5))
+        self.assertGreater(meeting.starts_at, timezone.now())
         self.assertContains(self.client.get(self.home), "Nhận sinh viên")
+        self.assertContains(self.client.get(self.home), 'value="hire"')
+        self.assertContains(self.client.get(self.home), 'value="reject"')
         self.act(self.INTERVIEWER, "hire")
         self.assertEqual(self.app.status, "INTERVIEW")
         self.act(self.INTERVIEWER, "reject")
@@ -68,7 +70,7 @@ class WorkflowTests(TestCase):
         self.assertTrue(ApplicationHistory.objects.filter(application=self.app, actor=self.INTERVIEWER.user,
                                                           to_status="ACCEPTED").exists())
         meeting.refresh_from_db()
-        self.assertEqual(meeting.status, "COMPLETED")
+        self.assertEqual(meeting.status, "CANCELLED")
         self.act(self.MENTOR, "start")
         progress = create_progress(actor=self.app.student.user, application_id=self.app.pk,
                                    content="Đã hoàn thành", progress_percent=100)

@@ -46,14 +46,14 @@
 <form method="post">{% include "companies/task_fields.html" %}{% include "companies/mentor_select.html" %}
 <button class="btn btn-success" name="action" value="mentor">Giao hướng dẫn</button></form>
 {% endif %}{% endif %}
-{% if role == 'INTERVIEWER' and app.meeting.status == 'CONFIRMED' and app.meeting.starts_at <= now %}
+{% if role == 'INTERVIEWER' and app.meeting.status == 'CONFIRMED' %}
 <form method="post">{% include "companies/task_fields.html" %}{% include "companies/mentor_select.html" %}
 <p>Vị trí tiếp nhận: <strong>{{ app.opportunity.position.name }}</strong></p><label>Nhận xét<input class="form-control" name="reason"></label>
 <button class="btn btn-success" name="action" value="hire">Nhận sinh viên</button>
 </form><form method="post">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input class="form-control" name="reason" required></label><button class="btn btn-outline-danger" name="action" value="reject">Không nhận</button></form>
 {% elif role == 'INTERVIEWER' %}
 <div class="d-flex gap-2 flex-wrap my-2"><button type="button" class="btn btn-success" disabled>Nhận sinh viên</button><button type="button" class="btn btn-outline-danger" disabled>Không nhận</button></div>
-<p class="small text-muted">{% if app.meeting.status == 'PENDING' %}Chờ sinh viên xác nhận lịch.{% else %}Chưa đến giờ phỏng vấn.{% endif %}</p>
+<p class="small text-muted">{% if app.meeting.status == 'PENDING' %}Chờ sinh viên xác nhận lịch.{% else %}Lịch không còn đủ điều kiện quyết định.{% endif %}</p>
 {% endif %}
 {% if role == 'INTAKE' or role == 'RECRUITER' and app.status == 'REVIEWING' %}
 <form method="post" class="mt-2">{% include "companies/task_fields.html" %}<label>Lý do từ chối<input name="reason" class="form-control" required></label>
