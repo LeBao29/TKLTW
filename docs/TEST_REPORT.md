@@ -47,7 +47,7 @@ All executed automated checks passed. Browser/UI checks remain unverified. The r
 
 - Nhánh: `develop`
 - Base commit đầu phiên: `bafd0d46db902cc3716835cae6179ae67e523451`
-- Commit mới: chưa commit/push trong phiên này (cập nhật còn đang được rà soát).
+- Commit kiểm thử và báo cáo chính: `b0df498e44d4d789f7b53296a2a87b74c8fa54f4` (full suite và browser-focused test đã PASS trước commit này).
 - `origin/develop` trước khi commit: `bafd0d46db902cc3716835cae6179ae67e523451`
 - Không kết nối, không ghi, migrate, migrate test hoặc chạy test trên Neon production.
 - Test Django chạy bằng `.venv` Python 3.13.17 với cấu hình SQLite local/test cô lập.
