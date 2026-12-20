@@ -193,3 +193,24 @@ Base develop: `e0a4426f359db4a2e873e68aaf0585ca9bb529ca`.
 Lần chạy full đầu phát hiện 6 assertion theo yêu cầu cũ: 1 test báo cáo qua chat OWNER, 4 assertion navbar ẩn đăng ký, 1 test inventory chưa khai báo 5 model mới. Đã chỉnh contract kiểm thử theo yêu cầu mới, bổ sung kiểm tra quyền INTAKE/OWNER và 7 quan hệ; không bỏ test. Full suite chạy lại đạt như bảng trên.
 
 5 SKIP: 4 bài PostgreSQL trigger và 1 bài Playwright. Máy hiện có wrapper Chromium nhưng thiếu binary thực thi (/usr/lib/chromium/chromium), nên chưa nghiệm thu responsive, print/PDF và JS bằng browser thực. Không kết nối Neon production. Nếu Render dùng runtime role khác migration owner và không có default privileges, cần cấp CRUD giới hạn trên 5 bảng progress mới cùng USAGE/SELECT sequence tương ứng trước khi nghiệm thu runtime. Không tự thay đổi quyền Neon. Chưa xác minh commit Render đang chạy. Phase 3–4 (gộp form đăng tin/lịch tự tính, tổ chức Admin) nằm ngoài phạm vi lần này.
+
+## Phase 3–4 — 20/12/2026
+
+- Phase 3: form đăng/sửa tin tích hợp kỹ năng, lịch theo thứ và ca bắt buộc; server tính tổng giờ/tuần theo hợp các khoảng giờ, không đếm trùng; tổng giờ kỳ học việc theo ngày thực tế. Giờ/tuần lưu đến hai chữ số thập phân, matching quy đổi về phút. Tin hợp lệ từ doanh nghiệp đã xác minh được đăng trực tiếp, không cần Admin duyệt. Tin PENDING cũ không tự công khai: doanh nghiệp phải chủ động đăng lại. Các URL cũ còn cần cho tương thích được giữ, trang lịch tiếp nhận chỉ xem và dẫn về form sửa tin.
+- Phase 4: SuperAdmin và sáu ban (quản lý sinh viên, quản lý doanh nghiệp, kiểm duyệt minh chứng gồm chứng chỉ và pháp lý, xử lý báo cáo vi phạm gồm tin đăng và tài khoản, danh mục, thống kê). Ban xử lý báo cáo có thể xử lý/gỡ tin vi phạm và khóa tài khoản là đối tượng của báo cáo được giao, không có quyền quản lý tài khoản toàn hệ thống. Bỏ hàng đợi và nút phê duyệt tin trước khi xuất bản; URL POST phê duyệt cũ trả 410 khi có quyền truy cập tương ứng. Helper Python cũ còn để tương thích nội bộ, không mở qua web.
+- Migration: moderation 0005 (quyền khóa từ báo cáo), accounts 0004 (gộp ban, chuyển thành viên và cập nhật quyền), opportunities 0002 (giờ yêu cầu dạng thập phân). Giữ nhóm tùy chỉnh và quyền riêng cấp trực tiếp; migration gộp thành viên nhóm cũ không tự khôi phục khi rollback. Cần sao lưu trước khi nâng cấp production.
+
+| Kiểm tra sau khi hoàn thành Phase 3–4 | Kết quả |
+| --- | --- |
+| Full Django suite | 820 test: 815 PASS, 5 SKIP, 0 FAIL (89,446 giây) |
+| URL audit | 144 named URL, 14 nhóm vai trò, 2.113 GET, 1.148 POST |
+| Django admin | 65 trang PASS |
+| Python | AST 350 file ứng dụng/cấu hình/công cụ, compileall PASS |
+| Django check / makemigrations --check --dry-run | PASS, không migration thiếu |
+| Migration SQLite | Migrate từ rỗng và nâng từ Phase 2; giữ tin/đơn, chuyển đúng thành viên, giữ nhóm tùy chỉnh; migrate --check PASS |
+| Template Django | 102 template compile PASS |
+| JavaScript | 9 file syntax PASS, 4 bài kiểm tra Node PASS (chat keyboard, chat mutations, trends, opportunity composer) |
+
+Lần full suite đầu có 1 assertion còn đòi quyền review tin đã bỏ; cập nhật contract để xác nhận quyền cũ bị từ chối, chạy lại toàn bộ đạt kết quả trên. HTTP 302/403/404/405/410 được chấp nhận khi đúng hợp đồng điều hướng, phân quyền và phương thức, không phải mọi URL đều phải 200.
+
+Giới hạn nghiệm thu: 4 bài trigger PostgreSQL và 1 bài Playwright SKIP vì thiếu PostgreSQL độc lập và binary Chromium. Chưa kiểm tra trực tiếp Neon production, browser responsive thực, hoặc commit đang chạy trên Render. Kiểm thử không dùng dữ liệu thật; không cập nhật nhánh main.

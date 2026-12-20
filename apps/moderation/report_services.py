@@ -88,7 +88,7 @@ def resolve_report(*, actor, report_id, decision, resolution, action="NONE", rep
             if target is None or target.role not in (UserRole.STUDENT, UserRole.EMPLOYER):
                 raise AdminActionError("Báo cáo này không nhắm tới tài khoản có thể khóa.", "invalid")
             lock_result = change_account_status(actor=actor, target_id=target.pk, role=target.role, action="lock",
-                                                reason=resolution, request=request, notify=False)
+                                                reason=resolution, request=request, notify=False, report_id=report.pk)
 
         previous = report.status
         report.status, report.resolution, report.resolved_at = decision, resolution, timezone.now()

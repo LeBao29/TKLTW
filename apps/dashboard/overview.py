@@ -35,14 +35,9 @@ def build_overview(user) -> dict:
         public = opp_svc.public_queryset(today=periods.today_vn()).count()
         cards.append(("Tin học việc", Opp.objects.exclude(status="DRAFT").count(), f"{public} đang công khai"))
     queue = None
-    if _allowed(user, (opp_svc.PERM_REVIEW, opp_svc.PERM_MONITOR)):
-        queue = opp_svc.queue_counts()
-        cards.append(("Chờ kiểm duyệt", queue["opportunities_pending"], "tin học việc"))
-
     definitions = [
         ("moderation.verify_company", "Xác minh doanh nghiệp", "companies_pending", "moderation:company-list", "?status=PENDING"),
         ("moderation.verify_certificate", "Xác minh bằng cấp, chứng chỉ", "certificates_pending", "moderation:certificate-list", "?status=PENDING"),
-        (opp_svc.PERM_REVIEW, "Kiểm duyệt tin học việc", "opportunities_pending", "moderation:opportunity-list", "?status=PENDING"),
         ("moderation.handle_report", "Báo cáo vi phạm", "reports_open", "moderation:report-list", "?status=OPEN"),
     ]
     if any(user.has_perm(d[0]) for d in definitions):

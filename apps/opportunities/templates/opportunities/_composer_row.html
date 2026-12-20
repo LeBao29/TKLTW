@@ -1,0 +1,4 @@
+<div class="row align-items-end g-2 border rounded p-2 mb-2" data-row>
+{{ row.non_field_errors }}
+{% for field in row %}<div class="col-md idn-field"><label for="{{ field.id_for_label }}">{% if field.name == "DELETE" %}Xóa dòng{% else %}{{ field.label }}{% endif %}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+</div>

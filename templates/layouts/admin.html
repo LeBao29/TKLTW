@@ -63,10 +63,10 @@
         </a>
       </li>
       {% endif %}
-      {% if url_mod_opps and perms.moderation.monitor_opportunities or url_mod_opps and perms.moderation.review_opportunity or url_mod_opps and perms.moderation.moderate_content %}
+      {% if url_mod_opps and perms.moderation.monitor_opportunities or url_mod_opps and perms.moderation.moderate_content %}
       <li>
-        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'opportunity-list' %}is-active{% endif %}" href="{{ url_mod_opps }}?status=PENDING">
-          <i data-lucide="briefcase"></i><span>Kiểm duyệt tin</span>
+        <a class="idn-sidebar-link {% if request.resolver_match.url_name == 'opportunity-list' %}is-active{% endif %}" href="{{ url_mod_opps }}">
+          <i data-lucide="briefcase"></i><span>Theo dõi tin đăng</span>
         </a>
       </li>
       {% endif %}

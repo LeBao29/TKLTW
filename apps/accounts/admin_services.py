@@ -52,11 +52,22 @@ def clean_reason(reason: str) -> str:
 
 
 # ------------------------------------------------------------------ MD075 / MD079
-def change_account_status(*, actor, target_id, role, action, reason, request=None, notify=True) -> User:
+def change_account_status(*, actor, target_id, role, action, reason, request=None, notify=True, report_id=None) -> User:
     """Khóa/mở khóa tài khoản sinh viên (role=STUDENT) hoặc doanh nghiệp (role=EMPLOYER)."""
     if role not in PERMISSION_FOR_ROLE or action not in ("lock", "unlock"):
         raise AdminActionError("Yêu cầu không hợp lệ.", "invalid")
-    require_permission(actor, PERMISSION_FOR_ROLE[role])
+    if report_id is None:
+        require_permission(actor, PERMISSION_FOR_ROLE[role])
+    else:
+        # A report moderator may only lock the account targeted by their active report.
+        from apps.moderation.models import Report
+        require_permission(actor, "moderation.handle_report")
+        if not actor.has_perm(PERMISSION_FOR_ROLE[role]):
+            require_permission(actor, "moderation.lock_reported_account")
+        if action != "lock" or not Report.objects.filter(pk=report_id, target_user_id=target_id,
+                status="IN_REVIEW").filter(
+                    **({} if actor.is_superuser else {"assigned_to_id": actor.pk})).exists():
+            raise AdminActionError("Không có báo cáo đang xử lý phù hợp.", "forbidden")
     reason = clean_reason(reason)
 
     with transaction.atomic():

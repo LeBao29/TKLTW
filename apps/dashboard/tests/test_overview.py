@@ -44,19 +44,19 @@ class OverviewTests(DashboardTestCase):
         self.assertEqual(cards["Doanh nghiệp"]["value"], 1 + 4 + 1)  # dn0 + 4 công ty của tin + công ty chờ duyệt
         self.assertEqual(cards["Tin học việc"]["value"], 3)  # 1 đang đăng + 2 chờ duyệt; không tính bản nháp
         self.assertEqual(cards["Tin học việc"]["caption"], "1 đang công khai")
-        self.assertEqual(cards["Chờ kiểm duyệt"]["value"], 2)
+        self.assertNotIn("Chờ kiểm duyệt", cards)
         tasks = {t["label"]: t["count"] for t in data["tasks"]}
         self.assertEqual(tasks, {"Xác minh doanh nghiệp": 1, "Xác minh bằng cấp, chứng chỉ": 1,
-                                 "Kiểm duyệt tin học việc": 2, "Báo cáo vi phạm": 1})
+                                 "Báo cáo vi phạm": 1})
         self.assertFalse(data["empty"])
 
     def test_page_matches_mockup_content(self):
         resp = self.get(self.make_admin("boss@example.com", superuser=True))
-        for text in ("Tổng quan hệ thống", "Công việc cần xử lý", "Xác minh doanh nghiệp", "Kiểm duyệt tin học việc",
-                     "Báo cáo vi phạm", "Xem danh sách", "Chờ kiểm duyệt"):
+        for text in ("Tổng quan hệ thống", "Công việc cần xử lý", "Xác minh doanh nghiệp",
+                     "Báo cáo vi phạm", "Xem danh sách"):
             self.assertContains(resp, text)
         self.assertContains(resp, reverse("moderation:report-list") + "?status=OPEN")
-        self.assertContains(resp, reverse("moderation:opportunity-list") + "?status=PENDING")
+        self.assertNotContains(resp, reverse("moderation:opportunity-list") + "?status=PENDING")
 
     def test_each_block_requires_its_own_permission(self):
         data = build_overview(self.make_admin("a@example.com", codes=["moderation.verify_company"]))

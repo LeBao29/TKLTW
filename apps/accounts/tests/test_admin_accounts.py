@@ -193,7 +193,7 @@ class CreateAdminTests(AccountsTestCase):
         self.creator = self.login_as(self.make_admin(codes=[CREATE_ADMIN, STUDENTS, COMPANIES]))
 
     def post(self, **extra):
-        data = {"email": "moi@example.com", "phone": "", "groups": [self.groups["Quản lý tài khoản"].pk], **extra}
+        data = {"email": "moi@example.com", "phone": "", "groups": [self.groups["Ban quản lý hồ sơ sinh viên"].pk], **extra}
         return self.client.post(reverse("accounts_admin:admin-create"), data)
 
     def test_requires_permission(self):
@@ -202,7 +202,7 @@ class CreateAdminTests(AccountsTestCase):
 
     def test_form_only_offers_groups_creator_can_grant(self):
         names = {g.name for g in self.client.get(reverse("accounts_admin:admin-create")).context["form"].fields["groups"].queryset}
-        self.assertEqual(names, {"Quản lý tài khoản"})
+        self.assertEqual(names, {"Ban quản lý hồ sơ sinh viên", "Ban quản lý hồ sơ doanh nghiệp"})
 
     def test_success(self):
         resp = self.post(phone="0912345678")
@@ -211,7 +211,7 @@ class CreateAdminTests(AccountsTestCase):
         self.assertEqual((user.role, user.status, user.is_staff, user.is_superuser), (UserRole.ADMIN, UserStatus.ACTIVE, True, False))
         self.assertFalse(user.has_usable_password())
         self.assertEqual(user.phone, "0912345678")
-        self.assertEqual(list(user.groups.all()), [self.groups["Quản lý tài khoản"]])
+        self.assertEqual(list(user.groups.all()), [self.groups["Ban quản lý hồ sơ sinh viên"]])
         self.assertTrue(user.has_perm(STUDENTS))
         self.assertFalse(user.has_perm(CREATE_ADMIN))
         self.assertEqual(mail.outbox[-1].to, ["moi@example.com"])
@@ -221,7 +221,7 @@ class CreateAdminTests(AccountsTestCase):
     def test_audit_log(self):
         self.post()
         row = audit_rows(action="admin_created").get()
-        self.assertEqual((row.actor_id, row.metadata["groups"]), (self.creator.pk, ["Quản lý tài khoản"]))
+        self.assertEqual((row.actor_id, row.metadata["groups"]), (self.creator.pk, ["Ban quản lý hồ sơ sinh viên"]))
 
     def test_new_admin_sets_password_via_otp_then_logs_in(self):
         self.post()
@@ -247,7 +247,7 @@ class CreateAdminTests(AccountsTestCase):
 
     def test_cannot_grant_group_with_permissions_creator_lacks(self):
         with self.assertRaises(AdminActionError) as ctx:
-            admin_services.create_admin_account(actor=self.creator, email="x@example.com", phone="", group_ids=[self.groups["Quản trị hệ thống"].pk])
+            admin_services.create_admin_account(actor=self.creator, email="x@example.com", phone="", group_ids=[self.groups["Ban kiểm duyệt minh chứng"].pk])
         self.assertEqual(ctx.exception.code, "forbidden")
         self.assertFalse(User.objects.filter(email="x@example.com").exists())
 
@@ -268,8 +268,8 @@ class PermissionManagementTests(AccountsTestCase):
     def setUp(self):
         super().setUp()
         rbac.seed_default_groups()
-        self.g_accounts = Group.objects.get(name="Quản lý tài khoản")
-        self.g_system = Group.objects.get(name="Quản trị hệ thống")
+        self.g_accounts = Group.objects.get(name="Ban quản lý hồ sơ sinh viên")
+        self.g_system = Group.objects.get(name="Ban kiểm duyệt minh chứng")
         self.manager = self.make_admin("qlq@example.com", codes=[MANAGE_PERMS, STUDENTS])
         self.target = self.make_admin("muctieu@example.com")
 
@@ -363,22 +363,22 @@ class PermissionManagementTests(AccountsTestCase):
         self.login_as(self.manager)
         self.assertContains(self.client.get(reverse("accounts_admin:admin-list")), "muctieu@example.com")
         self.assertEqual(self.client.get(reverse("accounts_admin:admin-access", args=[self.target.pk])).status_code, 200)
-        self.assertContains(self.client.get(reverse("accounts_admin:group-list")), "Quản lý tài khoản")
+        self.assertContains(self.client.get(reverse("accounts_admin:group-list")), "Ban quản lý hồ sơ sinh viên")
         self.assertEqual(self.client.get(reverse("accounts_admin:group-edit", args=[self.g_accounts.pk])).status_code, 200)
 
     def test_default_groups_include_moderation_permissions(self):
         self.assertEqual(len(rbac.seed_default_groups()), 6)
         self.assertEqual(
-            rbac.group_codes(Group.objects.get(name="Kiểm duyệt tin tuyển dụng")),
-            {"moderation.monitor_opportunities", "moderation.review_opportunity", "moderation.moderate_content"},
+            rbac.group_codes(Group.objects.get(name="Ban xử lý báo cáo vi phạm")),
+            {"moderation.monitor_opportunities", "moderation.handle_report", "moderation.moderate_content", "moderation.lock_reported_account"},
         )
-        self.assertEqual(rbac.group_codes(Group.objects.get(name="Quản trị hệ thống")), set(rbac.LABELS))
+        self.assertEqual(rbac.group_codes(Group.objects.get(name="Ban kiểm duyệt minh chứng")), {"moderation.verify_certificate", "moderation.verify_company"})
 
     def test_seed_command_is_idempotent_and_respects_edits(self):
         call_command("seed_admin_groups")
-        group = Group.objects.get(name="Xử lý báo cáo")
+        group = Group.objects.get(name="Ban xử lý báo cáo vi phạm")
         group.permissions.clear()
         call_command("seed_admin_groups")  # không ghi đè chỉnh sửa
         self.assertEqual(group.permissions.count(), 0)
         call_command("seed_admin_groups", "--reset")
-        self.assertEqual(rbac.group_codes(group), {"moderation.handle_report"})
+        self.assertEqual(rbac.group_codes(group), set(rbac.DEFAULT_GROUPS[group.name]))

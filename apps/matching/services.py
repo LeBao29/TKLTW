@@ -31,7 +31,7 @@ def match(student,opp,snapshot=None):
         details = []
         if not job["shifts"]:
             details.append("Doanh nghiệp chưa khai báo ca tiếp nhận.")
-        if not job["hours_per_week"] or not 1 <= job["hours_per_week"] <= 168:
+        if not job["hours_per_week"] or not 0 < job["hours_per_week"] <= 168:
             details.append("Số giờ học việc mỗi tuần của tin chưa hợp lệ.")
         if job["start_date"] and job["end_date"]:
             from datetime import date

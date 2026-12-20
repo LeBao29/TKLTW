@@ -28,7 +28,7 @@ class EmployerWorkspaceTests(ModerationTestCase):
         self.assertEqual(job.status, "DRAFT")
         self.client.post(self.url("action", ready.pk), {"action": "submit"})
         ready.refresh_from_db()
-        self.assertEqual(ready.status, "PENDING")
+        self.assertEqual(ready.status, "PUBLISHED")
 
     def test_owner_and_role(self):
         job = self.make_ready_opportunity(status="DRAFT")
@@ -40,7 +40,7 @@ class EmployerWorkspaceTests(ModerationTestCase):
         self.client.force_login(student)
         self.assertEqual(self.client.get(self.url("list")).status_code, 403)
 
-    def test_renewal_requires_review_and_preserves_applications(self):
+    def test_renewal_publishes_directly_and_preserves_applications(self):
         today = timezone.localdate()
         job = self.make_ready_opportunity(status="PUBLISHED", deadline=today-timedelta(days=1), published_at=timezone.now()-timedelta(days=10))
         original_published_at = job.published_at
@@ -51,13 +51,11 @@ class EmployerWorkspaceTests(ModerationTestCase):
         self.assertContains(self.client.get(self.url("list"), {"status": "EXPIRED"}), job.title)
         self.assertRedirects(self.client.post(self.url("action", job.pk), data), self.url("detail", job.pk))
         job.refresh_from_db()
-        self.assertEqual(job.status, "PENDING")
+        self.assertEqual(job.status, "PUBLISHED")
         self.assertEqual(job.deadline, data["deadline"])
-        self.assertFalse(svc.public_queryset().filter(pk=job.pk).exists())
+        self.assertTrue(svc.public_queryset().filter(pk=job.pk).exists())
         app.refresh_from_db()
         self.assertEqual((app.opportunity_id, app.status), (job.pk, "SUBMITTED"))
-        svc.review_opportunity(actor=self.make_admin(codes=["moderation.review_opportunity"]),
-                               opportunity_id=job.pk, decision="PUBLISHED")
         self.assertTrue(svc.public_queryset().filter(pk=job.pk).exists())
         job.refresh_from_db()
         self.assertEqual(job.published_at, original_published_at)
@@ -106,7 +104,7 @@ class EmployerWorkspaceTests(ModerationTestCase):
         self.assertTrue(Opportunity.objects.filter(pk=job.pk).exists())
         self.client.post(self.url("action", job.pk), {"action": "submit"})
         job.refresh_from_db()
-        self.assertEqual(job.status, "PENDING")
+        self.assertEqual(job.status, "PUBLISHED")
 
     def test_requirement_and_lifecycle(self):
         job = self.make_ready_opportunity(status="DRAFT")

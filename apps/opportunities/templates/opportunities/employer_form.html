@@ -1,6 +1,22 @@
 {% extends "layouts/employer.html" %}
+{% load static %}
 {% block breadcrumb %}Doanh nghiệp / Tin học việc / Soạn tin{% endblock %}
 {% block content %}
-<div class="idn-page-header"><div><h1 class="idn-page-title">{% if job %}Chỉnh sửa tin{% else %}Đăng tin học việc mới{% endif %}</h1><p class="idn-page-subtitle">Lưu bản nháp trước khi khai báo kỹ năng và lịch tiếp nhận.</p></div><a class="idn-btn idn-btn--secondary" href="{% url 'opportunities:list' %}">Quay lại</a></div>
-<form method="post" class="idn-card">{% csrf_token %}{{ form.non_field_errors }}<div class="row g-3">{% for field in form %}<div class="{% if field.name == 'description' or field.name == 'benefits' or field.name == 'conditions' %}col-12{% else %}col-md-6{% endif %} idn-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div><button class="idn-btn idn-btn--primary mt-4" type="submit">Lưu bản nháp</button></form>
+<div class="idn-page-header"><div><h1 class="idn-page-title">{% if job %}Chỉnh sửa tin{% else %}Đăng tin học việc mới{% endif %}</h1></div><a class="idn-btn idn-btn--secondary" href="{% url 'opportunities:list' %}">Quay lại</a></div>
+<form method="post" id="opportunity-composer">
+{% csrf_token %}
+<section class="idn-card mb-3"><h2 class="idn-card-title">Thông tin tin học việc</h2>{{ form.non_field_errors }}<div class="row g-3">{% for field in form %}<div class="{% if field.name == 'description' or field.name == 'benefits' or field.name == 'conditions' %}col-12{% else %}col-md-6{% endif %} idn-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{{ field.errors }}</div>{% endfor %}</div></section>
+<section class="idn-card mb-3" data-formset="skills"><h2 class="idn-card-title">Yêu cầu kỹ năng</h2>{{ skills.management_form }}{{ skills.non_form_errors }}
+<div data-rows>{% for row in skills %}{% include "opportunities/_composer_row.html" with row=row %}{% endfor %}</div>
+<template data-empty>{% include "opportunities/_composer_row.html" with row=skills.empty_form %}</template>
+<button class="idn-btn idn-btn--secondary mt-2" type="button" data-add>+ Thêm kỹ năng</button></section>
+<section class="idn-card mb-3" data-formset="shifts"><h2 class="idn-card-title">Lịch tiếp nhận hằng tuần</h2><p class="small text-muted">Chọn thứ, giờ bắt đầu và kết thúc. Ca không bắt buộc được tính linh hoạt khi đối chiếu lịch sinh viên. Các ca trùng thời gian chỉ tính một lần.</p>{{ shifts.management_form }}{{ shifts.non_form_errors }}
+<div data-rows>{% for row in shifts %}{% include "opportunities/_composer_row.html" with row=row %}{% endfor %}</div>
+<template data-empty>{% include "opportunities/_composer_row.html" with row=shifts.empty_form %}</template>
+<button class="idn-btn idn-btn--secondary mt-2" type="button" data-add>+ Thêm ca</button>
+<div class="alert alert-success mt-3" aria-live="polite"><strong>Giờ/tuần: <span id="weekly-hours">—</span></strong> · Tổng kỳ học việc: <span id="period-hours">—</span></div>
+</section>
+<div class="d-flex flex-wrap gap-2"><button class="idn-btn idn-btn--secondary" name="action" value="draft">Lưu bản nháp</button><button class="idn-btn idn-btn--primary" name="action" value="publish">Đăng tin</button></div>
+</form>
+<script src="{% static 'js/opportunity-composer.js' %}" defer></script>
 {% endblock %}

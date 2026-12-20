@@ -1,0 +1,67 @@
+from datetime import timedelta
+from decimal import Decimal
+from django.test import override_settings
+from django.urls import reverse
+from django.utils import timezone
+from config.test_settings import TEMPLATES
+from apps.moderation.tests.helpers import ModerationTestCase
+from .models import Opportunity
+from .composer import duration
+from apps.moderation.opportunity_services import public_queryset
+
+
+@override_settings(ROOT_URLCONF="config.schema_test_urls", TEMPLATES=TEMPLATES)
+class ComposerTests(ModerationTestCase):
+    def setUp(self):
+        super().setUp()
+        self.job = self.make_ready_opportunity(status="DRAFT")
+        self.client.force_login(self.job.company.user)
+        self.first = timezone.localdate() + timedelta(days=7)
+        self.last = self.first + timedelta(days=13)
+
+    def payload(self, **extra):
+        data = {"title":"Tin tích hợp","position":self.job.position_id,"description":"Mô tả","location":"Đà Nẵng","mode":"HYBRID","slots":2,
+                "start_date":self.first,"end_date":self.last,"deadline":self.first,
+                "hours_per_week":"168","skills-TOTAL_FORMS":1,"skills-INITIAL_FORMS":0,
+                "skills-0-skill":self.job.opportunityrequirement_set.first().skill_id,"skills-0-min_level":2,"skills-0-required":"on",
+                "shifts-TOTAL_FORMS":2,"shifts-INITIAL_FORMS":0,
+                "shifts-0-weekday":self.first.weekday(),"shifts-0-start_time":"08:00","shifts-0-end_time":"10:15","shifts-0-mandatory":"on",
+                "shifts-1-weekday":self.first.weekday(),"shifts-1-start_time":"10:00","shifts-1-end_time":"11:30","action":"publish"}
+        data.update(extra)
+        return data
+
+    def test_one_form_direct_publication_and_exact_total(self):
+        response = self.client.post(reverse("opportunities:create"),self.payload())
+        self.assertEqual(response.status_code,302)
+        job=Opportunity.objects.get(title="Tin tích hợp")
+        self.assertEqual(job.status,"PUBLISHED")
+        self.assertEqual(job.hours_per_week,Decimal("3.50"))
+        self.assertEqual(job.opportunityrequirement_set.count(),1)
+        self.assertEqual(job.workschedule_set.count(),2)
+        self.assertEqual(duration(list(job.workschedule_set.values("weekday","start_time","end_time")),job.start_date,job.end_date),(210,420))
+        self.assertTrue(public_queryset().filter(pk=job.pk).exists())
+
+    def test_fractional_hour_and_tampered_hours(self):
+        response=self.client.post(reverse("opportunities:create"),self.payload(**{"shifts-0-end_time":"08:31","shifts-1-DELETE":"on"}))
+        self.assertEqual(response.status_code,302)
+        job=Opportunity.objects.get(title="Tin tích hợp")
+        self.assertEqual(job.hours_per_week,Decimal("0.52"))
+
+    def test_invalid_row_is_atomic(self):
+        response=self.client.post(reverse("opportunities:create"),self.payload(**{"shifts-1-end_time":"09:00"}))
+        self.assertEqual(response.status_code,200)
+        self.assertFalse(Opportunity.objects.filter(title="Tin tích hợp").exists())
+
+    def test_unverified_does_not_publish_or_save_partial_rows(self):
+        self.job.company.status="PENDING"
+        self.job.company.save(update_fields=["status"])
+        response=self.client.post(reverse("opportunities:create"),self.payload())
+        self.assertEqual(response.status_code,200)
+        self.assertFalse(Opportunity.objects.filter(title="Tin tích hợp").exists())
+
+    def test_existing_pending_can_be_published_by_owner(self):
+        self.job.status="PENDING"
+        self.job.save(update_fields=["status"])
+        self.client.post(reverse("opportunities:action",args=[self.job.pk]),{"action":"submit"})
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status,"PUBLISHED")

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
@@ -7,7 +8,7 @@ from core.models import BaseModel
 
 class OpportunityStatus(models.TextChoices):
     DRAFT = 'DRAFT', 'Nháp'
-    PENDING = 'PENDING', 'Chờ duyệt'
+    PENDING = 'PENDING', 'Chờ đăng (tin cũ)'
     PUBLISHED = 'PUBLISHED', 'Đã đăng'
     REJECTED = 'REJECTED', 'Từ chối'
     PAUSED = 'PAUSED', 'Tạm dừng'
@@ -34,7 +35,7 @@ class Opportunity(BaseModel):
     slots = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(1)])
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
-    hours_per_week = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(168)])
+    hours_per_week = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(168)])
     deadline = models.DateField(null=True, blank=True)
     benefits = models.TextField(blank=True)
     conditions = models.TextField(blank=True)
@@ -47,7 +48,7 @@ class Opportunity(BaseModel):
             models.CheckConstraint(condition=Q(status__in=OpportunityStatus.values), name='opp_status_valid'),
             models.CheckConstraint(condition=Q(mode__isnull=True)|Q(mode__in=OpportunityMode.values), name='opp_mode_valid'),
             models.CheckConstraint(condition=Q(slots__isnull=True)|Q(slots__gt=0), name='opp_slots_positive'),
-            models.CheckConstraint(condition=Q(hours_per_week__isnull=True)|Q(hours_per_week__range=(1,168)), name='opp_hours_valid'),
+            models.CheckConstraint(condition=Q(hours_per_week__isnull=True)|Q(hours_per_week__range=(Decimal("0.01"),168)), name='opp_hours_valid'),
             models.CheckConstraint(condition=Q(allowance__isnull=True)|Q(allowance__gte=0), name='opp_allowance_valid'),
             models.CheckConstraint(condition=Q(start_date__isnull=True)|Q(end_date__isnull=True)|Q(end_date__gte=F('start_date')), name='opp_dates_valid'),
             models.CheckConstraint(condition=Q(status='DRAFT')|(~Q(description='') & ~Q(location='') & Q(mode__isnull=False, slots__isnull=False, hours_per_week__isnull=False, deadline__isnull=False)), name='opp_nondraft_complete'),

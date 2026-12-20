@@ -7,7 +7,7 @@
 <dl class="row">
   <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">{{ report.get_status_display }}</dd>
   <dt class="col-sm-3">Người gửi</dt><dd class="col-sm-9">{{ report.reporter.email }} ({{ report.reporter.get_role_display }})</dd>
-  <dt class="col-sm-3">Đối tượng</dt><dd class="col-sm-9">{% if report.target_opportunity %}Tin <a class="auth-link" href="{% url 'moderation:opportunity-detail' report.target_opportunity_id %}">{{ report.target_opportunity.title }}</a>{% else %}Tài khoản {{ report.target_user.email }} ({{ report.target_user.get_role_display }}, {{ report.target_user.get_status_display }}){% endif %}</dd>
+  <dt class="col-sm-3">Đối tượng</dt><dd class="col-sm-9">{% if report.target_opportunity %}Tin {% if perms.moderation.monitor_opportunities or perms.moderation.moderate_content %}<a class="auth-link" href="{% url 'moderation:opportunity-detail' report.target_opportunity_id %}">{{ report.target_opportunity.title }}</a>{% else %}{{ report.target_opportunity.title }}{% endif %}{% else %}Tài khoản {{ report.target_user.email }} ({{ report.target_user.get_role_display }}, {{ report.target_user.get_status_display }}){% endif %}</dd>
   <dt class="col-sm-3">Mô tả</dt><dd class="col-sm-9" style="white-space: pre-line">{{ report.reason }}</dd>
   <dt class="col-sm-3">Minh chứng</dt><dd class="col-sm-9">{% if report.evidence %}<a class="auth-link" target="_blank" rel="noopener" href="{% url 'moderation:report-evidence' report.pk %}">Mở tệp minh chứng</a>{% else %}Không có{% endif %}</dd>
   <dt class="col-sm-3">Người xử lý</dt><dd class="col-sm-9">{{ report.assigned_to.email|default:"Chưa có" }}</dd>

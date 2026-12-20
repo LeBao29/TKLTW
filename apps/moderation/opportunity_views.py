@@ -1,7 +1,7 @@
 """Giao diện admin cho tin học việc: MD031 (theo dõi), MD083 (duyệt), MD084 (kiểm duyệt nội dung), MD085 (gỡ tin)."""
 from django.contrib import messages
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, HttpResponseGone
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
@@ -14,7 +14,7 @@ from . import content_rules, opportunity_services as svc
 from .forms import ContentCheckForm, OpportunityFilterForm, OpportunityReviewForm, RemoveOpportunityForm
 from .models import ModerationRecord, Report
 
-ANY_OPPORTUNITY_PERM = (svc.PERM_MONITOR, svc.PERM_REVIEW, svc.PERM_MODERATE)
+ANY_OPPORTUNITY_PERM = (svc.PERM_MONITOR, svc.PERM_MODERATE)
 
 
 class OpportunityListView(AdminPermissionRequiredMixin, ListView):
@@ -85,8 +85,8 @@ class OpportunityDetailView(AdminPermissionRequiredMixin, TemplateView):
             problems=svc.completeness_problems(opp) if opp.status == svc.PENDING else [],
             records=ModerationRecord.objects.filter(opportunity=opp).select_related("actor"),
             related_reports=Report.objects.filter(target_opportunity=opp) if user.has_perm("moderation.handle_report") else [],
-            can_review=opp.status == svc.PENDING and user.has_perm(svc.PERM_REVIEW),
-            can_check=current in svc.CHECKABLE and user.has_perm(svc.PERM_MODERATE),
+            can_review=False,
+            can_check=current in svc.REMOVABLE and user.has_perm(svc.PERM_MODERATE),
             can_remove=current in svc.REMOVABLE and user.has_perm(svc.PERM_MODERATE),
             review_form=kwargs.get("review_form") or OpportunityReviewForm(),
             check_form=kwargs.get("check_form") or ContentCheckForm(),
@@ -123,13 +123,13 @@ class OpportunityActionView(AdminPermissionRequiredMixin, View):
         return redirect(url)
 
 
-class OpportunityReviewView(OpportunityActionView):
-    permission_required = svc.PERM_REVIEW
-    form_class = OpportunityReviewForm
+class OpportunityReviewView(AdminPermissionRequiredMixin, View):
+    """Retired URL: historical links remain resolvable, but approval is disabled."""
+    permission_required = (svc.PERM_REVIEW, svc.PERM_MONITOR, svc.PERM_MODERATE)
+    http_method_names = ["post"]
 
-    def run(self, request, pk, form):
-        svc.review_opportunity(actor=request.user, opportunity_id=pk, decision=form.cleaned_data["decision"],
-                               reason=form.cleaned_data["reason"], request=request)
+    def post(self, request, pk):
+        return HttpResponseGone("Tin học việc được doanh nghiệp đăng trực tiếp; không còn bước duyệt trước khi đăng.")
 
 
 class ContentCheckView(OpportunityActionView):

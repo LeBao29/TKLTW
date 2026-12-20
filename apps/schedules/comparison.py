@@ -36,7 +36,7 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
     reasons=[]
     if shifts and not has_effective_shift(job):
         return None, False, ["Không có ca tiếp nhận nào có hiệu lực trong khoảng thời gian học việc của tin. Doanh nghiệp cần kiểm tra thứ đã chọn và kỳ học việc."], []
-    if not shifts or not hours or not 1<=hours<=168 or not 0<=(last-first).days<=366:
+    if not shifts or not hours or not 0<hours<=168 or not 0<=(last-first).days<=366:
         return None,False,["Thiếu dữ liệu lịch hoặc số giờ yêu cầu."],[]
     # The schedule score uses the actual recurring timetable only.
     # Optional work-goal dates/hours are advisory, not busy intervals.
@@ -86,7 +86,7 @@ def schedule_fit(rows, preference, job, *, conflicts=None, all_offered=False):
         w["missing"] += minutes(calendar_gaps)
         day+=timedelta(days=1)
     for w in weeks.values():
-        w["required"] = w["offered"] if all_offered else max((hours*60*w["days"]+3)//7, w["mandatory"])
+        w["required"] = w["offered"] if all_offered else max((round(hours*60)*w["days"]+3)//7, w["mandatory"])
         raw_available=w["available"]
         # Duration is a separate metric; retain actual overlapping minutes.
         w["overlap"] = raw_available

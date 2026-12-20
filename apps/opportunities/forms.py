@@ -6,7 +6,7 @@ class OpportunityForm(forms.ModelForm):
     class Meta:
         model = Opportunity
         fields = ("title", "position", "description", "location", "mode", "slots",
-                  "start_date", "end_date", "hours_per_week", "deadline", "benefits", "conditions", "allowance")
+                  "start_date", "end_date", "deadline", "benefits", "conditions", "allowance")
         labels = dict(title="Tiêu đề", position="Vị trí học việc", description="Mô tả công việc",
                       location="Địa điểm", mode="Hình thức", slots="Số lượng tuyển",
                       start_date="Ngày bắt đầu", end_date="Ngày kết thúc", hours_per_week="Số giờ / tuần",

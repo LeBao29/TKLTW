@@ -12,10 +12,10 @@ class SubmissionTests(ModerationTestCase):
 
     def test_success_and_repeat(self):
         opp = self.make_ready_opportunity(status='DRAFT')
-        self.assertEqual(self.submit(opp).status, 'PENDING')
+        self.assertEqual(self.submit(opp).status, 'PUBLISHED')
         opp.refresh_from_db()
-        self.assertEqual(opp.status, 'PENDING')
-        self.assertIsNone(opp.published_at)
+        self.assertEqual(opp.status, 'PUBLISHED')
+        self.assertIsNotNone(opp.published_at)
         with self.assertRaises(ValidationError): self.submit(opp)
 
     def test_wrong_actor(self):
@@ -34,7 +34,7 @@ class SubmissionTests(ModerationTestCase):
             opp.refresh_from_db(); self.assertEqual(opp.status,'DRAFT')
 
     def test_invalid_listings(self):
-        for fields in ({'company_status':'PENDING'}, {'requirement':False}, {'schedule':False}, {'description':' '}, {'slots':None}, {'hours_per_week':None}, {'deadline':timezone.localdate()-timedelta(days=1)}):
+        for fields in ({'company_status':'PENDING'}, {'requirement':False}, {'schedule':False}, {'description':' '}, {'slots':None}, {'deadline':timezone.localdate()-timedelta(days=1)}):
             opp = self.make_ready_opportunity(status='DRAFT', **fields)
             with self.subTest(fields=fields), self.assertRaises(ValidationError): self.submit(opp)
             opp.refresh_from_db(); self.assertEqual(opp.status,'DRAFT')

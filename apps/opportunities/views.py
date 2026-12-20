@@ -17,7 +17,8 @@ from apps.moderation.opportunity_services import completeness_problems
 from apps.schedules.models import WorkSchedule
 from .forms import OpportunityForm, RequirementForm, RenewalForm
 from .models import Opportunity, OpportunityRequirement, OpportunityStatus as S
-from .submission_service import notify_opportunity_review, submit_opportunity_for_review
+from .submission_service import publish_opportunity
+from .composer import composer, validate_rows, replace_rows, sync_hours, duration
 
 def owned(request, pk, lock=False):
     qs = Opportunity.objects.filter(company__user=request.user)
@@ -40,33 +41,42 @@ def listing(request):
         "jobs": jobs, "selected_status": status, "status_choices": S.choices,
     })
 
+def compose_response(request, instance, *, job=None):
+    form = OpportunityForm(request.POST if request.method == "POST" else None, instance=instance)
+    skills, shifts = composer(instance, request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid() and validate_rows(form, skills, shifts):
+        try:
+            with transaction.atomic():
+                saved = form.save()
+                replace_rows(saved, skills, shifts)
+                if request.POST.get("action") == "publish":
+                    publish_opportunity(actor=request.user, opportunity_id=saved.pk)
+        except ValidationError as exc:
+            form.add_error(None, exc.messages)
+        else:
+            messages.success(request, "Đã đăng tin học việc." if request.POST.get("action") == "publish" else "Đã lưu bản nháp.")
+            return redirect("opportunities:detail", pk=saved.pk)
+    return render(request,"opportunities/employer_form.html", {"form":form,"job":job,"skills":skills,"shifts":shifts})
+
+
 @role_required("EMPLOYER")
 @require_http_methods(["GET", "POST"])
 @transaction.atomic
 def create(request):
     company = get_or_create_company_profile(request.user)
-    form = OpportunityForm(request.POST if request.method == "POST" else None, instance=Opportunity(company=company))
-    if request.method == "POST" and form.is_valid():
-        job = form.save()
-        messages.success(request, "Đã lưu bản nháp. Hãy bổ sung kỹ năng và lịch tiếp nhận.")
-        return redirect("opportunities:detail", pk=job.pk)
-    return render(request, "opportunities/employer_form.html", {"form": form})
+    return compose_response(request, Opportunity(company=company))
+
 
 @role_required("EMPLOYER")
 @require_http_methods(["GET", "POST"])
 @transaction.atomic
 def edit(request, pk):
     job = owned(request, pk, lock=request.method == "POST")
-    if job.status not in (S.DRAFT, S.REJECTED):
-        messages.error(request, "Chỉ được sửa tin nháp hoặc tin bị từ chối.")
+    if job.status not in (S.DRAFT,S.REJECTED,S.PENDING):
+        messages.error(request,"Chỉ được sửa tin nháp, tin bị từ chối hoặc tin chờ đăng cũ.")
         return redirect("opportunities:detail", pk=pk)
     job.status = S.DRAFT
-    form = OpportunityForm(request.POST if request.method == "POST" else None, instance=job)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Đã lưu bản nháp.")
-        return redirect("opportunities:detail", pk=pk)
-    return render(request, "opportunities/employer_form.html", {"form": form, "job": job})
+    return compose_response(request,job,job=job)
 
 def can_delete_draft(job):
     return (job.status == S.DRAFT and not job.published_at
@@ -78,8 +88,10 @@ def can_delete_draft(job):
 def detail_response(request, job, form=None, renewal_form=None):
     current = effective_status(job)
     job.reserved_count = with_reserved_count(Opportunity.objects.filter(pk=job.pk)).values_list("reserved_count", flat=True).get()
+    weekly, total = duration(list(job.workschedule_set.values("weekday","start_time","end_time")), job.start_date, job.end_date)
     return render(request, "opportunities/employer_detail.html", {
-        "job": job, "editable": current == S.DRAFT,
+        "weekly_duration":f"{weekly//60} giờ {weekly%60} phút", "period_duration":f"{total//60} giờ {total%60} phút",
+        "job": job, "editable": current in (S.DRAFT,S.PENDING),
         "current_status": current, "status_label": S(current).label,
         "can_renew": current in RENEWABLE,
         "renewal_form": renewal_form if renewal_form is not None else RenewalForm(job=job),
@@ -87,7 +99,7 @@ def detail_response(request, job, form=None, renewal_form=None):
         "requirements": OpportunityRequirement.objects.filter(opportunity=job).select_related("skill").order_by("skill__name"),
         "requirement_form": form if form is not None else RequirementForm(),
         "shift_count": WorkSchedule.objects.filter(opportunity=job).count(),
-        "problems": completeness_problems(job) if job.status == S.DRAFT else [],
+        "problems": completeness_problems(job) if job.status in (S.DRAFT,S.PENDING) else [],
         "review": ModerationRecord.objects.filter(opportunity=job, kind="REVIEW").order_by("-created_at", "-pk").first(),
     })
 
@@ -134,22 +146,23 @@ def action(request, pk):
             form = RenewalForm(request.POST, job=job)
             if not form.is_valid():
                 return detail_response(request, job, renewal_form=form)
-            previous = (job.deadline, job.end_date)
+            previous = (job.deadline, job.end_date, job.hours_per_week)
             job.deadline = form.cleaned_data["deadline"]
             job.end_date = form.cleaned_data["end_date"]
+            sync_hours(job, persist=False)
             problems = completeness_problems(job)
             if problems:
-                job.deadline, job.end_date = previous
+                job.deadline, job.end_date, job.hours_per_week = previous
                 form.add_error(None, " ".join(problems))
                 return detail_response(request, job, renewal_form=form)
-            job.status = S.PENDING
+            job.status = S.PUBLISHED
+            job.published_at = job.published_at or timezone.now()
             job.full_clean()
-            job.save(update_fields=["deadline", "end_date", "status", "updated_at"])
+            job.save(update_fields=["deadline", "end_date", "status", "hours_per_week", "published_at", "updated_at"])
             log_event("opportunity_renewed", actor=request.user, target=job, request=request,
                       old_deadline=str(previous[0]), new_deadline=str(job.deadline),
                       old_end_date=str(previous[1]), new_end_date=str(job.end_date), previous_status=str(current))
-            notify_opportunity_review(job, renewal=True)
-            messages.success(request, "Đã gửi yêu cầu gia hạn cho Admin kiểm duyệt.")
+            messages.success(request, "Đã gia hạn và công khai tin.")
             return redirect("opportunities:detail", pk=pk)
         if command == "revise":
             if current not in RENEWABLE:
@@ -157,10 +170,10 @@ def action(request, pk):
             job.status = S.DRAFT
             job.save(update_fields=["status", "updated_at"])
             log_event("opportunity_revision_started", actor=request.user, target=job, request=request, previous_status=str(current))
-            messages.success(request, "Tin đã được ẩn. Chỉnh sửa thông tin và lịch rồi gửi kiểm duyệt lại.")
+            messages.success(request, "Tin đã được ẩn. Chỉnh sửa thông tin và lịch rồi đăng lại.")
             return redirect("opportunities:detail", pk=pk)
         if command == "submit":
-            submit_opportunity_for_review(actor=request.user, opportunity_id=pk)
+            publish_opportunity(actor=request.user, opportunity_id=pk)
         else:
             transitions = {"pause": (S.PUBLISHED, S.PAUSED), "resume": (S.PAUSED, S.PUBLISHED)}
             if command == "close" and current in (S.PUBLISHED, S.PAUSED):
@@ -170,12 +183,13 @@ def action(request, pk):
             else:
                 raise ValidationError("Thao tác không hợp lệ với trạng thái hiện tại.")
             if target == S.PUBLISHED:
+                sync_hours(job, persist=False)
                 problems = completeness_problems(job)
                 if problems:
                     raise ValidationError(problems)
             job.status = target
             job.full_clean()
-            job.save(update_fields=["status", "updated_at"])
+            job.save(update_fields=["status", "hours_per_week", "updated_at"])
         messages.success(request, "Đã cập nhật trạng thái tin học việc.")
     except ProtectedError:
         messages.error(request, "Không thể xóa tin đã có dữ liệu liên quan.")

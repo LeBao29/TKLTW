@@ -74,8 +74,9 @@ class IncomingReviewNotificationsTests(ModerationTestCase):
         action = reverse("opportunities:action", args=[job.pk])
         self.assertEqual(self.client.post(action, {"action": "submit"}).status_code, 302)
         self.assertEqual(self.client.post(action, {"action": "submit"}).status_code, 302)
-        self.assert_alert(self.job_admin, reverse("moderation:opportunity-detail", args=[job.pk]),
-                          "Có tin học việc cần kiểm duyệt")
+        job.refresh_from_db()
+        self.assertEqual(job.status, "PUBLISHED")
+        self.assertFalse(Notification.objects.filter(recipient=self.job_admin).exists())
 
     def test_opportunity_renewal(self):
         today = timezone.localdate()
@@ -86,9 +87,8 @@ class IncomingReviewNotificationsTests(ModerationTestCase):
                                      "end_date": today+timedelta(days=75)})
         self.assertEqual(response.status_code, 302)
         job.refresh_from_db()
-        self.assertEqual(job.status, "PENDING")
-        self.assert_alert(self.job_admin, reverse("moderation:opportunity-detail", args=[job.pk]),
-                          "Có yêu cầu gia hạn tin học việc")
+        self.assertEqual(job.status, "PUBLISHED")
+        self.assertFalse(Notification.objects.filter(recipient=self.job_admin).exists())
 
     def test_report_submission(self):
         student, _ = self.make_student()

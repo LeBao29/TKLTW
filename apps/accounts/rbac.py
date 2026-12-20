@@ -15,7 +15,7 @@ MANAGED_PERMISSIONS = (
     ("moderation.verify_company", "Xác thực doanh nghiệp"),
     ("moderation.handle_report", "Xử lý báo cáo vi phạm"),
     ("moderation.monitor_opportunities", "Theo dõi trạng thái tin toàn hệ thống"),
-    ("moderation.review_opportunity", "Duyệt/từ chối tin học việc"),
+    ("moderation.lock_reported_account", "Khóa tài khoản theo báo cáo được phân công"),
     ("moderation.moderate_content", "Kiểm duyệt nội dung và gỡ tin vi phạm"),
     *((f"catalogs.{action}_{model}", f"{label}: {verb}")
       for model, label in (("school", "Trường"), ("major", "Ngành"), ("position", "Vị trí"), ("skill", "Kỹ năng"))
@@ -26,14 +26,12 @@ MANAGED_PERMISSIONS = (
 LABELS = dict(MANAGED_PERMISSIONS)
 
 DEFAULT_GROUPS = {
-    "Quản lý tài khoản": ["accounts.manage_students", "accounts.manage_companies"],
-    "Kiểm duyệt hồ sơ": ["moderation.verify_certificate", "moderation.verify_company"],
-    "Kiểm duyệt tin tuyển dụng": [
-        "moderation.monitor_opportunities", "moderation.review_opportunity", "moderation.moderate_content",
-    ],
-    "Xử lý báo cáo": ["moderation.handle_report"],
-    "Thống kê": ["dashboard.view_statistics", "dashboard.export_statistics"],
-    "Quản trị hệ thống": [code for code, _ in MANAGED_PERMISSIONS],
+    "Ban quản lý hồ sơ sinh viên": ("accounts.manage_students",),
+    "Ban quản lý hồ sơ doanh nghiệp": ("accounts.manage_companies",),
+    "Ban kiểm duyệt minh chứng": ("moderation.verify_certificate", "moderation.verify_company"),
+    "Ban xử lý báo cáo vi phạm": ("moderation.handle_report", "moderation.monitor_opportunities", "moderation.moderate_content", "moderation.lock_reported_account"),
+    "Ban quản lý danh mục": tuple(code for code, _ in MANAGED_PERMISSIONS if code.startswith("catalogs.")),
+    "Ban thống kê và báo cáo": ("dashboard.view_statistics", "dashboard.export_statistics"),
 }
 
 

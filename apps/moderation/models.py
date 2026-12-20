@@ -87,6 +87,7 @@ class Report(BaseModel):
             ("monitor_opportunities", "Theo dõi trạng thái tin toàn hệ thống"),
             ("review_opportunity", "Duyệt/từ chối tin học việc"),
             ("moderate_content", "Kiểm duyệt nội dung và gỡ tin vi phạm"),
+            ("lock_reported_account", "Khóa tài khoản theo báo cáo được phân công"),
         ]
         indexes = [
             models.Index(fields=["status", "created_at"], name="moderation_report_status_idx"),

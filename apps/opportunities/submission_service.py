@@ -1,41 +1,34 @@
-"""Employer submission; alerts reviewers without publishing the opportunity."""
-from django.apps import apps
+"""Publish directly after owner, verification and completeness checks."""
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from apps.opportunities.models import Opportunity, OpportunityStatus
-from apps.moderation.notify import notify_review_admins
+from django.utils import timezone
+from apps.accounts.audit import log_event
+from .models import Opportunity, OpportunityStatus
+from .composer import sync_hours
+
 
 @transaction.atomic
-def submit_opportunity_for_review(*, actor, opportunity_id):
+def publish_opportunity(*, actor, opportunity_id):
     from apps.moderation.opportunity_services import completeness_problems
-    if not getattr(actor, 'is_authenticated', False) or not actor.pk:
-        raise PermissionDenied('Authentication required.')
-    # Lock the same non-null joined rows used by moderation review.
-    opp = Opportunity.objects.select_related('company__user').select_for_update().filter(pk=opportunity_id, company__user_id=actor.pk).first()
-    if opp is None:
-        raise PermissionDenied('Opportunity unavailable or not owned by actor.')
-    owner = opp.company.user
-    if owner.role != 'EMPLOYER' or not owner.can_login:
-        raise PermissionDenied('Active employer required.')
-    if opp.status != OpportunityStatus.DRAFT:
-        raise ValidationError('Only DRAFT can be submitted.', code='conflict')
-    # Fail closed if dependent apps are absent.
-    for label, model in [('opportunities','OpportunityRequirement'), ('schedules','WorkSchedule')]:
-        apps.get_model(label, model)
+    if not getattr(actor, "is_authenticated", False) or not actor.pk:
+        raise PermissionDenied
+    opp = Opportunity.objects.select_related("company__user").select_for_update().filter(pk=opportunity_id,company__user_id=actor.pk).first()
+    if not opp or opp.company.user.role != "EMPLOYER" or not opp.company.user.can_login:
+        raise PermissionDenied("Chỉ chủ doanh nghiệp đang hoạt động được đăng tin.")
+    if opp.status not in (OpportunityStatus.DRAFT, OpportunityStatus.PENDING):
+        raise ValidationError("Chỉ được đăng tin nháp hoặc tin chờ đăng cũ.")
+    sync_hours(opp, persist=False)
     problems = completeness_problems(opp)
     if problems:
         raise ValidationError(problems)
-    opp.status = OpportunityStatus.PENDING
+    previous = opp.status
+    opp.status = OpportunityStatus.PUBLISHED
+    opp.published_at = opp.published_at or timezone.now()
     opp.full_clean()
-    opp.save(update_fields=['status', 'updated_at'])
-    notify_opportunity_review(opp)
+    opp.save(update_fields=["status","published_at","hours_per_week","updated_at"])
+    log_event("opportunity_published", actor=actor,target=opp,previous_status=previous,new_status=opp.status)
     return opp
 
 
-def notify_opportunity_review(opp, *, renewal=False):
-    notify_review_admins(
-        "moderation.review_opportunity",
-        "Có yêu cầu gia hạn tin học việc" if renewal else "Có tin học việc cần kiểm duyệt",
-        f"Doanh nghiệp {opp.company.name} đã gửi {'yêu cầu gia hạn' if renewal else 'yêu cầu kiểm duyệt'} tin '{opp.title}'.",
-        "moderation:opportunity-detail", opp.pk,
-    )
+# Old callers keep working, but no pre-publication review is initiated.
+submit_opportunity_for_review = publish_opportunity

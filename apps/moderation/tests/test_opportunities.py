@@ -243,9 +243,9 @@ class OpportunityViewTests(ModerationTestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
         self.login_as(self.make_admin("khong@example.com", codes=["moderation.verify_company"]))
         self.assertEqual(self.client.get(url).status_code, 403)
-        for codes in ([MONITOR], [REVIEW], [MODERATE]):  # chỉ cần MỘT trong ba quyền để xem
+        for codes in ([MONITOR], [REVIEW], [MODERATE]):  # retired review permission alone cannot monitor postings
             self.login_as(self.make_admin(f"a{codes[0][-5:]}@example.com", codes=codes))
-            self.assertEqual(self.client.get(url).status_code, 200, codes)
+            self.assertEqual(self.client.get(url).status_code, 403 if codes == [REVIEW] else 200, codes)
 
     def test_list_filters_search_and_public_flag(self):
         url = reverse("moderation:opportunity-list")
@@ -297,24 +297,19 @@ class OpportunityViewTests(ModerationTestCase):
         resp = self.client.get(reverse("moderation:opportunity-detail", args=[bad.pk]))
         self.assertContains(resp, "Thiếu lịch học việc")
         self.assertContains(resp, "Yêu cầu người học nộp phí hoặc đặt cọc")
-        self.assertContains(resp, "Duyệt tin")
+        self.assertNotContains(resp, "Duyệt tin")
         self.login_as(self.make_admin("chi-xem@example.com", codes=[MONITOR]))
         resp = self.client.get(reverse("moderation:opportunity-detail", args=[bad.pk]))
         self.assertNotContains(resp, "Duyệt tin")
         self.assertNotContains(resp, "Gỡ tin vi phạm")
 
-    def test_review_endpoint_flow(self):
+    def test_review_endpoint_retired(self):
         url = reverse("moderation:opportunity-review", args=[self.pending.pk])
-        detail = reverse("moderation:opportunity-detail", args=[self.pending.pk])
-        resp = self.client.post(url, {"decision": "REJECTED", "reason": "x"}, follow=True)
-        self.assertContains(resp, "ít nhất 10 ký tự")
-        self.assertEqual(self.reload(self.pending).status, "PENDING")
-        self.assertRedirects(self.client.post(url, {"decision": "PUBLISHED"}), detail)
-        self.assertEqual(self.reload(self.pending).status, "PUBLISHED")
-        resp = self.client.post(url, {"decision": "REJECTED", "reason": "Từ chối sau khi đã duyệt"}, follow=True)
-        self.assertContains(resp, "Hãy tải lại trang")  # trạng thái đã đổi
-        self.assertEqual(self.client.get(url).status_code, 405)
-        self.assertEqual(self.client.post(reverse("moderation:opportunity-review", args=[999999]), {"decision": "PUBLISHED"}).status_code, 404)
+        for decision in ("REJECTED","PUBLISHED"):
+            self.assertEqual(self.client.post(url, {"decision":decision}).status_code,410)
+        self.assertEqual(self.reload(self.pending).status,"PENDING")
+        self.assertEqual(self.client.get(url).status_code,405)
+        self.assertFalse(ModerationRecord.objects.exists())
 
     def test_content_check_and_remove_endpoints(self):
         check = reverse("moderation:opportunity-content-check", args=[self.live.pk])
@@ -331,5 +326,5 @@ class OpportunityViewTests(ModerationTestCase):
         for name, data in (("opportunity-review", {"decision": "PUBLISHED"}),
                            ("opportunity-content-check", {"outcome": "CLEAR"}),
                            ("opportunity-remove", {"reason": LONG})):
-            self.assertEqual(self.client.post(reverse(f"moderation:{name}", args=[self.pending.pk]), data).status_code, 403, name)
+            self.assertEqual(self.client.post(reverse(f"moderation:{name}", args=[self.pending.pk]), data).status_code, 410 if name == "opportunity-review" else 403, name)
         self.assertEqual(self.reload(self.pending).status, "PENDING")

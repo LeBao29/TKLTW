@@ -23,12 +23,6 @@
 {% if flags %}<div class="alert alert-warning" role="status"><strong>Dấu hiệu tự động (chỉ để tham khảo, cần người xác nhận):</strong>
   <ul class="mb-0">{% for f in flags %}<li>{{ f.label }}: “…{{ f.excerpt }}…”</li>{% endfor %}</ul></div>{% endif %}
 
-{% if can_review %}
-<section class="mb-4" aria-labelledby="h-review"><h2 id="h-review" class="h5">Duyệt tin</h2>
-  <form method="post" action="{% url 'moderation:opportunity-review' opp.pk %}" novalidate class="auth-card">{% csrf_token %}
-    {% include "moderation/_radio.html" with field=review_form.decision %}{% include "accounts/_field.html" with field=review_form.reason %}
-    <button class="btn btn-primary-cta" type="submit">Ghi nhận quyết định</button></form></section>
-{% endif %}
 {% if can_check %}
 <section class="mb-4" aria-labelledby="h-check"><h2 id="h-check" class="h5">Kiểm duyệt nội dung</h2>
   <form method="post" action="{% url 'moderation:opportunity-content-check' opp.pk %}" novalidate class="auth-card">{% csrf_token %}

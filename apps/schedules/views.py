@@ -149,10 +149,15 @@ def employer(request):
             return redirect("/employer/schedule/?job="+str(job.pk))
         if request.POST.get("action")=="delete":
             get_object_or_404(WorkSchedule,opportunity=job,pk=request.POST.get("pk")).delete()
+            from apps.opportunities.composer import sync_hours
+            sync_hours(job)
             return redirect("/employer/schedule/?job="+str(job.pk))
         obj=get_object_or_404(WorkSchedule,opportunity=job,pk=request.POST["pk"]) if request.POST.get("pk") else None
         form=ShiftForm(request.POST,instance=obj,job=job)
-        if save_form(form,job,"opportunity"): return redirect("/employer/schedule/?job="+str(job.pk))
+        if save_form(form,job,"opportunity"):
+            from apps.opportunities.composer import sync_hours
+            sync_hours(job)
+            return redirect("/employer/schedule/?job="+str(job.pk))
     elif job and request.GET.get("edit"):
         form=ShiftForm(job=job,instance=get_object_or_404(WorkSchedule,opportunity=job,pk=request.GET["edit"]))
     candidates=[dict(application=a,result=match(a.student,job)) for a in Application.objects.filter(opportunity=job).exclude(status=ApplicationStatus.WITHDRAWN).select_related("student")] if job else []
@@ -165,4 +170,4 @@ def employer(request):
             shifts.append(dict(display(row), active=active))
             slots_by_day[row.weekday].append((row.start_time, row.end_time))
         weekly_minutes = sum(minutes(slots) for slots in slots_by_day.values())
-    return render(request,"schedules/employer.html",dict(jobs=jobs,job=job,form=form,shifts=shifts,candidates=candidates,weekly_hours=round(weekly_minutes/60,2),weekly_shortage=bool(job and job.hours_per_week and weekly_minutes < job.hours_per_week * 60)))
+    return render(request,"schedules/employer.html",dict(jobs=jobs,job=job,form=form,shifts=shifts,candidates=candidates,weekly_hours=round(weekly_minutes/60,2),weekly_shortage=bool(job and job.hours_per_week and weekly_minutes < round(job.hours_per_week * 60))))

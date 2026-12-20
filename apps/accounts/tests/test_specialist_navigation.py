@@ -20,14 +20,13 @@ class Sidebar(HTMLParser):
 
 
 class SpecialistNavigationTests(TestCase):
-    def test_seven_specialist_menus_only_show_authorized_routes(self):
+    def test_six_specialist_menus_only_show_authorized_routes(self):
         seed_specialist_groups()
         routes = [
             ["accounts_admin:student-list"],
-            ["accounts_admin:employer-list", "moderation:company-list"],
-            ["moderation:certificate-list"],
-            ["moderation:opportunity-list"],
-            ["moderation:report-list"],
+            ["accounts_admin:employer-list"],
+            ["moderation:certificate-list", "moderation:company-list"],
+            ["moderation:report-list", "moderation:opportunity-list"],
             ["catalogs:index"],
             ["dashboard:trends"],
         ]
@@ -42,7 +41,7 @@ class SpecialistNavigationTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 parser = Sidebar()
                 parser.feed(response.content.decode())
-                expected = {overview, *(reverse(route) + ("?status=PENDING" if route == "moderation:opportunity-list" else "")
+                expected = {overview, *(reverse(route)
                     for route in routes[index])}
                 self.assertEqual(parser.links, expected)
                 for link in parser.links:

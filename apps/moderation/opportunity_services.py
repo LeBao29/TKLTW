@@ -28,7 +28,7 @@ DRAFT, PENDING, PUBLISHED, REJECTED = "DRAFT", "PENDING", "PUBLISHED", "REJECTED
 PAUSED, CLOSED, EXPIRED, REMOVED = "PAUSED", "CLOSED", "EXPIRED", "REMOVED"
 ALL_STATUSES = [DRAFT, PENDING, PUBLISHED, REJECTED, PAUSED, CLOSED, EXPIRED, REMOVED]
 STATUS_LABELS = {
-    DRAFT: "Bản nháp", PENDING: "Chờ duyệt", PUBLISHED: "Đang đăng", REJECTED: "Bị từ chối",
+    DRAFT: "Bản nháp", PENDING: "Chờ đăng (tin cũ)", PUBLISHED: "Đang đăng", REJECTED: "Bị từ chối",
     PAUSED: "Tạm dừng", CLOSED: "Đã đóng", EXPIRED: "Hết hạn", REMOVED: "Đã gỡ",
 }
 REMOVABLE = (PUBLISHED, PAUSED)
@@ -152,8 +152,8 @@ def completeness_problems(opportunity) -> list:
         problems.append("Kỳ học việc đã kết thúc.")
     if deadline and last and deadline > last:
         problems.append("Hạn ứng tuyển không được sau ngày kết thúc học việc.")
-    if not hours or not 1 <= hours <= 168:
-        problems.append("Số giờ học việc mỗi tuần phải từ 1 đến 168.")
+    if not hours or not 0 < hours <= 168:
+        problems.append("Số giờ học việc mỗi tuần phải lớn hơn 0 và không quá 168.")
     if not getattr(opportunity, "slots", None):
         problems.append("Thiếu số lượng tuyển.")
 
@@ -167,7 +167,7 @@ def completeness_problems(opportunity) -> list:
             continue
         if not related.objects.filter(opportunity=opportunity).exists():
             problems.append(f"Thiếu {label}.")
-    if first and last and 0 <= (last-first).days <= 366 and hours and 1 <= hours <= 168:
+    if first and last and 0 <= (last-first).days <= 366 and hours and 0 < hours <= 168:
         from apps.schedules.comparison import weekly_capacity
         shifts = list(get_model("schedules", "WorkSchedule").objects.filter(opportunity=opportunity)
                       .values("weekday", "start_time", "end_time"))
@@ -175,7 +175,7 @@ def completeness_problems(opportunity) -> list:
             offered = weekly_capacity(shifts, first, last)
             if not offered:
                 problems.append("Không có ca tiếp nhận nằm trong kỳ học việc.")
-            elif offered < hours * 60:
+            elif offered < round(hours * 60):
                 problems.append(f"Lịch tiếp nhận chỉ có {offered/60:g}/{hours} giờ mỗi tuần. Hãy bổ sung ca.")
     company = opportunity.company
     if company.status != "VERIFIED":

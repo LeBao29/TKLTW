@@ -323,7 +323,7 @@ class RouteAuditTests(TestCase):
         print("DJANGO ADMIN PAGES", len(urls), flush=True)
 
     def test_moderation_pagination_keeps_encoded_filters_without_page(self):
-        user = dict(self.audit_roles)["specialist-3"]  # Ban kiểm duyệt tin đăng
+        user = dict(self.audit_roles)["specialist-3"]  # Ban xử lý báo cáo vi phạm
         self.client.force_login(user, backend="apps.accounts.backends.EmailOrPhoneBackend")
         response = self.client.get(reverse("moderation:opportunity-list"), {
             "q": "C++ & AI", "page": "1", "status": "PENDING",
