@@ -26,8 +26,7 @@ MANAGED_PERMISSIONS = (
 LABELS = dict(MANAGED_PERMISSIONS)
 
 DEFAULT_GROUPS = {
-    "Ban quản lý hồ sơ sinh viên": ("accounts.manage_students",),
-    "Ban quản lý hồ sơ doanh nghiệp": ("accounts.manage_companies",),
+    "Ban quản lý người dùng": ("accounts.manage_students", "accounts.manage_companies"),
     "Ban kiểm duyệt minh chứng": ("moderation.verify_certificate", "moderation.verify_company"),
     "Ban xử lý báo cáo vi phạm": ("moderation.handle_report", "moderation.monitor_opportunities", "moderation.moderate_content", "moderation.lock_reported_account"),
     "Ban quản lý danh mục": tuple(code for code, _ in MANAGED_PERMISSIONS if code.startswith("catalogs.")),

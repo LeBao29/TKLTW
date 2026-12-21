@@ -23,6 +23,12 @@ class IncomingReviewNotificationsTests(ModerationTestCase):
         real_notifications.enable()
         self.addCleanup(real_notifications.disable)
         self.superadmin = self.make_admin("super-review@example.com", superuser=True)
+        from django.contrib.auth.models import Group
+        from apps.accounts.specialist_roles import seed_specialist_groups
+        seed_specialist_groups()
+        # The merged manager should not receive certificate/legal/report alerts.
+        self.user_manager = self.make_admin("user-manager@example.com", codes=())
+        self.user_manager.groups.add(Group.objects.get(name="Ban quản lý người dùng"))
         self.cert_admin = self.make_admin("cert-review@example.com", codes=("moderation.verify_certificate",))
         self.company_admin = self.make_admin("company-review@example.com", codes=("moderation.verify_company",))
         self.job_admin = self.make_admin("job-review@example.com", codes=("moderation.review_opportunity",))

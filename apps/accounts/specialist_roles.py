@@ -1,4 +1,4 @@
-"""Six specialist groups; provisioning is idempotent and explicit."""
+"""Five specialist groups; provisioning is idempotent and explicit."""
 from . import rbac
 
 SPECIALIST_GROUPS = rbac.DEFAULT_GROUPS

@@ -20,11 +20,10 @@ class Sidebar(HTMLParser):
 
 
 class SpecialistNavigationTests(TestCase):
-    def test_six_specialist_menus_only_show_authorized_routes(self):
+    def test_five_specialist_menus_only_show_authorized_routes(self):
         seed_specialist_groups()
         routes = [
-            ["accounts_admin:student-list"],
-            ["accounts_admin:employer-list"],
+            ["accounts_admin:student-list", "accounts_admin:employer-list"],
             ["moderation:certificate-list", "moderation:company-list"],
             ["moderation:report-list", "moderation:opportunity-list"],
             ["catalogs:index"],

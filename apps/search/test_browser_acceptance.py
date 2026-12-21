@@ -76,7 +76,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 cookie_value = self.client.cookies[settings.SESSION_COOKIE_NAME].value
             self.roles.append((role_name, user, cookie_value))
 
-    def test_public_pages_and_fifteen_roles_on_desktop_and_mobile(self):
+    def test_public_pages_and_all_roles_on_desktop_and_mobile(self):
         # Keep Playwright's asyncio-backed sync loop off Django's ORM/test thread.
         with ThreadPoolExecutor(max_workers=1) as executor:
             failures = executor.submit(self._run_browser_checks).result()

@@ -102,6 +102,8 @@ class RouteAuditTests(TestCase):
             )
             specialist.groups.add(Group.objects.get(name=name))
             cls.audit_roles.append((f"specialist-{index}", specialist))
+            if name == "Ban xử lý báo cáo vi phạm":
+                cls.report_admin = specialist
         cls.draft = create_test_opportunity(cls.co, index=3, status="DRAFT", published_at=None)
         cls.learning_job = create_test_opportunity(cls.co, index=4, start_date=timezone.localdate()-timedelta(days=7), deadline=timezone.localdate()-timedelta(days=10))
         cls.learning = create_test_application(cls.st, cls.learning_job, status="IN_PROGRESS")
@@ -323,7 +325,7 @@ class RouteAuditTests(TestCase):
         print("DJANGO ADMIN PAGES", len(urls), flush=True)
 
     def test_moderation_pagination_keeps_encoded_filters_without_page(self):
-        user = dict(self.audit_roles)["specialist-3"]  # Ban xử lý báo cáo vi phạm
+        user = self.report_admin
         self.client.force_login(user, backend="apps.accounts.backends.EmailOrPhoneBackend")
         response = self.client.get(reverse("moderation:opportunity-list"), {
             "q": "C++ & AI", "page": "1", "status": "PENDING",
