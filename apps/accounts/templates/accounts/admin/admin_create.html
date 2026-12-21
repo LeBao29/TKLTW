@@ -2,7 +2,7 @@
 {% block title %}Tạo tài khoản quản trị · InternDN{% endblock %}
 {% block content %}
 {% include "accounts/admin/_page_head.html" %}
-<h1 class="h3 fw-bold">Tạo tài khoản quản trị</h1>
+<h1 class="h3 fw-bold">Thêm quản trị viên</h1>
 <p class="text-muted">Người dùng mới sẽ nhận email hướng dẫn đặt mật khẩu bằng mã OTP. Quản trị viên mới chỉ có các quyền của nhóm được chọn.</p>
 <form method="post" novalidate class="auth-card">
   {% csrf_token %}
@@ -16,6 +16,6 @@
     {% else %}{% include "accounts/_field.html" with field=field %}{% endif %}
   {% endfor %}
   <button class="btn btn-primary-cta" type="submit">Tạo tài khoản</button>
-  <a class="btn btn-link" href="{% url 'accounts_admin:admin-list' %}">Hủy</a>
+  {% if perms.accounts.manage_permissions %}<a class="btn btn-link" href="{% url 'accounts_admin:admin-list' %}">Danh sách quản trị viên</a>{% endif %}
 </form>
 {% endblock %}

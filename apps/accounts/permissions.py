@@ -6,14 +6,13 @@ from django.core.exceptions import PermissionDenied
 from django.contrib.auth.views import redirect_to_login
 from django.urls import reverse_lazy
 
-from .models import UserRole, UserStatus
+from .models import UserRole
 
 
 def _allowed(user, roles) -> bool:
     return bool(
         user.is_authenticated
-        and user.is_active
-        and user.status == UserStatus.ACTIVE
+        and user.can_login
         and (not roles or user.role in roles)
     )
 

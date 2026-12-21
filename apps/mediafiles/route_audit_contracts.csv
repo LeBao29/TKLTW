@@ -14,6 +14,7 @@ accounts:reset-password,200,302,302,302
 accounts:verify-email,200,302,302,302
 accounts_admin:admin-access,302,403,403,200
 accounts_admin:admin-create,302,403,403,200
+accounts_admin:admin-delete,302,403,403,403
 accounts_admin:admin-list,302,403,403,200
 accounts_admin:employer-detail,302,403,403,200
 accounts_admin:employer-list,302,403,403,200

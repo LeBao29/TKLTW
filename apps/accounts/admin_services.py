@@ -225,7 +225,7 @@ def set_user_access(*, actor, target_id, group_ids, codes, request=None) -> dict
     require_permission(actor, "accounts.manage_permissions")
     codes = _validate_codes(codes)
     with transaction.atomic():
-        target = User.objects.select_for_update().filter(pk=target_id, role=UserRole.ADMIN).first()
+        target = User.objects.select_for_update().filter(pk=target_id, role=UserRole.ADMIN, admin_removed_at__isnull=True).first()
         if target is None:
             raise AdminActionError("Không tìm thấy tài khoản quản trị.", "not_found")
         if target.pk == actor.pk:
@@ -254,3 +254,35 @@ def set_user_access(*, actor, target_id, group_ids, codes, request=None) -> dict
             added=sorted(added), removed=sorted(removed),
         )
     return {"added": sorted(added), "removed": sorted(removed)}
+
+
+def remove_admin_account(*, actor, target_id, reason, request=None):
+    """Revoke an administrator while retaining their identity in historical records."""
+    if not (actor.is_authenticated and actor.role == UserRole.ADMIN and actor.can_login and actor.is_superuser):
+        raise AdminActionError("Chỉ SuperAdmin được xóa quản trị viên.", "forbidden")
+    reason = clean_reason(reason)
+    with transaction.atomic():
+        target = User.objects.select_for_update().filter(pk=target_id, role=UserRole.ADMIN,
+                                                         admin_removed_at__isnull=True).first()
+        if target is None:
+            raise AdminActionError("Không tìm thấy quản trị viên.", "not_found")
+        if target.is_superuser or target.pk == actor.pk:
+            raise AdminActionError("Không thể xóa SuperAdmin hoặc tài khoản của chính mình.", "forbidden")
+        now = timezone.now()
+        target.admin_removed_at = now
+        target.status, target.is_active, target.is_staff = UserStatus.LOCKED, False, False
+        target.set_unusable_password()
+        target.save(update_fields=["admin_removed_at", "status", "is_active", "is_staff", "password", "updated_at"])
+        target.groups.clear()
+        target.user_permissions.clear()
+        target.verification_tokens.filter(used_at__isnull=True).update(used_at=now)
+        # A removed reviewer must not leave in-progress reports stranded.
+        from django.apps import apps
+        released = 0
+        if apps.is_installed("apps.moderation"):
+            report = apps.get_model("moderation", "Report")
+            released = report.objects.filter(assigned_to=target, status="IN_REVIEW").update(
+                status="OPEN", assigned_to=None, updated_at=now)
+        log_event("admin_removed", actor=actor, target=target, request=request, reason=reason,
+                  reopened_reports=released)
+    return target

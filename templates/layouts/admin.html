@@ -91,8 +91,8 @@
         </a>
       </li>
       {% endif %}
-      {% if url_admin_create and perms.accounts.create_admin_account and not perms.accounts.manage_permissions %}
-      <li><a class="idn-sidebar-link" href="{{ url_admin_create }}"><i data-lucide="user-plus"></i><span>Tạo quản trị viên</span></a></li>
+      {% if url_admin_create and perms.accounts.create_admin_account %}
+      <li><a class="idn-sidebar-link {% if request.resolver_match.url_name == 'admin-create' %}is-active{% endif %}" href="{{ url_admin_create }}"><i data-lucide="user-plus"></i><span>Thêm quản trị viên</span></a></li>
       {% endif %}
       {% if url_groups and perms.accounts.manage_permissions %}
       <li>

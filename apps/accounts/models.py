@@ -82,6 +82,7 @@ class User(AbstractBaseUser, PermissionsMixin, BaseModel):
     is_active = models.BooleanField("Được phép dùng Django auth", default=True)
     is_staff = models.BooleanField("Nhân sự quản trị", default=False)
     verified_at = models.DateTimeField("Thời điểm xác thực", null=True, blank=True)
+    admin_removed_at = models.DateTimeField("Thời điểm xóa quản trị viên", null=True, blank=True, editable=False)
 
     objects = UserManager()
 
@@ -124,7 +125,7 @@ class User(AbstractBaseUser, PermissionsMixin, BaseModel):
 
     @property
     def can_login(self) -> bool:
-        return self.is_active and self.status == UserStatus.ACTIVE
+        return self.is_active and self.status == UserStatus.ACTIVE and self.admin_removed_at is None
 
     @property
     def is_student(self) -> bool:

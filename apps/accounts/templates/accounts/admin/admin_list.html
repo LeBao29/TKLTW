@@ -2,21 +2,31 @@
 {% block title %}Tài khoản quản trị · InternDN{% endblock %}
 {% block content %}
 {% include "accounts/admin/_page_head.html" %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
   <h1 class="h3 fw-bold mb-0">Tài khoản quản trị</h1>
-  <div>
+  <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-outline-secondary" href="{% url 'accounts_admin:group-list' %}">Nhóm quyền</a>
-    {% if perms.accounts.create_admin_account %}<a class="btn btn-primary-cta" href="{% url 'accounts_admin:admin-create' %}">+ Tạo tài khoản</a>{% endif %}
+    {% if perms.accounts.create_admin_account %}<a class="idn-btn idn-btn--primary" href="{% url 'accounts_admin:admin-create' %}"><i data-lucide="user-plus"></i> Thêm quản trị viên</a>{% endif %}
   </div>
 </div>
-<div class="table-responsive"><table class="table align-middle">
-  <thead><tr><th scope="col">Email</th><th scope="col">Nhóm quyền</th><th scope="col">Trạng thái</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn {% if not show_removed %}btn-success{% else %}btn-outline-secondary{% endif %}" href="{% url 'accounts_admin:admin-list' %}">Quản trị viên</a>
+  <a class="btn {% if show_removed %}btn-success{% else %}btn-outline-secondary{% endif %}" href="{% url 'accounts_admin:admin-list' %}?removed=1">Đã xóa</a>
+</div>
+<div class="card table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th scope="col">Email</th><th scope="col">Nhóm quyền</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
   <tbody>
   {% for a in admins %}
     <tr><td>{{ a.email }}{% if a.is_superuser %} <span class="badge text-bg-dark">Siêu quản trị</span>{% endif %}</td>
       <td>{% for g in a.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
-      <td>{% include "accounts/admin/_status_badge.html" with status=a.status %}</td>
-      <td class="text-end"><a class="auth-link" href="{% url 'accounts_admin:admin-access' a.pk %}">Phân quyền →</a></td></tr>
+      <td>{% if a.admin_removed_at %}<span class="badge text-bg-secondary">Đã xóa</span>{% else %}{% include "accounts/admin/_status_badge.html" with status=a.status %}{% endif %}</td>
+      <td><div class="d-flex gap-2 flex-wrap">
+        {% if not a.admin_removed_at and a.pk != request.user.pk %}
+          {% if not a.is_superuser or request.user.is_superuser %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'accounts_admin:admin-access' a.pk %}">Phân quyền</a>{% endif %}
+          {% if request.user.is_superuser and not a.is_superuser %}<a class="btn btn-outline-danger btn-sm" href="{% url 'accounts_admin:admin-delete' a.pk %}">Xóa</a>{% endif %}
+        {% else %}<span class="text-muted">—</span>{% endif %}
+      </div></td></tr>
+  {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">Không có quản trị viên.</td></tr>
   {% endfor %}
   </tbody></table></div>
 {% include "accounts/admin/_pagination.html" %}

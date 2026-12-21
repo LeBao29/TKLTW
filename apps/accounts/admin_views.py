@@ -2,6 +2,7 @@
 from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -11,7 +12,7 @@ from django.views.generic import FormView, ListView, TemplateView
 
 from . import admin_profiles, rbac
 from .admin_forms import AccountFilterForm, AccountStatusForm, AdminCreateForm, GroupPermissionsForm, UserAccessForm
-from .admin_services import AdminActionError, change_account_status, create_admin_account, set_group_permissions, set_user_access
+from .admin_services import AdminActionError, change_account_status, create_admin_account, remove_admin_account, set_group_permissions, set_user_access
 from .models import User, UserRole
 from .permissions import AdminPermissionRequiredMixin
 
@@ -168,7 +169,48 @@ class AdminUserListView(AdminPermissionRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        return User.objects.filter(role=UserRole.ADMIN).prefetch_related("groups").order_by("email")
+        return User.objects.filter(role=UserRole.ADMIN, admin_removed_at__isnull=self.request.GET.get("removed") != "1").prefetch_related("groups").order_by("email")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["show_removed"] = self.request.GET.get("removed") == "1"
+        ctx["querystring"] = "removed=1" if ctx["show_removed"] else ""
+        return ctx
+
+
+class AdminRemoveView(AdminPermissionRequiredMixin, FormView):
+    template_name = "accounts/admin/admin_remove.html"
+    form_class = AccountStatusForm
+
+    def has_required_permission(self, user):
+        return user.is_superuser
+
+    def get_target(self):
+        target = get_object_or_404(User, pk=self.kwargs["pk"], role=UserRole.ADMIN,
+                                   admin_removed_at__isnull=True)
+        if target.is_superuser or target.pk == self.request.user.pk:
+            raise PermissionDenied
+        return target
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["target"] = self.get_target()
+        return ctx
+
+    def form_valid(self, form):
+        target = self.get_target()
+        try:
+            remove_admin_account(actor=self.request.user, target_id=target.pk,
+                                 reason=form.cleaned_data["reason"], request=self.request)
+        except AdminActionError as exc:
+            if exc.code == "forbidden":
+                raise PermissionDenied from exc
+            if exc.code == "not_found":
+                raise Http404 from exc
+            form.add_error(None, exc.message)
+            return self.form_invalid(form)
+        messages.success(self.request, f"Đã xóa quản trị viên {target.email} khỏi hệ thống quản trị.")
+        return redirect("accounts_admin:admin-list")
 
 
 class UserAccessView(AdminPermissionRequiredMixin, FormView):
@@ -182,7 +224,7 @@ class UserAccessView(AdminPermissionRequiredMixin, FormView):
 
     def get_target(self):
         if self.target is None:
-            self.target = get_object_or_404(User, pk=self.kwargs["pk"], role=UserRole.ADMIN)
+            self.target = get_object_or_404(User, pk=self.kwargs["pk"], role=UserRole.ADMIN, admin_removed_at__isnull=True)
         return self.target
 
     def get_form_kwargs(self):

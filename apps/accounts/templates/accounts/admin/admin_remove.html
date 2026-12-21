@@ -1,0 +1,19 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Xóa quản trị viên · InternDN{% endblock %}
+{% block content %}
+{% include "accounts/admin/_page_head.html" %}
+<div class="card p-4" style="max-width:680px">
+  <h1 class="h3 fw-bold mb-3">Xóa quản trị viên</h1>
+  <p>Tài khoản: <strong>{{ target.email }}</strong></p>
+  <div class="alert alert-warning">Tài khoản sẽ mất toàn bộ quyền, không thể đăng nhập hoặc khôi phục mật khẩu. Các báo cáo đang xử lý sẽ trở về hàng đợi; lịch sử được giữ lại. Email vẫn được lưu và không thể dùng để tạo tài khoản mới.</div>
+  <form method="post">
+    {% csrf_token %}
+    {% include "accounts/_form_errors.html" %}
+    {% for field in form %}{% include "accounts/_field.html" with field=field %}{% endfor %}
+    <div class="d-flex gap-2 flex-wrap">
+      <button class="btn btn-danger" type="submit">Xác nhận xóa quản trị viên</button>
+      <a class="btn btn-outline-secondary" href="{% url 'accounts_admin:admin-list' %}">Hủy</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

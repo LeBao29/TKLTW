@@ -32,7 +32,7 @@ from .forms import (
     StudentRegistrationForm,
     VerifyEmailForm,
 )
-from .models import OtpPurpose, User, UserRole
+from .models import OtpPurpose, User, UserRole, UserStatus
 from . import services
 from .services import OtpRateLimited, RegistrationError, VerifyStatus
 
@@ -314,7 +314,8 @@ class AdminLoginOtpView(AuthPageMixin, FormView):
             return None
         if timezone.now() - started_at > timedelta(seconds=conf.otp_ttl_seconds() * 2):
             return None
-        return User.objects.filter(pk=user_id, role=UserRole.ADMIN).first()
+        return User.objects.filter(pk=user_id, role=UserRole.ADMIN, admin_removed_at__isnull=True,
+                                   is_active=True, status=UserStatus.ACTIVE).first()
 
     def _reset(self):
         for key in (SESSION_2FA_USER, SESSION_2FA_AT, SESSION_2FA_NEXT):

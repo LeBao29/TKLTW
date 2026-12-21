@@ -1,7 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 
-from .models import UserStatus
 
 
 class EmailOrPhoneBackend(ModelBackend):
@@ -26,4 +25,4 @@ class EmailOrPhoneBackend(ModelBackend):
         return None
 
     def user_can_authenticate(self, user):
-        return bool(user.is_active) and user.status == UserStatus.ACTIVE
+        return bool(user.can_login)

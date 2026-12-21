@@ -385,3 +385,77 @@ class PermissionManagementTests(AccountsTestCase):
         self.assertEqual(group.permissions.count(), 0)
         call_command("seed_admin_groups", "--reset")
         self.assertEqual(rbac.group_codes(group), set(rbac.DEFAULT_GROUPS[group.name]))
+
+
+class RemoveAdminTests(AccountsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.boss = self.login_as(self.make_admin("boss-removal@example.com", superuser=True))
+        group = Group.objects.get(name="Ban quản lý người dùng")
+        self.target = self.make_admin("departing-admin@example.com", groups=[group], codes=[STUDENTS])
+        self.url = reverse("accounts_admin:admin-delete", args=[self.target.pk])
+        self.list_url = reverse("accounts_admin:admin-list")
+
+    def test_remove_revokes_sessions_credentials_and_permissions_but_retains_identity(self):
+        from apps.accounts.services import issue_otp
+        from apps.accounts.models import OtpPurpose
+        victim_client = self.client_class()
+        victim_client.force_login(self.target, backend=self.BACKEND)
+        token, _ = issue_otp(self.target, OtpPurpose.PASSWORD_RESET)
+        self.assertContains(self.client.get(self.list_url), "Thêm quản trị viên")
+        self.assertContains(self.client.get(self.list_url), self.url)
+        self.assertContains(self.client.get(self.url), "Xác nhận xóa quản trị viên")
+        self.assertIsNone(self.fresh(self.target).admin_removed_at)
+        self.assertContains(self.client.post(self.url, {"reason": ""}), "Xác nhận xóa quản trị viên")
+        self.assertIsNone(self.fresh(self.target).admin_removed_at)
+        self.assertRedirects(self.client.post(self.url, {"reason": REASON}), self.list_url)
+        target = self.fresh(self.target)
+        self.assertIsNotNone(target.admin_removed_at)
+        self.assertEqual(target.status, UserStatus.LOCKED)
+        self.assertFalse(target.can_login)
+        self.assertFalse(target.is_staff)
+        self.assertFalse(target.has_usable_password())
+        self.assertFalse(target.groups.exists())
+        self.assertFalse(target.user_permissions.exists())
+        token.refresh_from_db()
+        self.assertIsNotNone(token.used_at)
+        self.assertNotContains(self.client.get(self.list_url), target.email)
+        archived = self.client.get(self.list_url, {"removed": "1"})
+        self.assertContains(archived, target.email)
+        self.assertNotContains(archived, self.url)
+        self.assertEqual(victim_client.get(reverse("accounts_admin:student-list")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("accounts_admin:admin-access", args=[target.pk])).status_code, 404)
+        self.assertEqual(self.client.post(self.url, {"reason": REASON}).status_code, 404)
+        if HAS_AUDIT:
+            self.assertTrue(audit_rows(action="admin_removed", target_id=target.pk, actor=self.boss).exists())
+
+    def test_only_superadmin_and_never_superadmins_as_targets(self):
+        for target in (self.boss, self.make_admin("another-boss@example.com", superuser=True)):
+            url = reverse("accounts_admin:admin-delete", args=[target.pk])
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url, {"reason": REASON}).status_code, 403)
+            self.assertTrue(self.fresh(target).can_login)
+        for actor in (self.make_admin("delegated@example.com", codes=[MANAGE_PERMS, CREATE_ADMIN]),
+                      self.make_user("student-delete-admin@example.com")):
+            self.login_as(actor)
+            self.assertEqual(self.client.get(self.url).status_code, 403)
+            self.assertEqual(self.client.post(self.url, {"reason": REASON}).status_code, 403)
+        self.assertIsNone(self.fresh(self.target).admin_removed_at)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    @skipUnless(HAS_AUDIT, "cần moderation")
+    def test_removal_reopens_active_report_and_preserves_resolved_and_history(self):
+        from apps.moderation.models import Report
+        reporter = self.make_user("reporter-remove@example.com")
+        user = self.make_user("reported-remove@example.com")
+        active = Report.objects.create(reporter=reporter, target_user=user, title="Đang xử lý",
+                                       reason=REASON, assigned_to=self.target, status="IN_REVIEW")
+        finished = Report.objects.create(reporter=reporter, target_user=user, title="Đã xử lý",
+                                         reason=REASON, assigned_to=self.target, status="RESOLVED")
+        self.assertRedirects(self.client.post(self.url, {"reason": REASON}), self.list_url)
+        active.refresh_from_db()
+        finished.refresh_from_db()
+        self.assertEqual((active.status, active.assigned_to_id), ("OPEN", None))
+        self.assertEqual((finished.status, finished.assigned_to_id), ("RESOLVED", self.target.pk))
+        self.assertEqual(audit_rows(action="admin_removed", target_id=self.target.pk).get().metadata["reopened_reports"], 1)
