@@ -25,8 +25,8 @@ class DashboardTestCase(ModerationTestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def stats_admin(self, email="tk@example.com", codes=("dashboard.view_statistics", "dashboard.export_statistics")):
-        return self.make_admin(email, codes=list(codes))
+    def stats_admin(self, email="tk@example.com"):
+        return self.make_admin(email, superuser=True)
 
     def mk_user(self, email, role=UserRole.STUDENT, status=UserStatus.ACTIVE, created=None, verified=None, last_login=None):
         user = self.make_user(email, role=role, status=status)

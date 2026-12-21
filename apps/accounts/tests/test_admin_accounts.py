@@ -370,7 +370,7 @@ class PermissionManagementTests(AccountsTestCase):
         self.assertEqual(self.client.get(reverse("accounts_admin:group-edit", args=[self.g_accounts.pk])).status_code, 200)
 
     def test_default_groups_include_moderation_permissions(self):
-        self.assertEqual(len(rbac.seed_default_groups()), 5)
+        self.assertEqual(len(rbac.seed_default_groups()), 4)
         self.assertEqual(
             rbac.group_codes(Group.objects.get(name="Ban xử lý báo cáo vi phạm")),
             {"moderation.monitor_opportunities", "moderation.handle_report", "moderation.moderate_content", "moderation.lock_reported_account"},

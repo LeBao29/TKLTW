@@ -8,7 +8,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Đặt lại quyền của các nhóm mặc định.")
-        parser.add_argument("--specialist", action="store_true", help="Tương thích lệnh cũ; năm ban chuyên trách là mặc định.")
+        parser.add_argument("--specialist", action="store_true", help="Tương thích lệnh cũ; bốn ban chuyên trách là mặc định.")
 
     def handle(self, *args, **options):
         for name, state in seed_specialist_groups(reset=options["reset"]).items():

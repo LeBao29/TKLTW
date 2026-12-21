@@ -28,7 +28,7 @@
         </a>
       </li>
       {% endif %}
-      {% if url_stats and perms.dashboard.view_statistics %}
+      {% if url_stats and request.user.is_superuser %}
       <li>
         <a class="idn-sidebar-link {% if request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name != 'overview' %}is-active{% endif %}" href="{{ url_stats }}">
           <i data-lucide="chart-line"></i><span>Thống kê</span>

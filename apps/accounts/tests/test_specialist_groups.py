@@ -23,10 +23,10 @@ class SpecialistGroupTests(AccountsTestCase):
         self.student = self.make_user("specialist-student@example.com")
         self.employer = self.make_user("specialist-employer@example.com", role=UserRole.EMPLOYER)
 
-    def test_seed_creates_five_groups_and_preserves_existing_permissions(self):
+    def test_seed_creates_four_groups_and_preserves_existing_permissions(self):
         result = seed_specialist_groups()
 
-        self.assertEqual(len(result), 5)
+        self.assertEqual(len(result), 4)
         self.assertEqual(set(result), set(SPECIALIST_GROUPS))
         for name, codes in SPECIALIST_GROUPS.items():
             with self.subTest(group=name):
@@ -54,7 +54,6 @@ class SpecialistGroupTests(AccountsTestCase):
             "Ban kiểm duyệt minh chứng": ("moderation:certificate-list", "moderation:company-list"),
             "Ban xử lý báo cáo vi phạm": ("moderation:report-list",),
             "Ban quản lý danh mục": ("catalogs:skill-list",),
-            "Ban thống kê và báo cáo": ("dashboard:trends",),
         }
         groups = {name: Group.objects.get(name=name) for name in SPECIALIST_GROUPS}
 
@@ -65,7 +64,7 @@ class SpecialistGroupTests(AccountsTestCase):
                 client.force_login(user, backend=self.BACKEND)
                 for route_name in route_names:
                     self.assertEqual(client.get(reverse(route_name)).status_code, 200)
-                for forbidden_name in ("accounts_admin:admin-list", "accounts_admin:group-list"):
+                for forbidden_name in ("accounts_admin:admin-list", "accounts_admin:group-list", "dashboard:trends", "dashboard:users", "dashboard:opportunities", "dashboard:applications"):
                     self.assertEqual(client.get(reverse(forbidden_name)).status_code, 403)
 
                 wrong_group = groups[next(name for name in groups if name != group_name)]
@@ -150,3 +149,27 @@ class SpecialistGroupTests(AccountsTestCase):
         self.assertEqual(rbac.group_codes(custom), {"dashboard.view_statistics"})
         self.assertEqual(set(seed_specialist_groups()), set(SPECIALIST_GROUPS))
         self.assertFalse(Group.objects.filter(name__in=migration.LEGACY_NAMES).exists())
+
+    def test_retire_statistics_keeps_users_and_other_memberships(self):
+        from importlib import import_module
+        from types import SimpleNamespace
+        from django.apps import apps
+        from django.db import connection
+
+        old = Group.objects.create(name="Ban thống kê và báo cáo")
+        old.permissions.set(rbac.permissions_for(["dashboard.view_statistics", "dashboard.export_statistics"]))
+        other = Group.objects.get(name="Ban quản lý người dùng")
+        stats_only = self.make_admin("legacy-stats@example.com", groups=[old])
+        mixed = self.make_admin("legacy-mixed@example.com", groups=[old, other],
+                                codes=["moderation.verify_certificate"])
+        migration = import_module("apps.accounts.migrations.0006_retire_statistics_group")
+        migration.retire_statistics_group(apps, SimpleNamespace(connection=connection))
+        self.assertFalse(self.fresh(stats_only).groups.exists())
+        self.assertEqual(list(self.fresh(mixed).groups.all()), [other])
+        self.assertEqual(rbac.user_direct_codes(self.fresh(mixed)), {"moderation.verify_certificate"})
+        self.assertEqual(self.fresh(stats_only).status, "ACTIVE")
+        self.assertFalse(self.fresh(stats_only).is_superuser)
+        self.assertNotIn(old.name, seed_specialist_groups(reset=True))
+        self.assertFalse(Group.objects.filter(name=old.name).exists())
+        self.assertNotIn("dashboard.view_statistics", rbac.existing_managed_codes())
+        self.assertNotIn("dashboard.export_statistics", rbac.existing_managed_codes())

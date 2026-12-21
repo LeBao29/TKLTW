@@ -20,8 +20,6 @@ MANAGED_PERMISSIONS = (
     *((f"catalogs.{action}_{model}", f"{label}: {verb}")
       for model, label in (("school", "Trường"), ("major", "Ngành"), ("position", "Vị trí"), ("skill", "Kỹ năng"))
       for action, verb in (("view", "Xem"), ("add", "Thêm"), ("change", "Sửa"), ("delete", "Xóa"))),
-    ("dashboard.view_statistics", "Xem thống kê hệ thống"),
-    ("dashboard.export_statistics", "Xuất báo cáo thống kê"),
 )
 LABELS = dict(MANAGED_PERMISSIONS)
 
@@ -30,7 +28,6 @@ DEFAULT_GROUPS = {
     "Ban kiểm duyệt minh chứng": ("moderation.verify_certificate", "moderation.verify_company"),
     "Ban xử lý báo cáo vi phạm": ("moderation.handle_report", "moderation.monitor_opportunities", "moderation.moderate_content", "moderation.lock_reported_account"),
     "Ban quản lý danh mục": tuple(code for code, _ in MANAGED_PERMISSIONS if code.startswith("catalogs.")),
-    "Ban thống kê và báo cáo": ("dashboard.view_statistics", "dashboard.export_statistics"),
 }
 
 

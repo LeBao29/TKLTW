@@ -20,14 +20,13 @@ class Sidebar(HTMLParser):
 
 
 class SpecialistNavigationTests(TestCase):
-    def test_five_specialist_menus_only_show_authorized_routes(self):
+    def test_four_specialist_menus_only_show_authorized_routes(self):
         seed_specialist_groups()
         routes = [
             ["accounts_admin:student-list", "accounts_admin:employer-list"],
             ["moderation:certificate-list", "moderation:company-list"],
             ["moderation:report-list", "moderation:opportunity-list"],
             ["catalogs:index"],
-            ["dashboard:trends"],
         ]
         overview = reverse("dashboard:overview")
         for index, group_name in enumerate(SPECIALIST_GROUPS):

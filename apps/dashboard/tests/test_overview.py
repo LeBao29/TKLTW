@@ -68,8 +68,8 @@ class OverviewTests(DashboardTestCase):
         data = build_overview(self.make_admin("c@example.com", codes=["moderation.handle_report"]))
         self.assertEqual([t["label"] for t in data["tasks"]], ["Báo cáo vi phạm"])
         data = build_overview(self.make_admin("d@example.com", codes=["dashboard.view_statistics"]))
-        self.assertEqual({c["label"] for c in data["cards"]}, {"Sinh viên", "Doanh nghiệp", "Tin học việc"})
-        self.assertTrue(data["can_view_stats"])
+        self.assertEqual(data["cards"], [])
+        self.assertFalse(data["can_view_stats"])
 
     def test_admin_without_permissions_sees_empty_state_not_data(self):
         resp = self.get(self.make_admin("nobody@example.com"))
@@ -92,9 +92,9 @@ class OverviewTests(DashboardTestCase):
         resp = self.client.post(reverse("accounts:admin-login"), {"identifier": "home@example.com", "password": PASSWORD})
         self.assertRedirects(resp, reverse(OVERVIEW))
 
-    def test_statistics_pages_require_view_permission(self):
-        for name in ("users", "opportunities", "applications"):
-            self.login_as(self.make_admin(f"nope-{name}@example.com", codes=["accounts.manage_students"]))
+    def test_statistics_pages_require_superadmin(self):
+        for name in ("trends", "users", "opportunities", "applications"):
+            self.login_as(self.make_admin(f"nope-{name}@example.com", codes=["dashboard.view_statistics", "dashboard.export_statistics"]))
             self.assertEqual(self.client.get(reverse(f"dashboard:{name}")).status_code, 403, name)
         self.client.logout()
         self.assertIn(reverse("accounts:admin-login"), self.client.get(reverse("dashboard:users")).url)

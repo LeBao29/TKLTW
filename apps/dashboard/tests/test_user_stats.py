@@ -121,7 +121,7 @@ class UserStatisticsPageTests(DashboardTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Không thể tổng hợp số liệu")
 
-    def test_export_links_hidden_without_export_permission(self):
-        self.login_as(self.stats_admin("xem@example.com", codes=["dashboard.view_statistics"]))
+    def test_legacy_view_permission_no_longer_grants_statistics(self):
+        self.login_as(self.make_admin("xem@example.com", codes=["dashboard.view_statistics"]))
         resp = self.client.get(reverse("dashboard:users"))
-        self.assertNotContains(resp, "/statistics/export/")
+        self.assertEqual(resp.status_code, 403)

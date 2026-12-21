@@ -17,7 +17,6 @@ from .forms import StatsFilterForm
 from .overview import build_overview
 
 logger = logging.getLogger(__name__)
-VIEW_PERM, EXPORT_PERM = "dashboard.view_statistics", "dashboard.export_statistics"
 EXPORT_LIMIT_PER_HOUR = 20
 
 
@@ -36,9 +35,11 @@ class OverviewView(AdminPermissionRequiredMixin, TemplateView):
 
 
 class StatisticsView(AdminPermissionRequiredMixin, TemplateView):
-    permission_required = VIEW_PERM
     template_name = "dashboard/statistics.html"
     slug = ""
+
+    def has_required_permission(self, user) -> bool:
+        return user.is_superuser
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -62,7 +63,7 @@ class StatisticsView(AdminPermissionRequiredMixin, TemplateView):
         ctx.update(
             form=form, report=report, error=error, slug=self.slug, titles=reports.TITLES,
             tabs=[(slug, title, reverse(f"dashboard:{slug}")) for slug, title in reports.TITLES.items()],
-            can_export=self.request.user.has_perm(EXPORT_PERM), export_query=export_query,
+            can_export=self.request.user.is_superuser, export_query=export_query,
         )
         if self.slug == "trends":
             ctx.update(month_query=urlencode(month_query), year_query=urlencode(year_query))
@@ -89,12 +90,10 @@ class ApplicationsStatisticsView(StatisticsView):
 
 
 class ExportView(AdminPermissionRequiredMixin, View):
-    """MD093: xuất đúng bộ lọc đang áp dụng. Cần cả quyền xem và quyền xuất."""
-
-    permission_required = EXPORT_PERM
+    """MD093: xuất đúng bộ lọc đang áp dụng; chỉ SuperAdmin."""
 
     def has_required_permission(self, user) -> bool:
-        return user.has_perm(VIEW_PERM) and user.has_perm(EXPORT_PERM)
+        return user.is_superuser
 
     def get(self, request, report, fmt):
         if report not in reports.BUILDERS or fmt not in reports.EXPORTERS:

@@ -131,8 +131,8 @@ class ExportViewTests(DashboardTestCase):
         student, _p = self.make_student("sv9@example.com")
         self.login_as(student)
         self.assertEqual(self.client.get(self.url(), Q).status_code, 403)
-        for codes in (["dashboard.view_statistics"], ["dashboard.export_statistics"], ["moderation.handle_report"]):
-            self.login_as(self.stats_admin(f"x{len(codes[0])}@example.com", codes=codes))
+        for i, codes in enumerate((["dashboard.view_statistics"], ["dashboard.export_statistics"], ["moderation.handle_report"], ["dashboard.view_statistics", "dashboard.export_statistics"])):
+            self.login_as(self.make_admin(f"legacy-export-{i}@example.com", codes=codes))
             self.assertEqual(self.client.get(self.url(), Q).status_code, 403, codes)
         self.login_as(self.make_admin("boss@example.com", superuser=True))
         self.assertEqual(self.client.get(self.url(), Q).status_code, 200)

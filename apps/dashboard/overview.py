@@ -8,9 +8,6 @@ from apps.moderation import opportunity_services as opp_svc
 
 from . import periods
 
-VIEW_STATS = "dashboard.view_statistics"
-
-
 def fmt_int(n: int) -> str:
     """1240 -> '1.240' (kiểu Việt Nam)."""
     return f"{n:,}".replace(",", ".")
@@ -24,13 +21,13 @@ def build_overview(user) -> dict:
     User = get_user_model()
     cards, tasks = [], []
 
-    if _allowed(user, ("accounts.manage_students", VIEW_STATS)):
+    if _allowed(user, ("accounts.manage_students",)):
         qs = User.objects.filter(role=UserRole.STUDENT)
         cards.append(("Sinh viên", qs.count(), f"{qs.filter(status=UserStatus.ACTIVE).count()} đang hoạt động"))
-    if _allowed(user, ("accounts.manage_companies", VIEW_STATS)):
+    if _allowed(user, ("accounts.manage_companies",)):
         qs = User.objects.filter(role=UserRole.EMPLOYER)
         cards.append(("Doanh nghiệp", qs.count(), f"{qs.filter(status=UserStatus.ACTIVE).count()} đang hoạt động"))
-    if _allowed(user, (opp_svc.PERM_MONITOR, VIEW_STATS)):
+    if _allowed(user, (opp_svc.PERM_MONITOR,)):
         Opp = opp_svc.opportunity_model()
         public = opp_svc.public_queryset(today=periods.today_vn()).count()
         cards.append(("Tin học việc", Opp.objects.exclude(status="DRAFT").count(), f"{public} đang công khai"))
@@ -49,6 +46,6 @@ def build_overview(user) -> dict:
     return {
         "cards": [{"label": l, "value": v, "display": fmt_int(v), "caption": c} for l, v, c in cards],
         "tasks": tasks,
-        "can_view_stats": user.has_perm(VIEW_STATS),
-        "empty": not cards and not tasks and not user.has_perm(VIEW_STATS),
+        "can_view_stats": user.is_superuser,
+        "empty": not cards and not tasks and not user.is_superuser,
     }
